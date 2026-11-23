@@ -523,11 +523,13 @@ RBS' Planning Poker uses automated health monitoring to ensure availability and 
 
 **Configuration:**
 - **Interval:** Every 30 minutes (UTC)
-- **Active hours:** 06:00-23:00 Europe/Vienna (DST-aware)
+- **Active hours:** 06:00 to midnight, Europe/Vienna local time (DST-aware)
 - **Endpoint:** `https://planning-poker.at/healthz`
 - **Timeout:** 8 seconds
+- **Result:** The workflow skips the request outside active hours. During active
+  hours, HTTP errors (4xx and 5xx), connection errors, and timeouts fail the job.
 
-**Manual trigger:**
+**Manual trigger (uses the same active hours):**
 ```bash
 # Via GitHub Actions UI
 # Or using GitHub CLI:

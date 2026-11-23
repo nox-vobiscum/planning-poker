@@ -2,14 +2,14 @@ name: Health Check Monitoring (Vienna time, DST-safe)
 
 on:
   schedule:
-    - cron: "*/30 * * * *"   # alle 30 Minuten (UTC)
-  workflow_dispatch:          # optional: manuell startbar
+    - cron: "*/30 * * * *" # Every 30 minutes (UTC)
+  workflow_dispatch:
 
 jobs:
   health-check:
     runs-on: ubuntu-latest
     steps:
-      - name: Run only 06-23 Europe/Vienna (optionally Mon-Fri)
+      - name: Check application health during Vienna active hours
         shell: bash
         run: |
           export TZ=Europe/Vienna
@@ -18,10 +18,7 @@ jobs:
           # Uncomment next line to skip weekends:
           # if [ "$DOW" -gt 5 ]; then echo "Weekend → skip"; exit 0; fi
           if [ "$HOUR" -lt 6 ] || [ "$HOUR" -gt 23 ]; then
-            echo "Outside 06-23 Vienna (current: ${HOUR}h) → skipping."
+            echo "Outside Vienna active hours (current hour: ${HOUR}). Skipping health check."
             exit 0
           fi
-
-      - name: Check application health endpoint (8s timeout)
-        run: |
-          curl -fsS --max-time 8 https://planning-poker.at/healthz || true
+          curl -fsS --max-time 8 https://planning-poker.at/healthz

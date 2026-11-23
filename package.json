@@ -24,9 +24,8 @@
     "tunnel:app:qr": "cross-env PORT=8080 OPEN_QR=1 OPEN_DESKTOP=0 COPY_CLIPBOARD=0 bash scripts/run-and-tunnel.sh"
   },
   "devDependencies": {
-    "@playwright/test": "^1.55.1",
-    "@types/node": "^22.18.8",
-    "glob": "^7.2.3",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^22.20.5",
     "typescript": "5.6"
   }
 }

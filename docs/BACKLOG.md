@@ -63,6 +63,30 @@ Status tags:
 
 ---
 
+## [P3] UI-DNA-001 — Shared Visual & Verbal Identity 💤
+**Goal:** Consolidate the existing design languages of Planning Poker, EasyTimer and NoxPoll into a recognizable shared identity, rather than redesigning them from scratch. The Facilitator Toolbox remains an internal concept; each application retains its independent brand, domain, functionality, architecture and deployment.
+
+**Scope**
+- Harmonize headers, logo placement and proportions, navigation, menus, footers, landing-page composition, typography, spacing, content widths, icons, buttons, forms, dialogs, focus states and Light/Dark/System conventions.
+- Establish compatible neutral palettes and semantic colors while retaining product logos and accents: EasyTimer keeps its navy/blue identity and NoxPoll its green/pastel-green identity; Planning Poker's future accent palette remains undecided. EasyTimer is the preferred aesthetic reference.
+- Develop an approachable, professional voice that is charming, slightly nerdy and occasionally humorous across headlines, claims, onboarding, empty states, FAQs, About pages and other informational content. Consequential actions, errors, privacy and security communication must remain clear and unambiguous.
+- Preserve DE/EN semantic parity, responsive behavior, accessibility and product-specific interactions. Consistency does not require identical layouts or workflows; preserve approved Planning Poker room, voting, permission and UI decisions (see [STYLE.md](STYLE.md) and [BRIEFING.md](BRIEFING.md)).
+- Prefer a lightweight, versioned design reference with mockups and shared design-token conventions, maintained independently by each product. Do not introduce shared runtime dependencies, a centralized live stylesheet, a common frontend framework or a coupled release pipeline.
+- No public umbrella branding or mandatory cross-promotion, product rename or required logo redesign, new functionality, architecture changes, unrelated refactoring or changes to approved product decisions.
+
+**Dependencies & scheduling**
+- Parked at P3: no immediate Planning Poker redesign; defer broad visual modernization until the shared direction has been validated through NoxPoll. Necessary maintenance and bug fixes remain unaffected.
+- Complete and accept NoxPoll MVP-001, including mandatory release blockers, before starting the shared design initiative. Shared concept work may then begin while EasyTimer completes its existing approved work. NoxPoll is the preferred first implementation pilot, with high post-MVP priority ahead of major functional expansion.
+- EasyTimer harmonization follows completion, acceptance and production release of EDITOR-001, including the Facilitator Panel; it uses the validated shared direction and preserves approved Editor UX. NANO-001 remains ahead of SW-001 in EasyTimer's priorities.
+- Following concept review, implementation requires separate Product Owner approval; this backlog entry does not authorize implementation.
+
+**Acceptance**
+- A versioned reference and mockups cover the shared visual and verbal conventions, compatible palettes and tokens, product identities, and responsive, accessible DE/EN communication.
+- The shared direction is validated through NoxPoll, and the Product Owner reviews the concept and separately approves implementation.
+- Any eventual Planning Poker harmonization preserves its approved UX, functionality, architecture and independent deployment.
+
+---
+
 ## Parking lot / Ideas
 - Multi-tracker link patterns (JIRA + others) using a pluggable regex map per room (low priority).
 - Visual diff/“last change by …” badges for topic changes (host-only preview).

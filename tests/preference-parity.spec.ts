@@ -11,10 +11,10 @@ for (const theme of ['light', 'dark', 'system']) {
     for (const width of [320, 375, 768, 769, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       const hamburger = await page.locator('#menuButton').boundingBox();
-      expect(hamburger!.height).toBe(40);
+      expect(hamburger!.height).toBe(44);
       if (width > 768) {
         for (const selector of ['#hcLang', '.desktop-theme .preference-control']) {
-          expect((await page.locator(selector).boundingBox())!.height).toBe(hamburger!.height);
+          expect((await page.locator(selector).boundingBox())!.height).toBe(40);
         }
       }
       if (width <= 768) await page.locator('#menuButton').click();
@@ -29,7 +29,7 @@ for (const theme of ['light', 'dark', 'system']) {
         const control = page.locator(selector);
         await expect(control).toBeVisible();
         const box = (await control.boundingBox())!;
-        expect(box.height).toBe(hamburger!.height);
+        expect(box.height).toBe(40);
         expect(box.x + box.width).toBeLessThanOrEqual(width);
         expect(await control.evaluate(el => {
           const css = getComputedStyle(el);

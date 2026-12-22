@@ -1384,9 +1384,11 @@ h1,h2,h3{font-weight:var(--ui-heading-weight)}
 /* Shared header shell; final preference controls are separate redesign stories. */
 .app-header{
   display:flex;align-items:center;justify-content:space-between;gap:16px;
+  --header-pad:24px;--header-max:1120px;
   box-sizing:border-box;height:64px;
   width:calc(100% + 4rem);max-width:none;margin:-2rem -2rem 0;
-  padding:0 24px;
+  /* % resolves against the body content box, which is 4rem narrower than this header. */
+  padding:0 max(var(--header-pad),calc((100% + 4rem - var(--header-max)) / 2));
 }
 .app-brand{
   display:flex;align-items:center;gap:8px;min-width:0;
@@ -1403,7 +1405,7 @@ h1,h2,h3{font-weight:var(--ui-heading-weight)}
   .menu-preferences{display:none}
 }
 @media (max-width:768px){
-  .app-header{gap:8px;padding:0 16px}
+  .app-header{gap:8px;--header-pad:16px}
   .app-brand{font-size:1.4em}
   .desktop-language{display:none}
   .desktop-theme{display:none}

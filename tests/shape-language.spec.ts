@@ -14,6 +14,7 @@ for (const theme of ['light', 'dark', 'system']) {
             const rect = el.getBoundingClientRect();
             return {
               radius: css.borderRadius,
+              width: rect.width,
               height: rect.height,
               border: `${css.borderTopWidth} ${css.borderTopStyle} ${css.borderTopColor}`,
               background: css.backgroundColor,
@@ -44,8 +45,11 @@ for (const theme of ['light', 'dark', 'system']) {
           const menuButton = await measure('#menuButton');
           const closeButton = await measure('#menuCloseButton');
           expect(menuButton.radius).toBe('14px');
-          expect(closeButton).toEqual(menuButton);
-          expect(menuButton.height).toBe(40);
+          const { width: _mw, height: _mh, ...menuButtonStyle } = menuButton;
+          const { width: _cw, height: _ch, ...closeButtonStyle } = closeButton;
+          expect(closeButtonStyle).toEqual(menuButtonStyle);
+          expect([menuButton.width, menuButton.height]).toEqual([44, 44]);
+          expect([closeButton.width, closeButton.height]).toEqual([40, 40]);
           const menuTheme = await measure('#menuTheme');
           expect(menuTheme.radius).toBe('10px');
           expect((await measure('.menu-panel')).radius).toBe(width <= 768 ? '20px' : '0px');

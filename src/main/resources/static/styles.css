@@ -1384,8 +1384,9 @@ h1,h2,h3{font-weight:var(--ui-heading-weight)}
 /* Shared header shell; final preference controls are separate redesign stories. */
 .app-header{
   display:flex;align-items:center;justify-content:space-between;gap:16px;
-  width:calc(100% + 4rem);max-width:none;margin:0 -2rem;
-  padding:12px clamp(24px,2.5vw,32px);
+  box-sizing:border-box;height:64px;
+  width:calc(100% + 4rem);max-width:none;margin:-2rem -2rem 0;
+  padding:0 24px;
 }
 .app-brand{
   display:flex;align-items:center;gap:8px;min-width:0;
@@ -1395,14 +1396,14 @@ h1,h2,h3{font-weight:var(--ui-heading-weight)}
 .app-brand span{overflow-wrap:anywhere}
 .app-utilities{display:flex;align-items:center;gap:10px;flex:none}
 .app-header .header-controls{position:static}
-.app-header .menu-button{position:relative;inset:auto;flex:none}
+.app-header .menu-button{position:relative;inset:auto;flex:none;width:44px;height:44px}
 .mobile-language{display:none}
 .menu-preferences{display:contents}
 @media (min-width:769px){
   .menu-preferences{display:none}
 }
 @media (max-width:768px){
-  .app-header{gap:8px;padding:8px 16px}
+  .app-header{gap:8px;padding:0 16px}
   .app-brand{font-size:1.4em}
   .desktop-language{display:none}
   .desktop-theme{display:none}

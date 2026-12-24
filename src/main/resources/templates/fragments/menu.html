@@ -48,15 +48,8 @@
         </div>
       </div>
 
-      <div class="menu-section" role="group" aria-labelledby="menuInformationHeading">
-        <h4 id="menuInformationHeading" class="section-title menu-label" data-i18n="menu.information">Information</h4>
-        <nav class="menu-information" aria-labelledby="menuInformationHeading">
-          <a th:href="@{/about}" data-i18n="footer.about">About</a>
-          <a th:href="@{/imprint}" data-i18n="footer.imprint">Imprint</a>
-        </nav>
-      </div>
       <a th:if="${showSeq}" href="#menuSequenceHeading" id="roomSettingsEntry"
-         data-i18n="menu.roomSettings">Room settings</a>
+         class="menu-label" data-i18n="menu.roomSettings">Room settings</a>
 
       <!-- Card sequence -->
       <div class="menu-section menu-section--sequence" role="group" aria-labelledby="menuSequenceHeading" th:if="${showSeq}">
@@ -218,6 +211,13 @@
           <span class="truncate-1" data-i18n="room.leave" th:text="#{room.leave}">Leave room</span>
         </button>
       </div>
+
+      <!-- Information links: last item, after a divider -->
+      <nav class="menu-information" th:attr="aria-label=#{menu.information}"
+           data-i18n-attr="aria-label:menu.information" aria-label="Information">
+        <a th:href="@{/about}" data-i18n="footer.about">About</a>
+        <a th:href="@{/imprint}" data-i18n="footer.imprint">Imprint</a>
+      </nav>
     </div>
   </div>
 

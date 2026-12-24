@@ -13,7 +13,7 @@ for (const width of [320, 768, 1280]) {
     await expect(page.locator('#menuRoomHeading .pp-status-icon use')).toHaveAttribute('href', '#pp-icon-host');
     await expect(page.locator('#rowParticipation .pp-status-icon use')).toHaveAttribute('href', '#pp-icon-person');
 
-    const sectionIds = ['menuLanguageHeading', 'menuThemeHeading', 'menuInformationHeading', 'menuSequenceHeading', 'menuRoomHeading', 'menuPersonalHeading', 'menuSecondaryHeading'];
+    const sectionIds = ['menuLanguageHeading', 'menuThemeHeading', 'menuSequenceHeading', 'menuRoomHeading', 'menuPersonalHeading', 'menuSecondaryHeading'];
     const headings = page.locator('.menu-panel .menu-section > .section-title:visible');
     await expect(headings).toHaveCount(sectionIds.length);
     expect(await headings.evaluateAll(els => els.map(el => el.id))).toEqual(sectionIds);
@@ -36,6 +36,14 @@ for (const width of [320, 768, 1280]) {
     await expect(page.locator('#menuLanguageHeading')).toHaveCSS('font-weight', '740');
     await expect(page.locator('#menuThemeHeading')).toHaveCSS('text-transform', 'uppercase');
     await expect(page.locator('#roomSettingsEntry')).toBeVisible();
+    await expect(page.locator('#roomSettingsEntry')).toHaveCSS('text-transform', 'uppercase');
+    await expect(page.locator('#roomSettingsEntry')).toHaveCSS('text-decoration-line', 'none');
+    await expect(page.locator('#menuInformationHeading')).toHaveCount(0);
+    const info = page.locator('.menu-panel > .menu-information');
+    await expect(info).toBeVisible();
+    await expect(info).toHaveCSS('border-top-style', 'solid');
+    await expect(info.locator('a').first()).toHaveCSS('text-decoration-line', 'none');
+    expect(await page.locator('.menu-panel').evaluate(el => el.lastElementChild?.classList.contains('menu-information'))).toBe(true);
 
     const focusOrder: string[] = [];
     for (let i = 0; i < 35; i++) {

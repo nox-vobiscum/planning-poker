@@ -98,13 +98,17 @@ test('crawl files and social image are served correctly', async ({ request, page
 
 test('language switching updates public content and metadata', async ({ page }) => {
   await page.goto('/?lang=en');
-  await page.locator('#hcLangDE').click();
+  await page.locator('#menuButton').click();
+  await page.locator('#menuLangDE').click();
+  await page.keyboard.press('Escape');
   await expect(page).toHaveTitle('Kostenloses Planning Poker online – Scrum-Schätztool | RBS');
   await expect(page.locator('#planning-poker-heading')).toHaveText('Kostenloses Online Planning Poker für agile Teams');
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Kostenloses/);
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'de_DE');
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', origin + '/');
-  await page.locator('#hcLangEN').click();
+  await page.locator('#menuButton').click();
+  await page.locator('#menuLangEN').click();
+  await page.keyboard.press('Escape');
   await expect(page).toHaveTitle('Free Planning Poker Online – Scrum Estimation Tool | RBS');
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Free online/);
 });
@@ -119,7 +123,9 @@ test('product branding is consistent in both languages and manifest', async ({ p
         await expect(page.locator('[data-i18n="about.intro"]')).toContainText("RBS' Planning Poker");
       } else {
         if (path === '/') {
-          await page.locator(lang === 'en' ? '#hcLangEN' : '#hcLangDE').click();
+          await page.locator('#menuButton').click();
+  await page.locator(lang === 'en' ? '#menuLangEN' : '#menuLangDE').click();
+  await page.keyboard.press('Escape');
           await expect(page.locator('h1')).toHaveText(lang === 'en'
             ? 'Free Online Planning Poker for Agile Teams'
             : 'Kostenloses Online Planning Poker für agile Teams');

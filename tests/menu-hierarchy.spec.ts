@@ -13,9 +13,7 @@ for (const width of [320, 768, 1280]) {
     await expect(page.locator('#menuRoomHeading .pp-status-icon use')).toHaveAttribute('href', '#pp-icon-host');
     await expect(page.locator('#rowParticipation .pp-status-icon use')).toHaveAttribute('href', '#pp-icon-person');
 
-    const sectionIds = width <= 768
-      ? ['menuLanguageHeading', 'menuThemeHeading', 'menuSequenceHeading', 'menuRoomHeading', 'menuPersonalHeading', 'menuSecondaryHeading']
-      : ['menuSequenceHeading', 'menuRoomHeading', 'menuPersonalHeading', 'menuSecondaryHeading'];
+    const sectionIds = ['menuLanguageHeading', 'menuThemeHeading', 'menuInformationHeading', 'menuSequenceHeading', 'menuRoomHeading', 'menuPersonalHeading', 'menuSecondaryHeading'];
     const headings = page.locator('.menu-panel .menu-section > .section-title:visible');
     await expect(headings).toHaveCount(sectionIds.length);
     expect(await headings.evaluateAll(els => els.map(el => el.id))).toEqual(sectionIds);
@@ -25,22 +23,19 @@ for (const width of [320, 768, 1280]) {
       await expect(section).toHaveAttribute('aria-labelledby', id);
       await expect(section).toHaveAccessibleName(/.+/);
     }
-    if (width > 768) {
-      await expect(page.locator('#menuLanguageHeading')).toBeHidden();
-      await expect(page.locator('#menuThemeHeading')).toBeHidden();
-    }
-    else {
-      await expect(page.locator('#menuLanguageHeading')).toHaveText('Language');
-      const preferenceGeometry = await page.locator('.menu-preferences > .menu-section').evaluateAll(sections =>
-        sections.map(section => {
-          const rect = section.getBoundingClientRect();
-          return { left: rect.left, top: rect.top };
-        }));
-      expect(preferenceGeometry).toHaveLength(2);
-      expect(Math.abs(preferenceGeometry[0]!.top - preferenceGeometry[1]!.top)).toBeLessThanOrEqual(1);
-      expect(preferenceGeometry[1]!.left).toBeGreaterThan(preferenceGeometry[0]!.left);
-      expect(await page.locator('.menu-preferences').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-    }
+    await expect(page.locator('#menuLanguageHeading')).toHaveText('Language');
+    const preferenceGeometry = await page.locator('.menu-preferences > .menu-section').evaluateAll(sections =>
+      sections.map(section => {
+        const rect = section.getBoundingClientRect();
+        return { left: rect.left, top: rect.top };
+      }));
+    expect(preferenceGeometry).toHaveLength(2);
+    expect(Math.abs(preferenceGeometry[0]!.top - preferenceGeometry[1]!.top)).toBeLessThanOrEqual(1);
+    expect(preferenceGeometry[1]!.left).toBeGreaterThan(preferenceGeometry[0]!.left);
+    expect(await page.locator('.menu-preferences').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(page.locator('#menuLanguageHeading')).toHaveCSS('font-weight', '740');
+    await expect(page.locator('#menuThemeHeading')).toHaveCSS('text-transform', 'uppercase');
+    await expect(page.locator('#roomSettingsEntry')).toBeVisible();
 
     const focusOrder: string[] = [];
     for (let i = 0; i < 35; i++) {
@@ -49,9 +44,7 @@ for (const width of [320, 768, 1280]) {
       if (id) focusOrder.push(id);
       if (id === 'closeRoomBtn') break;
     }
-    const expected = width <= 768
-      ? ['menuLangDE', 'themeLight', 'menuAutoRevealToggle', 'menuParticipationToggle', 'closeRoomBtn']
-      : ['menuAutoRevealToggle', 'menuParticipationToggle', 'closeRoomBtn'];
+    const expected = ['menuLangDE', 'themeLight', 'roomSettingsEntry', 'menuAutoRevealToggle', 'menuParticipationToggle', 'closeRoomBtn'];
     let previous = -1;
     for (const id of expected) {
       const index = focusOrder.indexOf(id);
@@ -59,6 +52,8 @@ for (const width of [320, 768, 1280]) {
       previous = index;
     }
 
+    await page.locator('#roomSettingsEntry').click();
+    await expect(page.locator('#menuSeqChoice input:focus')).toHaveCount(1);
     await page.locator('#menuSecondaryHeading').scrollIntoViewIfNeeded();
     await expect(page.locator('#closeRoomBtn')).toBeInViewport();
     expect(await page.locator('.menu-panel').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);

@@ -52,12 +52,16 @@ test('About and imprint use compact content typography', async ({ page }) => {
 
 test('About content switches between equivalent DE and EN copy', async ({ page }) => {
   await page.goto('/about?lang=en');
-  await page.locator('#hcLangDE').click();
+  await page.locator('#menuButton').click();
+  await page.locator('#menuLangDE').click();
+  await page.keyboard.press('Escape');
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await expect(page.locator('[data-i18n="about.what.title"]')).toHaveText('Was ist Planning Poker?');
   await expect(page.locator('[data-i18n="about.features.outliers"]')).toContainText('Diskussionshilfe');
 
-  await page.locator('#hcLangEN').click();
+  await page.locator('#menuButton').click();
+  await page.locator('#menuLangEN').click();
+  await page.keyboard.press('Escape');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('[data-i18n="about.what.title"]')).toHaveText('What is Planning Poker?');
   await expect(page.locator('[data-i18n="about.features.outliers"]')).toContainText('discussion aid');

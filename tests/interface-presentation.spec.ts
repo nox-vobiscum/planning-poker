@@ -17,12 +17,8 @@ for (const width of [375, 768, 1280]) {
         expect(backgroundImage).not.toBe('none');
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await page.locator('#menuButton').click();
-        if (width < 769) {
-          await expect(page.locator('#menuTheme')).toBeVisible();
-        } else {
-          await expect(page.locator('#menuTheme')).toBeHidden();
-          await expect(page.locator('.app-header .theme-control')).toBeVisible();
-        }
+        await expect(page.locator('#menuTheme')).toBeVisible();
+        await expect(page.locator('.app-header .theme-control')).toBeHidden();
         await page.locator('#menuCloseButton').click();
       }
       if (theme === 'system') {
@@ -41,7 +37,9 @@ test('blocked storage retains the standard appearance and usable theme controls'
   });
   await page.goto('/');
   await expect(page.locator('body')).toHaveCSS('font-family', /system-ui/);
-  await page.locator('#hcThemeDark').click();
+  await page.locator('#menuButton').click();
+  await page.locator('#themeDark').click();
+  await page.keyboard.press('Escape');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 

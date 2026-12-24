@@ -43,6 +43,7 @@ const switches = [
         for (const [id, name, payloadKey] of switches) {
           const input = host.locator('#' + id);
           const row = input.locator('..');
+          const guestInput = guest.locator('#' + id);
           await expect(input).toBeEnabled();
           await expect(input).toHaveAccessibleName(/.+/);
           await input.scrollIntoViewIfNeeded();
@@ -67,6 +68,9 @@ const switches = [
           await expect(input).toHaveAttribute('aria-checked', String(!before));
           expect(await host.evaluate(name => (window as any).__toggleEvents.filter(
             (e: any) => e.name === name), name)).toEqual([{ name, detail: { [payloadKey]: !before } }]);
+          if (id !== 'menuHardModeToggle' && id !== 'menuParticipationToggle') {
+            await expect(guestInput).toBeChecked({ checked: !before });
+          }
           // The existing large row target must still dispatch once, just like the native input.
           await row.locator('.switch-text strong').click();
           await expect(input).toBeChecked({ checked: before });
@@ -83,10 +87,12 @@ const switches = [
           expect(css.track).not.toBe(css.thumb);
           expect(css.top).toBe('2px');
           expect(css.transition).toBe('0s');
-          const guestInput = guest.locator('#' + id);
           if (id !== 'menuParticipationToggle') {
             await expect(guestInput).toBeDisabled();
             await expect(guestInput).toHaveAttribute('aria-disabled', 'true');
+            if (id !== 'menuHardModeToggle') {
+              await expect(guestInput).toBeChecked({ checked: before });
+            }
             const guestBefore = await guestInput.isChecked();
             await guestInput.locator('..').locator('.switch-text strong').click();
             await expect(guestInput).toBeChecked({ checked: guestBefore });

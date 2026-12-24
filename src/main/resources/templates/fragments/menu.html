@@ -18,15 +18,15 @@
       </div>
 
       <div class="menu-preferences">
-        <!-- Reuse the existing language adapter on narrow screens. -->
+        <!-- Reuse the language adapter in the menu. -->
         <div class="menu-section mobile-language" role="group" aria-labelledby="menuLanguageHeading">
-          <h4 id="menuLanguageHeading" class="section-title" data-i18n="menu.language">Language</h4>
+          <h4 id="menuLanguageHeading" class="section-title shared-menu-label" data-i18n="menu.language">Language</h4>
           <div th:replace="~{fragments/header-controls :: languageControls(prefix='menuLang')}"></div>
         </div>
 
         <!-- Theme -->
         <div class="menu-section" role="group" aria-labelledby="menuThemeHeading">
-          <h4 id="menuThemeHeading" class="section-title" data-i18n="menu.theme">Theme</h4>
+          <h4 id="menuThemeHeading" class="section-title shared-menu-label" data-i18n="menu.theme">Theme</h4>
           <div id="menuTheme" class="preference-control" role="group"
                th:attr="aria-label=#{menu.theme}" aria-label="Theme">
             <button id="themeLight"  type="button" class="preference-seg" data-theme-mode="light" aria-pressed="false"
@@ -48,9 +48,19 @@
         </div>
       </div>
 
+      <div class="menu-section" role="group" aria-labelledby="menuInformationHeading">
+        <h4 id="menuInformationHeading" class="section-title shared-menu-label" data-i18n="menu.information">Information</h4>
+        <nav class="menu-information" aria-labelledby="menuInformationHeading">
+          <a th:href="@{/about}" data-i18n="footer.about">About</a>
+          <a th:href="@{/imprint}" data-i18n="footer.imprint">Imprint</a>
+        </nav>
+      </div>
+      <a th:if="${showSeq}" href="#menuSequenceHeading" id="roomSettingsEntry"
+         data-i18n="menu.roomSettings">Room settings</a>
+
       <!-- Card sequence -->
       <div class="menu-section menu-section--sequence" role="group" aria-labelledby="menuSequenceHeading" th:if="${showSeq}">
-        <h4 id="menuSequenceHeading" class="section-title section-title-with-icon">
+        <h4 id="menuSequenceHeading" tabindex="-1" class="section-title section-title-with-icon">
           <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-host"/></svg>
           <span data-i18n="menu.sequence">Card sequence</span>
         </h4>
@@ -248,7 +258,7 @@
   </script>
 
     <!-- Load JS -->
-  <script defer src="/js/menu.js?v=49"></script>
+  <script defer src="/js/menu.js?v=50"></script>
   <script defer src="/js/specials-bridge.js?v=2"></script>
 
 </th:block>

@@ -11,7 +11,9 @@ test('imprint is public, bilingual and linked from the shared footer', async ({ 
   await expect(page.getByRole('link', { name: 'noxvobiscum@gmail.com' })).toHaveAttribute('href', 'mailto:noxvobiscum@gmail.com');
   await expect(page.locator('.footer-nav a')).toHaveText(['Home', 'About', 'Imprint']);
 
-  await page.locator('#hcLangDE').click();
+  await page.locator('#menuButton').click();
+  await page.locator('#menuLangDE').click();
+  await page.keyboard.press('Escape');
   await expect(page).toHaveTitle("Impressum | RBS' Planning Poker");
   await expect(page.locator('h1')).toHaveText('Impressum');
   await expect(page.getByText('Medieninhaber, Betreiber und für den Inhalt verantwortlich')).toBeVisible();

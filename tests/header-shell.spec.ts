@@ -33,25 +33,15 @@ for (const width of [320, 375, 768, 769, 1280]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await expect(page.locator('#hcLangEN')).toHaveCount(1);
       await expect(page.locator('#menuLangEN')).toHaveCount(1);
-      if (width <= 768) {
-        await expect(header.locator('button:visible')).toHaveCount(1);
-      } else {
-        await expect(page.locator('#hcLangEN')).toBeVisible();
-        await expect(page.locator('#hcLangDE')).toBeVisible();
-      }
+      await expect(header.locator('button:visible')).toHaveCount(1);
       await trigger.click();
       await expect(page.locator('#appMenuOverlay')).toBeVisible();
       await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-      const prefix = width <= 768 ? 'menuLang' : 'hcLang';
-      // On desktop close the existing overlay before using the header language buttons.
-      if (width > 768) await page.locator('#menuCloseButton').click();
-      await page.locator('#' + prefix + 'DE').click();
+      await page.locator('#menuLangDE').click();
       await expect(page.locator('html')).toHaveAttribute('lang', 'de');
-      await expect(page.locator('#hcLangDE')).toHaveAttribute('aria-pressed', 'true');
       await expect(page.locator('#menuLangDE')).toHaveAttribute('aria-pressed', 'true');
-      await page.locator(width <= 768 ? '#themeLight' : '#hcThemeLight').click();
+      await page.locator('#themeLight').click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-      if (width > 768) await trigger.click();
       await page.keyboard.press('Escape');
       await expect(page.locator('#appMenuOverlay')).toBeHidden();
       await expect(trigger).toBeFocused();
@@ -66,9 +56,9 @@ for (const width of [320, 375, 768, 769, 1280]) {
 test('responsive header preserves one menu and language state across resize', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
-  await page.locator('#hcLangDE').click();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await page.locator('#menuButton').click();
+  await page.locator('#menuLangDE').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await page.setViewportSize({ width: 375, height: 800 });
   await expect(page.locator('#appMenuOverlay')).toBeVisible();
   await expect(page.locator('#menuLangDE')).toHaveAttribute('aria-pressed', 'true');

@@ -22,15 +22,6 @@ for (const theme of ['light', 'dark', 'system']) {
             };
           });
 
-          const language = await measure('#hcLang');
-          const themeControl = await measure('.desktop-theme .preference-control');
-          expect(language.radius).toBe('10px');
-          expect(themeControl.radius).toBe(language.radius);
-          expect(themeControl.border).toBe(language.border);
-          if (width > 768) {
-            expect(language.height).toBe(40);
-            expect(themeControl.height).toBe(language.height);
-          }
           expect((await measure('#nameInput')).radius).toBe('14px');
           expect((await measure('#joinForm .button')).radius).toBe('14px');
           expect((await measure('#joinForm')).radius).toBe('20px');
@@ -51,7 +42,12 @@ for (const theme of ['light', 'dark', 'system']) {
           expect([menuButton.width, menuButton.height]).toEqual([44, 44]);
           expect([closeButton.width, closeButton.height]).toEqual([40, 40]);
           const menuTheme = await measure('#menuTheme');
-          expect(menuTheme.radius).toBe('10px');
+          const language = await measure('#menuLang');
+          expect(language.radius).toBe('10px');
+          expect(menuTheme.radius).toBe(language.radius);
+          expect(menuTheme.border).toBe(language.border);
+          expect(menuTheme.height).toBe(40);
+          expect(language.height).toBe(menuTheme.height);
           expect((await measure('.menu-panel')).radius).toBe(width <= 768 ? '20px' : '0px');
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
           if (theme === 'dark') {

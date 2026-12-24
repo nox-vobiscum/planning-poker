@@ -34,21 +34,11 @@ for (const width of [320, 1280]) {
       await expect(participantRow(host, 'Inactive')).toHaveClass(/disconnected/, { timeout: 5_000 });
       await expect(participantRow(host, 'Inactive').locator('.participant-role-inactive')).toHaveCount(1);
 
-      if (width <= 768) {
-        await expect(host.locator('.app-header button:visible')).toHaveCount(1);
-        await expect(host.locator('.desktop-language:visible, .desktop-theme:visible')).toHaveCount(0);
-      } else {
-        await expect(host.locator('.desktop-language')).toBeVisible();
-        await expect(host.locator('.desktop-theme')).toBeVisible();
-      }
+      await expect(host.locator('.app-header button:visible')).toHaveCount(1);
+      await expect(host.locator('.desktop-language:visible, .desktop-theme:visible')).toHaveCount(0);
       await host.locator('#menuButton').click();
-      if (width <= 768) {
-        await expect(host.locator('#menuLanguageHeading')).toBeVisible();
-        await expect(host.locator('#menuTheme')).toBeVisible();
-      } else {
-        await expect(host.locator('#menuLanguageHeading')).toBeHidden();
-        await expect(host.locator('#menuTheme')).toBeHidden();
-      }
+      await expect(host.locator('#menuLanguageHeading')).toBeVisible();
+      await expect(host.locator('#menuTheme')).toBeVisible();
       await host.locator('#menuCloseButton').click();
 
       await expect(host.locator('.participant-more')).toHaveCount(4);

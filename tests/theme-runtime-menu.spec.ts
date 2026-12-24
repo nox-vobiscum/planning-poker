@@ -53,21 +53,18 @@ test('compact desktop theme control stays synchronized and supports keyboard and
   await page.goto('/');
   await page.evaluate(() => (window as any).PPUI.ready);
 
-  const light = page.locator('#hcThemeLight');
-  const dark = page.locator('#hcThemeDark');
-  const system = page.locator('#hcThemeSystem');
+  await page.locator('#menuButton').click();
+  const light = page.locator('#themeLight');
+  const dark = page.locator('#themeDark');
+  const system = page.locator('#themeSystem');
   await expect(light).toBeVisible();
   await expect(dark).toBeVisible();
   await expect(system).toBeVisible();
-
   await dark.focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(dark).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('#menuButton').click();
-  await expect(page.locator('#menuTheme')).toBeHidden();
-  await expect(page.locator('#themeDark')).toHaveAttribute('aria-pressed', 'true');
-  await page.keyboard.press('Escape');
+  await expect(page.locator('#appMenuOverlay')).toBeVisible();
 
   await system.focus();
   await page.keyboard.press('Space');

@@ -39,9 +39,13 @@ test('denied storage leaves preferences and dialog usable in memory', async ({ p
   await page.goto('/');
   await page.evaluate(() => (window as any).PPUI.ready);
   expect(await page.evaluate(() => (window as any).PPUI.snapshot().themeMode)).toBe('system');
-  await page.locator('#hcLangDE').click();
+  await page.locator('#menuButton').click();
+  await page.locator('#menuLangDE').click();
+  await page.keyboard.press('Escape');
   await expect(page.locator('#hcLangDE')).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('#hcThemeDark').click();
+  await page.locator('#menuButton').click();
+  await page.locator('#themeDark').click();
+  await page.keyboard.press('Escape');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.locator('#menuButton').click();
   await expect(page.locator('#menuButton')).toHaveAttribute('aria-expanded', 'true');
@@ -62,9 +66,13 @@ test('saved language wins over query locale; events are emitted once', async ({ 
     window.addEventListener('pp:lang-change', (event: any) => (window as any).__events.push(['window', event.detail]));
     document.addEventListener('pp:lang-changed', (event: any) => (window as any).__events.push(['document', event.detail]));
   });
-  await page.locator('#hcLangEN').click();
+  await page.locator('#menuButton').click();
+  await page.locator('#menuLangEN').click();
+  await page.keyboard.press('Escape');
   await expect.poll(() => page.evaluate(() => (window as any).__events.length)).toBe(2);
-  await page.locator('#hcLangEN').click();
+  await page.locator('#menuButton').click();
+  await page.locator('#menuLangEN').click();
+  await page.keyboard.press('Escape');
   expect(await page.evaluate(() => (window as any).__events)).toEqual([
     ['window', { lang: 'en', source: 'header' }], ['document', { lang: 'en', source: 'header' }]
   ]);

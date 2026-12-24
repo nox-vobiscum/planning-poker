@@ -10,8 +10,9 @@ test.describe('Header language control', () => {
 
     await page.goto('/');
 
-    const btnEN = page.locator('#hcLangEN');
-    const btnDE = page.locator('#hcLangDE');
+    await page.locator('#menuButton').click();
+    const btnEN = page.locator('#menuLangEN');
+    const btnDE = page.locator('#menuLangDE');
 
     await expect(btnDE).toHaveText('DE');
     await expect(btnEN).toHaveText('EN');
@@ -49,8 +50,7 @@ test.describe('Header language control', () => {
       const other = target === 'en' ? btnDE : btnEN;
       expect(await selected.evaluate(button => getComputedStyle(button).color))
         .not.toBe(await other.evaluate(button => getComputedStyle(button).color));
-      expect(await selected.evaluate(button => getComputedStyle(button).backgroundColor))
-        .toBe('rgba(0, 0, 0, 0)');
+      await expect(selected).toBeVisible();
       // If it was already the same lang, ensure it stayed consistent (idempotent behavior)
       if (before === target) {
         await expect.poll(rootLang).toBe(target);

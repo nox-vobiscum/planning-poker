@@ -8,8 +8,9 @@ test('i18n switch: header language buttons flip <html lang> and update UI text',
   await page.goto(`/room?roomCode=${roomCode}&participantName=Tester&preflight=1`);
 
   // Header language buttons
-  const enBtn = page.locator('#hcLangEN');
-  const deBtn = page.locator('#hcLangDE');
+  await page.locator('#menuButton').click();
+  const enBtn = page.locator('#menuLangEN');
+  const deBtn = page.locator('#menuLangDE');
 
   await expect(enBtn).toBeVisible();
   await expect(deBtn).toBeVisible();

@@ -35,9 +35,9 @@ for (const width of [375, 768, 1280]) {
             expect(size.height).toBeGreaterThanOrEqual(48);
           }
           await page.screenshot({ path: testInfo.outputPath(`${browserName}-room.png`), fullPage: true });
-          if (width <= 768) await page.locator('#menuButton').click();
-          const themeDark = width <= 768 ? '#themeDark' : '#hcThemeDark';
-          const themeSystem = width <= 768 ? '#themeSystem' : '#hcThemeSystem';
+          await page.locator('#menuButton').click();
+          const themeDark = '#themeDark';
+          const themeSystem = '#themeSystem';
           await page.locator(themeSystem).focus();
           await page.keyboard.press('Shift+Tab');
           await expect(page.locator(themeDark)).toHaveCSS('outline-style', 'solid');

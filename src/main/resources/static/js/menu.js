@@ -113,6 +113,10 @@
   }
   function toggleMenu(){ if (menuOpen) closeMenu(); else openMenu(); }
   btnOpen?.addEventListener('click', toggleMenu);
+  $('#roomSettingsEntry')?.addEventListener('click', event => {
+    event.preventDefault();
+    ($('#menuSeqChoice input:not(:disabled)') || $('#menuSequenceHeading'))?.focus();
+  });
   dismiss?.addEventListener('click', closeMenu);
   backdrop?.addEventListener('click', (e) => { if (e.target.hasAttribute('data-close')) closeMenu(); });
   // Capture Escape before nested palette handlers stop event propagation.

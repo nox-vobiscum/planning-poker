@@ -5,8 +5,9 @@ test('Header language control toggles EN ↔ DE and updates UI', async ({ page }
   const roomCode = newRoomCode();
   await page.goto(roomUrlFor('LangUser', roomCode), { waitUntil: 'domcontentloaded' });
 
-  const btnEN = page.locator('#hcLangEN');
-  const btnDE = page.locator('#hcLangDE');
+  await page.locator('#menuButton').click();
+  const btnEN = page.locator('#menuLangEN');
+  const btnDE = page.locator('#menuLangDE');
 
   await expect(btnEN).toHaveCount(1);
   await expect(btnDE).toHaveCount(1);

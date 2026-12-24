@@ -1402,7 +1402,7 @@ h1,h2,h3{font-weight:var(--ui-heading-weight)}
 .desktop-language,.desktop-theme{display:none}
 .menu-preferences{display:flex;align-items:flex-end;gap:12px}
 .menu-preferences .menu-section{display:flex;min-width:0;padding-inline:0}
-.menu-panel .shared-menu-label{font-size:.68rem;font-weight:740;letter-spacing:.04em;text-transform:uppercase}
+.menu-panel .menu-label{font-size:.68rem;font-weight:740;letter-spacing:.04em;text-transform:uppercase}
 .menu-panel .menu-information{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}
 .menu-panel .menu-information a{display:flex;align-items:center;min-height:44px}
 :root .menu-preferences .preference-control [aria-pressed="true"]{color:var(--accent);background:var(--panel);box-shadow:none}

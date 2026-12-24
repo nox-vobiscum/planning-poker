@@ -20,13 +20,13 @@
       <div class="menu-preferences">
         <!-- Reuse the language adapter in the menu. -->
         <div class="menu-section mobile-language" role="group" aria-labelledby="menuLanguageHeading">
-          <h4 id="menuLanguageHeading" class="section-title shared-menu-label" data-i18n="menu.language">Language</h4>
+          <h4 id="menuLanguageHeading" class="section-title menu-label" data-i18n="menu.language">Language</h4>
           <div th:replace="~{fragments/header-controls :: languageControls(prefix='menuLang')}"></div>
         </div>
 
         <!-- Theme -->
         <div class="menu-section" role="group" aria-labelledby="menuThemeHeading">
-          <h4 id="menuThemeHeading" class="section-title shared-menu-label" data-i18n="menu.theme">Theme</h4>
+          <h4 id="menuThemeHeading" class="section-title menu-label" data-i18n="menu.theme">Theme</h4>
           <div id="menuTheme" class="preference-control" role="group"
                th:attr="aria-label=#{menu.theme}" aria-label="Theme">
             <button id="themeLight"  type="button" class="preference-seg" data-theme-mode="light" aria-pressed="false"
@@ -49,7 +49,7 @@
       </div>
 
       <div class="menu-section" role="group" aria-labelledby="menuInformationHeading">
-        <h4 id="menuInformationHeading" class="section-title shared-menu-label" data-i18n="menu.information">Information</h4>
+        <h4 id="menuInformationHeading" class="section-title menu-label" data-i18n="menu.information">Information</h4>
         <nav class="menu-information" aria-labelledby="menuInformationHeading">
           <a th:href="@{/about}" data-i18n="footer.about">About</a>
           <a th:href="@{/imprint}" data-i18n="footer.imprint">Imprint</a>
@@ -60,7 +60,7 @@
 
       <!-- Card sequence -->
       <div class="menu-section menu-section--sequence" role="group" aria-labelledby="menuSequenceHeading" th:if="${showSeq}">
-        <h4 id="menuSequenceHeading" tabindex="-1" class="section-title section-title-with-icon">
+        <h4 id="menuSequenceHeading" tabindex="-1" class="section-title section-title-with-icon menu-label">
           <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-host"/></svg>
           <span data-i18n="menu.sequence">Card sequence</span>
         </h4>
@@ -90,7 +90,7 @@
 
       <!-- Room functions -->
       <div class="menu-section menu-section--room" role="group" aria-labelledby="menuRoomHeading" th:if="${showRoom}">
-        <h4 id="menuRoomHeading" class="section-title section-title-with-icon">
+        <h4 id="menuRoomHeading" class="section-title section-title-with-icon menu-label">
           <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-host"/></svg>
           <span data-i18n="menu.roomFunctions">Room functions</span>
         </h4>
@@ -187,7 +187,7 @@
 
       <!-- Personal functions -->
       <div class="menu-section menu-section--personal" role="group" aria-labelledby="menuPersonalHeading">
-        <h4 id="menuPersonalHeading" class="section-title" data-i18n="menu.personalFunctions">Personal functions</h4>
+        <h4 id="menuPersonalHeading" class="section-title menu-label" data-i18n="menu.personalFunctions">Personal functions</h4>
         <div class="menu-item switch" role="group" id="rowParticipation"
              th:attr="title=#{menu.participation}" data-i18n-attr="title:menu.participation">
           <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-person"/></svg></span>
@@ -203,7 +203,7 @@
 
       <!-- Close room -->
       <div class="menu-section menu-section--secondary" role="group" aria-labelledby="menuSecondaryHeading" th:if="${showRoom}">
-        <h4 id="menuSecondaryHeading" class="section-title" data-i18n="menu.secondaryActions">More actions</h4>
+        <h4 id="menuSecondaryHeading" class="section-title menu-label" data-i18n="menu.secondaryActions">More actions</h4>
         <button id="closeRoomBtn" type="button" class="menu-item danger hidden"
                 th:attr="title=#{room.close},aria-label=#{room.close}"
                 data-i18n-attr="title:room.close;aria-label:room.close"

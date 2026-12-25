@@ -91,10 +91,9 @@
         <!-- Auto-reveal -->
         <div class="menu-item switch" role="group" id="rowAutoReveal"
              th:attr="title=#{menu.autoreveal}" data-i18n-attr="title:menu.autoreveal">
-          <span class="mi-icon" aria-hidden="true">⚡</span>
+          <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-autoreveal"/></svg></span>
           <div class="switch-text">
             <strong data-i18n="menu.autoreveal">Auto-reveal</strong>
-            <span id="menuArStatus" data-i18n="toggle.off">Off</span>
           </div>
           <input id="menuAutoRevealToggle" class="switch-control" type="checkbox" role="switch"
                  aria-checked="false" th:attr="aria-label=#{menu.autoreveal}"
@@ -104,10 +103,9 @@
         <!-- Topic toggle -->
         <div class="menu-item switch" role="group" id="rowTopic"
              th:attr="title=#{menu.topic}" data-i18n-attr="title:menu.topic">
-          <span class="mi-icon" aria-hidden="true">🧾</span>
+          <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-ticket"/></svg></span>
           <div class="switch-text">
             <strong data-i18n="label.topic">Ticket/Story</strong>
-            <span id="menuTopicStatus" data-i18n="toggle.off">Off</span>
           </div>
           <input id="menuTopicToggle" class="switch-control" type="checkbox" role="switch"
                  aria-checked="false" th:attr="aria-label=#{label.topic}"
@@ -117,10 +115,9 @@
     <!-- Specials (row + inline palette) -->
     <div class="menu-item switch has-expand" role="group" id="rowSpecials"
         th:attr="title=#{menu.specials}" data-i18n-attr="title:menu.specials">
-      <span class="mi-icon" aria-hidden="true">🎴</span>
+      <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-specials"/></svg></span>
       <div class="switch-text">
         <strong data-i18n="menu.specials">Allow special cards</strong>
-        <span id="menuSpecialsStatus" data-i18n="toggle.on">On</span>
       </div>
       <input id="menuSpecialsToggle" class="switch-control" type="checkbox" role="switch"
             aria-checked="true" checked th:attr="aria-label=#{menu.specials}"
@@ -167,10 +164,9 @@
         <!-- Hard mode -->
         <div class="menu-item switch" role="group" id="rowHardMode"
              th:attr="title=#{menu.hardmode}" data-i18n-attr="title:menu.hardmode">
-          <span class="mi-icon" aria-hidden="true">🧱</span>
+          <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-hardmode"/></svg></span>
           <div class="switch-text">
             <strong data-i18n="menu.hardmode">Hard mode</strong>
-            <span id="menuHardStatus" data-i18n="toggle.off">Off</span>
           </div>
           <input id="menuHardModeToggle" class="switch-control" type="checkbox" role="switch"
                  aria-checked="false" th:attr="aria-label=#{menu.hardmode}"

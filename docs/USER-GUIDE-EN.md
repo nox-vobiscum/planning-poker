@@ -51,9 +51,9 @@ Only numeric votes from active participants currently taking part are considered
 - **Average:** arithmetic mean.
 - **Median:** middle value of the sorted votes; shown from two numeric votes.
 - **Range:** lowest through highest value; shown from two numeric votes.
-- **Consensus:** all considered numeric votes are equal and at least one numeric vote exists. Infinity prevents consensus; other special cards are not treated as numeric votes.
+- **Consensus:** at least two participants voted and all chose the same number. An abstention (no card chosen when the cards are revealed), a special card, the question mark or infinity means no consensus.
 
-A round containing only special cards has no numeric statistics and no consensus. One numeric vote combined with Infinity is not consensus either.
+A round containing only special cards has no numeric statistics and no consensus. A single numeric vote is never a consensus, and neither is one number combined with an abstention or a special card.
 
 After reveal, a subtle outline may highlight an estimate furthest from the average. Only numeric votes count. Outliers are evaluated from three numeric votes. A uniquely furthest estimate is highlighted; equally furthest estimates are highlighted only from five numeric votes. Equal estimates have no marker. The marker is a discussion aid, not a judgment.
 

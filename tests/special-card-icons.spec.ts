@@ -118,7 +118,7 @@ test('specials are tinted by group (icon only), ordered neutral, clarify, blocke
   await page.locator('#revealButton').click();
   const chip = page.locator('#liveParticipantList .vote-chip[data-value="⚠️"]');
   await expect(chip).toBeVisible();
-  expect(await chip.locator('svg').evaluate(el => getComputedStyle(el).color)).toBe(blocker);
+  await expect.poll(() => chip.locator('svg').evaluate(el => el.isConnected ? getComputedStyle(el).color : '').catch(() => '')).toBe(blocker);
   // The chip frame stays neutral so number colours are not affected.
   const specialChipBorder = await chip.evaluate(el => getComputedStyle(el).borderTopColor);
   expect(specialChipBorder).not.toBe(blocker);

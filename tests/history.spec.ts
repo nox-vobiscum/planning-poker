@@ -128,7 +128,8 @@ test.describe('Round history', () => {
         expect(text).toContain(`;${avg};`);
         expect(text).toContain("'=SUM(A1) injection"); // formula guard
         expect(text).not.toMatch(/Host|Guest/);
-        expect(text.split('\r\n')[0].split(';').length).toBe(13);
+        const [header = ''] = text.split('\r\n');
+        expect(header.split(';')).toHaveLength(13);
       } finally { await close(); }
     }
   });

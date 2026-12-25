@@ -9,9 +9,6 @@ async function openTopic(page: import('@playwright/test').Page, language: 'de' |
     waitUntil: 'domcontentloaded'
   });
   await expect(page.locator('body')).toHaveClass(/is-host/);
-  await page.evaluate(() => {
-    document.dispatchEvent(new CustomEvent('pp:topic-toggle', { detail: { on: true } }));
-  });
   await expect(page.locator('#topicRow')).toBeVisible();
 }
 
@@ -39,8 +36,11 @@ for (const width of [375, 1280]) {
     expect(await page.evaluate(() => {
       const topic = document.querySelector('#topicRow')!;
       const participants = document.querySelector('.participant-heading')!;
+      const a = topic.getBoundingClientRect();
+      const b = participants.getBoundingClientRect();
+      // Desktop shows the participants in a second column; small screens stack them below the topic.
       return Boolean(topic.compareDocumentPosition(participants) & Node.DOCUMENT_POSITION_FOLLOWING) &&
-        topic.getBoundingClientRect().bottom <= participants.getBoundingClientRect().top;
+        (innerWidth > 768 ? b.left >= a.right - 1 : a.bottom <= b.top);
     })).toBe(true);
 
     for (const theme of ['light', 'dark', 'system'] as const) {

@@ -223,27 +223,20 @@ For detailed instructions, troubleshooting, CI recipe, and full command list, se
 - All shared layout, themes and responsive styling remain centralized in
   `styles.css`; reuse its tokens and existing 768px breakpoint.
 
-### 10.1 Room layout (mobile ≤ 768px)
+### 10.1 Room layout
 
-- **Two-line layout on mobile**  
-  Line 1: icon + name (left), status/vote chip (right).  
-  Line 2: **host actions** (“Host / Spectator / Kick”), right-aligned, full width.  
-  The second line is **visible only for hosts**.
+The authoritative description is the "Room layout" section of `docs/STYLE.md`. In short:
 
-- **Desktop layout**
-  Participant actions remain in `.row-right`; voting controls, result display
-  and participant vote chips retain their centered geometry.
-
-- **Implementation notes**
-  - Host actions use the existing `.row-actions` / `.has-row-actions` structure.
-  - Responsive rules live in `static/styles.css` at the existing 768px boundary.
-
-- **Chip/name alignment on mobile**  
-  For rows with `.has-row-actions`, name and chip share a unified line box (`--pr-line`), chips use `inline-flex` + `vertical-align: middle`.  
-  No `transform` hacks; alignment is stable across zoom/fonts.
-
-- **Result row (stability)**  
-  Before reveal, `#resultRow` keeps its vertical space but renders no text (`#resultRow.is-hidden { visibility: hidden; }`) to prevent layout jumps.
+- **Desktop (above 768px):** one 960px container, two columns. Left: topic, then the compact card hand
+  (voting) or the result block (after reveal the cards are hidden), then the action row. Right: compact
+  participant list.
+- **Phone (768px and below):** stacked content, participants in two columns (one from ten people), and a
+  fixed bottom dock with Reveal / Start new round, the "x / y voted" hint, the own vote and the card row.
+- **Host participant actions:** the person silhouette is the button (`.participant-more`, `aria-haspopup`)
+  that opens `.participant-action-menu` (Make host, spectator toggle, Remove); a bottom sheet on phones.
+- **Round history:** a drawer opened from the edge tab (desktop) or the header icon (phone); decisions in
+  `docs/ARCHITECTURE.md` (5b).
+- Responsive rules live in `static/styles.css` at the existing 768px boundary.
 
 
 ---
@@ -283,10 +276,9 @@ For detailed instructions, troubleshooting, CI recipe, and full command list, se
 ## 15) Backlog (pointer)
 
 General backlog items are maintained in `docs/BACKLOG.md`; it contains open
-work only. Completed work belongs in `CHANGELOG.md`. The single-interface room
-repolish, subsequent responsive/UI fixes and documentation refresh are deployed
-through `271f9f7`. They preserve the established room, voting, permission and
-WebSocket contracts. No additional change request is active.
+work only. Completed work belongs in `CHANGELOG.md`. Recent product changes (header and menu harmonization, special-card pictograms,
+consensus rule, round history and the two-column room layout) are recorded in
+`CHANGELOG.md`; open follow-ups are in `docs/BACKLOG.md`.
 
 
 

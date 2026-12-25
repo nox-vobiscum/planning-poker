@@ -50,9 +50,9 @@ test.describe('Menu → Room toggle event contracts', () => {
           d: (e as CustomEvent).detail,
         })
       );
-      document.addEventListener('pp:topic-toggle', (e) =>
+      document.addEventListener('pp:history-toggle', (e) =>
         window.__ppE2EEvents!.push({
-          name: 'pp:topic-toggle',
+          name: 'pp:history-toggle',
           d: (e as CustomEvent).detail,
         })
       );
@@ -88,12 +88,12 @@ test.describe('Menu → Room toggle event contracts', () => {
       );
     }
 
-    // Topic visibility
-    await toggle('#menuTopicToggle');
+    // History recording
+    await toggle('#menuHistoryToggle');
     await page.waitForFunction(
       () =>
         (window.__ppE2EEvents ?? []).some(
-          (e) => e.name === 'pp:topic-toggle' && 'on' in (e.d || {})
+          (e) => e.name === 'pp:history-toggle' && 'on' in (e.d || {})
         )
     );
 
@@ -109,7 +109,7 @@ test.describe('Menu → Room toggle event contracts', () => {
 
     await ensureMenuClosed(page);
     const events = await page.evaluate(() => window.__ppE2EEvents ?? []);
-    for (const name of ['pp:auto-reveal-toggle', 'pp:topic-toggle', 'pp:participation-toggle']) {
+    for (const name of ['pp:auto-reveal-toggle', 'pp:history-toggle', 'pp:participation-toggle']) {
       expect(events.filter(event => event.name === name), `${name} must fire exactly once`).toHaveLength(1);
     }
   });
@@ -118,7 +118,7 @@ test.describe('Menu → Room toggle event contracts', () => {
 test('all switch rows dispatch once per click after reopening the menu', async ({ page }) => {
   const switches = [
     ['menuAutoRevealToggle', 'auto-reveal-toggle'],
-    ['menuTopicToggle', 'topic-toggle'],
+    ['menuHistoryToggle', 'history-toggle'],
     ['menuParticipationToggle', 'participation-toggle'],
     ['menuSpecialsToggle', 'specials-toggle'],
     ['menuHardModeToggle', 'hard-mode-toggle'],

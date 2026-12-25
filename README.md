@@ -7,11 +7,13 @@ No accounts, no heavy SPA — just fast joins, real-time updates, and a clean UI
 
 ## What it does
 - Create or join a room via link and start voting in seconds
-- Host controls (reveal, reset, deck/sequence, topic visibility)
+- Host controls (reveal, reset, deck/sequence, topic, round history with export)
 - Responsive, keyboard-friendly UI with accessible controls
 - Shared full-width header with German/English and Light/Dark/System themes
 - Topic field that accepts full JIRA links  
   → displays the **issue key** while keeping the full link as the target
+- Compact results with distribution and a consensus highlight; special cards as tinted pictograms
+- Round history (topic, link, result; no names) with host-only CSV/JSON export, in memory only
 - Compact active-topic panel, collapsible in-room guide and clearly separated
   individual Leave room action
 - Participant list with a compact live count of displayed room members

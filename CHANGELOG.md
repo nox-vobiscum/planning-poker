@@ -2,6 +2,36 @@
 
 This file summarizes completed product changes.
 
+## Unreleased
+
+- Added a round history: every reveal records topic, link and result (no names, no individual
+  votes) in an in-memory list of up to 100 rounds, readable by everyone in the room through an edge tab
+  (desktop) or header icon (phone). The same topic and link revealed again overwrites its entry and counts
+  estimation rounds. The host can export CSV (semicolon, UTF-8, decimal separator by UI language) or JSON
+  and can turn recording off with the new "Remember history" setting. Nothing is stored permanently.
+- Redesigned the room layout: two columns on desktop (topic, compact cards or result on the left, compact
+  participants on the right), a compact result block with the vote distribution, a "x / y voted" hint next to
+  "Reveal cards" and a highlighted consensus block. The cards are hidden while the result is shown. Hosts open
+  the participant actions through the person silhouette instead of the "…" button. On phones the cards, the
+  host buttons and the voted hint sit in a bottom dock, participants use two columns and the participant menu
+  is a bottom sheet.
+- Updated the in-room guide, the About feature list and the DE/EN user guides for the history, the new layout, the
+  consensus rule and the tinted special cards.
+- The topic panel is now always visible; the topic on/off setting was replaced by "Remember history".
+
+## 2026-12-22 to 2026-12-25 (deployed)
+
+- Harmonized the application header (centered at 1120 px) and the application menu with the other
+  Facilitator Toolbox apps: shared section titles, About and Imprint links at the end of the menu, and a
+  compact settings popover with a pictogram per room function (a switched-off function is greyed out).
+- Drew the special cards as line pictograms (the emoji remains the wire format). Only the icon is tinted:
+  blue for "needs clarification" cards, warm red for blockers, neutral for the break card. A summary line
+  below the revealed result counts blockers, clarification requests and breaks.
+- Consensus now requires at least two active, participating members who all chose the same number. An
+  abstention, a special card, ❓ or ∞ means no consensus; a single vote is no consensus either.
+- The special cards below the deck follow the menu order: break, three clarification cards, three blocker
+  cards (❓ stays first in the deck).
+
 ## 2026-10-19
 
 - Released the server-issued participant identity and authenticated rejoin flow in

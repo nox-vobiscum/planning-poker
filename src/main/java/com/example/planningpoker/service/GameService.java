@@ -316,6 +316,9 @@ public class GameService {
 
             if (room.isAutoRevealEnabled() && !room.areVotesRevealed() && allActiveParticipantsHaveValidVotes(room)) {
                 room.setCardsRevealed(true);
+                recordHistory(room, true);
+            } else if (room.areVotesRevealed()) {
+                recordHistory(room, false); // late vote change refreshes the live entry
             }
         }
         broadcastRoomState(room);
@@ -326,7 +329,9 @@ public class GameService {
         Room room = getOrCreateRoom(roomCode);
         String actor = null;
         synchronized (room) {
+            boolean wasRevealed = room.areVotesRevealed();
             room.setCardsRevealed(true);
+            recordHistory(room, !wasRevealed);
             Participant host = room.getHost();
             actor = (host != null ? host.getName() : null);
         }
@@ -352,7 +357,6 @@ public class GameService {
             String[] parsed = parseTopic(input);
             room.setTopicLabel(parsed[0]);
             room.setTopicUrl(parsed[1]);
-            room.setTopicVisible(true);
         }
         broadcastRoomState(room);
         snapshot(room, "ws");
@@ -363,15 +367,14 @@ public class GameService {
         synchronized (room) {
             room.setTopicLabel(null);
             room.setTopicUrl(null);
-            room.setTopicVisible(false);
         }
         broadcastRoomState(room);
         snapshot(room, "ws");
     }
 
-    public void setTopicEnabled(String roomCode, boolean enabled) {
+    public void setHistoryEnabled(String roomCode, boolean enabled) {
         Room room = getOrCreateRoom(roomCode);
-        synchronized (room) { room.setTopicVisible(enabled); }
+        synchronized (room) { room.setHistoryEnabled(enabled); }
         broadcastRoomState(room);
         snapshot(room, "ws");
     }
@@ -383,6 +386,7 @@ public class GameService {
             room.setAutoRevealEnabled(enabled);
             if (enabled && !room.areVotesRevealed() && allActiveParticipantsHaveValidVotes(room)) {
                 room.setCardsRevealed(true);
+                recordHistory(room, true);
                 flippedToRevealed = true;
             }
         }
@@ -583,6 +587,38 @@ public class GameService {
     //  CALCULATIONS
     // ========================================================================
 
+    /** Computes the current result (no names, no individual votes) and hands it to the room history. */
+    private void recordHistory(Room room, boolean newRound) {
+        Room.HistoryEntry e = new Room.HistoryEntry();
+        Set<String> seen = new HashSet<>();
+        List<String> votes = new ArrayList<>();
+        for (Participant p : room.getParticipants()) {
+            if (!p.isActive() || !p.isParticipating() || !seen.add(p.getName())) continue;
+            e.eligible++;
+            if (p.getVote() != null) { e.voted++; votes.add(p.getVote()); }
+        }
+        if (e.voted == 0) return;
+        Map<String, Double> numeric = collectNumericVotes(room);
+        if (!numeric.isEmpty()) {
+            e.average = round2(calculateAverageVote(room).orElse(Double.NaN));
+            e.median = round2(calculateMedian(room).orElse(Double.NaN));
+            e.min = round2(numeric.values().stream().mapToDouble(Double::doubleValue).min().orElse(Double.NaN));
+            e.max = round2(numeric.values().stream().mapToDouble(Double::doubleValue).max().orElse(Double.NaN));
+        }
+        Map<String, Integer> counts = new HashMap<>();
+        for (String v : votes) counts.merge(v, 1, Integer::sum);
+        counts.entrySet().stream()
+                .sorted(Comparator.comparing((Map.Entry<String, Integer> en) -> CardSequences.parseNumeric(en.getKey()).isPresent() ? 0 : 1)
+                        .thenComparing(en -> CardSequences.parseNumeric(en.getKey()).orElse(0)))
+                .forEach(en -> e.distribution.put(en.getKey(), en.getValue()));
+        e.consensus = isConsensus(room);
+        room.recordRound(e, newRound);
+    }
+
+    private static Double round2(double d) {
+        return Double.isNaN(d) ? null : Math.round(d * 100.0) / 100.0;
+    }
+
     public OptionalDouble calculateAverageVote(Room room) {
         Map<String, Double> nv = collectNumericVotes(room);
         return nv.values().stream().mapToDouble(Double::doubleValue).average();
@@ -771,7 +807,10 @@ public class GameService {
 
         payload.put("topicLabel", room.getTopicLabel());
         payload.put("topicUrl", room.getTopicUrl());
-        payload.put("topicVisible", room.isTopicVisible());
+        payload.put("historyEnabled", room.isHistoryEnabled());
+        List<Map<String, Object>> hist = new ArrayList<>();
+        for (Room.HistoryEntry he : room.getHistory()) hist.add(he.toMap());
+        payload.put("history", hist);
 
         payload.put("specialsEnabled", room.isAllowSpecials()); // legacy alias
 

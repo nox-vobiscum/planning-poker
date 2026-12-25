@@ -9,7 +9,7 @@ for (const language of ['en', 'de'] as const) {
 
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(page.locator('.about-section')).toHaveCount(5);
-    await expect(page.locator('[data-i18n="about.features.title"] + .feature-list li')).toHaveCount(9);
+    await expect(page.locator('[data-i18n="about.features.title"] + .feature-list li')).toHaveCount(10);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${canonicalOrigin}/about`);
     await expect(page.locator('meta[name="description"]')).toHaveCount(1);
     await expect(page.locator('.about-container')).not.toContainText(/about\.[a-z]/);

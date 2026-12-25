@@ -6,13 +6,17 @@ async function expectReachableAboveFooter(page: Page, selector: string) {
     element.scrollIntoView({ block: 'center' });
     const rect = element.getBoundingClientRect();
     const footer = document.querySelector('.app-footer')!.getBoundingClientRect();
+    // On small screens the dock is fixed and the footer follows the content.
+    if (getComputedStyle(element.closest('.vote-dock') ?? document.body).position === 'fixed') {
+      return rect.top >= 0 && rect.bottom <= innerHeight;
+    }
     return rect.top >= 0 && rect.bottom <= footer.top + 1;
   });
   expect(reachable, selector).toBe(true);
 }
 
 for (const width of [375, 393, 1280]) {
-  test(`room actions keep the requested order and center line at ${width}px`, async ({ browser }) => {
+  test(`room actions keep the requested order at ${width}px`, async ({ browser }) => {
     test.setTimeout(45_000);
     const hostContext = await browser.newContext({ viewport: { width, height: 852 } });
     const guestContext = await browser.newContext({ viewport: { width, height: 852 } });
@@ -37,30 +41,32 @@ for (const width of [375, 393, 1280]) {
           const leave = document.querySelector('#leaveRoomBtn')!.getBoundingClientRect();
           const exitRow = document.querySelector('.room-exit-row')!;
           const manual = document.querySelector('.room-manual')!.getBoundingClientRect();
+          const layoutBox = document.querySelector('.room-layout')!.getBoundingClientRect();
           const separator = getComputedStyle(exitRow, '::before');
+          const dock = getComputedStyle(document.querySelector('.vote-dock')!).position === 'fixed';
           return {
-            cardsCenter: cards.left + cards.width / 2,
-            actionCenter: action ? action.left + action.width / 2 : null,
-            actionWidth: action?.width ?? null,
+            layoutCenter: layoutBox.left + layoutBox.width / 2,
             leaveCenter: leave.left + leave.width / 2,
             leaveWidth: leave.width,
-            order: action
-              ? cards.bottom <= action.top && action.bottom <= leave.top && leave.bottom <= manual.top
-              : cards.bottom <= leave.top && leave.bottom <= manual.top,
+            actionWidth: action?.width ?? null,
+            // Desktop: cards, then the action row, then leave, then the guide. Phones: the dock is fixed, so only
+            // the lower content (leave before guide) is ordered, and the action row sits above the card row.
+            order: dock
+              ? (action ? action.bottom <= cards.top + 1 : true) && leave.bottom <= manual.top
+              : (action ? cards.bottom <= action.top : true) && (action ? action.bottom : cards.bottom) <= leave.top && leave.bottom <= manual.top,
             separatorWidth: parseFloat(separator.width),
             separatorBorder: separator.borderTopWidth,
             overflow: document.documentElement.scrollWidth - innerWidth,
           };
         });
         expect(layout.order).toBe(true);
-        expect(Math.abs(layout.cardsCenter - layout.leaveCenter)).toBeLessThanOrEqual(1);
-        if (layout.actionCenter !== null) expect(Math.abs(layout.cardsCenter - layout.actionCenter)).toBeLessThanOrEqual(1);
+        expect(Math.abs(layout.layoutCenter - layout.leaveCenter)).toBeLessThanOrEqual(1);
         expect(layout.separatorWidth).toBeGreaterThan(0);
         expect(layout.separatorBorder).toBe('1px');
         expect(layout.overflow).toBeLessThanOrEqual(1);
-        if (width > 600) {
+        if (width > 768) {
           if (layout.actionWidth !== null) {
-            expect(layout.actionWidth).toBeGreaterThanOrEqual(220);
+            expect(layout.actionWidth).toBeGreaterThanOrEqual(140);
             expect(layout.actionWidth).toBeLessThanOrEqual(260);
           }
           expect(layout.leaveWidth).toBeGreaterThanOrEqual(180);
@@ -75,9 +81,6 @@ for (const width of [375, 393, 1280]) {
       await guest.locator('#cardGrid button[data-value="3"]').click();
       await host.locator('#revealButton').click();
       await expect(host.locator('#resetButton')).toBeVisible();
-      const reset = await host.locator('#resetButton').boundingBox();
-      const cards = await host.locator('#cardGrid').boundingBox();
-      expect(Math.abs((reset!.x + reset!.width / 2) - (cards!.x + cards!.width / 2))).toBeLessThanOrEqual(1);
       await expectReachableAboveFooter(host, '#resetButton');
     } finally {
       await hostContext.close();

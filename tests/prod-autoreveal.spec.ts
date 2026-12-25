@@ -58,7 +58,7 @@ test('Prod: Auto-Reveal toggled → 3 votes → reveal auto', async ({ page, bro
   // Sanity auf einem Gast
   for (const client of [host, a, b]) {
     await expect(client.locator('#averageVote')).toHaveText('3');
-    await expect(client.locator('.vote-chip')).toHaveCount(3);
+    await expect(client.locator('#liveParticipantList .vote-chip')).toHaveCount(3);
     for (const [name, vote] of [['Host', '1'], ['A', '3'], ['B', '5']] as const) {
       const row = client.locator('#liveParticipantList .participant-row').filter({
         has: client.locator('.name').filter({ hasText: new RegExp(`^${name}$`) }),

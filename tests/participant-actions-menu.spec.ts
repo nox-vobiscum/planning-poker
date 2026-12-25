@@ -217,3 +217,66 @@ for (const width of [320, 375, 768, 769, 1280]) {
     } finally { await p.close(); }
   });
 }
+
+test('the silhouette is the host button and its menu stays visible with 15 participants', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const contexts = await Promise.all(Array.from({ length: 15 }, () => browser.newContext({ viewport: { width: 1280, height: 720 } })));
+  const pages = await Promise.all(contexts.map(context => context.newPage()));
+  const host = pages[0]!;
+  const code = newRoomCode('SILHOUETTE');
+  try {
+    await host.goto(`${roomUrlFor('Host', code)}&lang=en`);
+    await expect(row(host, 'Host')).toHaveClass(/is-host/);
+    for (let i = 1; i < 15; i++) await pages[i]!.goto(`${roomUrlFor(`Guest${i}-${'x'.repeat(i === 3 ? 60 : 0)}`, code)}&lang=en`);
+    await expect(host.locator('#liveParticipantList .participant-row')).toHaveCount(15);
+
+    // Every other participant gets a silhouette button, not a "..." button; the host and guests have none for self.
+    const triggers = host.locator('#liveParticipantList .participant-more');
+    await expect(triggers).toHaveCount(14);
+    await expect(triggers.first()).toHaveJSProperty('tagName', 'BUTTON');
+    await expect(triggers.first().locator('.pp-status-icon[data-icon="person"]')).toHaveCount(1);
+    await expect(triggers.first()).toHaveAttribute('aria-haspopup', 'menu');
+    await expect(triggers.first()).toHaveAttribute('aria-expanded', 'false');
+    await expect(triggers.first()).toHaveAccessibleName(/Participant actions: Guest1/);
+    expect((await triggers.first().textContent())!.trim()).toBe('');
+    await expect(guestless(pages[1]!)).toHaveCount(0);
+
+    // Long names are cut with an ellipsis and keep the full name as tooltip.
+    const longName = host.locator('#liveParticipantList .name', { hasText: 'Guest3-xxxx' });
+    await expect(longName).toHaveAttribute('title', /Guest3-x{60}/);
+    expect(await longName.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+
+    for (const index of [0, 6, 13]) {
+      await triggers.nth(index).scrollIntoViewIfNeeded();
+      await triggers.nth(index).click();
+      await expect(triggers.nth(index)).toHaveAttribute('aria-expanded', 'true');
+      const menu = host.getByRole('menu');
+      await expect(menu).toBeVisible();
+      expect(await menu.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        return rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
+      }), `menu ${index} inside the viewport`).toBe(true);
+      await host.keyboard.press('Escape');
+      await expect(menu).toHaveCount(0);
+    }
+
+    // Phone: one participant column from ten people and the menu is a bottom sheet.
+    await host.setViewportSize({ width: 390, height: 844 });
+    await expect(host.locator('#liveParticipantList')).toHaveClass(/many/);
+    await triggers.nth(13).scrollIntoViewIfNeeded();
+    await triggers.nth(13).click();
+    const sheet = host.getByRole('menu');
+    await expect(sheet).toBeVisible();
+    const sheetBox = await sheet.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      return { position: getComputedStyle(el).position, left: rect.left, right: innerWidth - rect.right, bottom: innerHeight - rect.bottom };
+    });
+    expect(sheetBox.position).toBe('fixed');
+    expect(sheetBox.left).toBeGreaterThanOrEqual(0);
+    expect(sheetBox.right).toBeGreaterThanOrEqual(0);
+    expect(sheetBox.bottom).toBeGreaterThanOrEqual(0);
+    for (const item of await sheet.getByRole('menuitem').all()) await item.click({ trial: true });
+  } finally { await Promise.all(contexts.map(context => context.close().catch(() => {}))); }
+});
+
+function guestless(page: Page) { return page.locator('#liveParticipantList .participant-more'); }

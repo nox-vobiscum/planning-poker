@@ -7,7 +7,8 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, heig
       await page.goto(path);
       const trigger = page.locator('#menuButton');
       await expect(trigger).toBeVisible();
-      await expect(page.locator('.app-header button:visible')).toHaveCount(1);
+      // The room page adds a history icon next to the menu button.
+      await expect(page.locator('.app-header button:visible')).toHaveCount(path.startsWith('/room') ? 2 : 1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
       if (path.startsWith('/room')) {
@@ -29,10 +30,14 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, heig
         expect(lastBox!.y + lastBox!.height).toBeLessThanOrEqual(footerBox!.y + 1);
         const action = page.locator('#revealButton:visible, #resetButton:visible');
         const actionBox = await action.boundingBox();
-        if (width <= 600) {
+        if (width <= 768) {
+          // Phones: the action row and the card row live in a bottom dock that stays above the footer space.
           const cardGridBox = await page.locator('#cardGrid').boundingBox();
-          expect(cardGridBox!.y + cardGridBox!.height).toBeLessThanOrEqual(actionBox!.y + 1);
-          expect(await action.evaluate(button => getComputedStyle(button).position)).toBe('static');
+          expect(actionBox!.y + actionBox!.height).toBeLessThanOrEqual(cardGridBox!.y + 1);
+          const dock = page.locator('.vote-dock');
+          expect(await dock.evaluate(el => getComputedStyle(el).position)).toBe('fixed');
+          const dockBox = await dock.boundingBox();
+          expect(footerBox!.y + footerBox!.height).toBeLessThanOrEqual(dockBox!.y + 1);
         }
         await page.locator('#copyRoomLink').scrollIntoViewIfNeeded();
         const copyBox = await page.locator('#copyRoomLink').boundingBox();

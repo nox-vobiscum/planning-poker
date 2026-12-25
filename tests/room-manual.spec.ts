@@ -43,7 +43,7 @@ test('room guide supports keyboard operation and exposes its content', async ({ 
   await expect(summary).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(manual).toHaveAttribute('open', '');
-  await expect(page.locator('.room-manual-body section')).toHaveCount(8);
+  await expect(page.locator('.room-manual-body section')).toHaveCount(9);
   await expect(page.locator('[data-i18n="manual.results.consensus"]')).toContainText('at least two participants');
   await expect(page.locator('[data-i18n="manual.topic.autoreveal"]')).toContainText('numeric card');
   await expect(page.locator('[data-i18n="manual.exit.close"]')).toContainText('Close room for everyone');
@@ -120,7 +120,7 @@ test('German room guide has translated heading and matching sections', async ({ 
   const manual = page.locator('#roomManual');
   await expect(manual.locator('summary')).toContainText('Anleitung & Funktionen');
   await manual.locator('summary').click();
-  await expect(page.locator('.room-manual-body section')).toHaveCount(8);
+  await expect(page.locator('.room-manual-body section')).toHaveCount(9);
   await expect(page.locator('[data-i18n="manual.results.consensus"]')).toContainText('mindestens zwei Personen');
   await expect(page.locator('[data-i18n="manual.topic.autoreveal"]')).toContainText('numerische Karte');
   await expect(page.locator('[data-i18n="manual.exit.close"]')).toContainText('Raum für alle schließen');
@@ -136,7 +136,7 @@ test('room guide updates all sections when switching languages', async ({ page }
   }).PPUI.setLanguage('de'));
 
   await expect(manual.locator('summary')).toContainText('Anleitung & Funktionen');
-  await expect(page.locator('.room-manual-body section')).toHaveCount(8);
+  await expect(page.locator('.room-manual-body section')).toHaveCount(9);
   await expect(page.locator('[data-i18n="manual.appearance.title"]')).toHaveText('Sprache und Darstellung');
   await expect(page.locator('.room-manual-body')).not.toContainText(/manual\./);
 });

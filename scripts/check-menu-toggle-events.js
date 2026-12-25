@@ -3,7 +3,7 @@
  * Guardrail: Verify coupling between menu.js (dispatch) and room.js (listeners)
  * Checks:
  *  - menu.js dispatches CustomEvent 'pp:auto-reveal-toggle' with detail.on (supports shorthand { on })
- *  - menu.js dispatches CustomEvent 'pp:topic-toggle'       with detail.on (supports shorthand { on })
+ *  - menu.js dispatches CustomEvent 'pp:history-toggle'       with detail.on (supports shorthand { on })
  *  - menu.js dispatches CustomEvent 'pp:participation-toggle' with detail.estimating (supports shorthand { estimating })
  *  - room.js adds listeners for all three events
  *
@@ -97,8 +97,8 @@ const checks = [
     ok: hasDispatchWithDetail(menuSrc, 'pp:auto-reveal-toggle', 'on')
   },
   {
-    name: "topic toggle dispatch (detail.on)",
-    ok: hasDispatchWithDetail(menuSrc, 'pp:topic-toggle', 'on') // topic must send { on }
+    name: "history toggle dispatch (detail.on)",
+    ok: hasDispatchWithDetail(menuSrc, 'pp:history-toggle', 'on') // history must send { on }
   },
   {
     name: "participation toggle dispatch (detail.estimating)",
@@ -109,8 +109,8 @@ const checks = [
     ok: hasListener(roomSrc, 'pp:auto-reveal-toggle')
   },
   {
-    name: "room listener: pp:topic-toggle",
-    ok: hasListener(roomSrc, 'pp:topic-toggle')
+    name: "room listener: pp:history-toggle",
+    ok: hasListener(roomSrc, 'pp:history-toggle')
   },
   {
     name: "room listener: pp:participation-toggle",
@@ -134,7 +134,7 @@ if (failed > 0) {
     'Hints:\n' +
     ' - Ensure menu.js dispatches: dispatchEvent(new CustomEvent("<event>", { detail: { ... } }))\n' +
     ' - Supports shorthand detail: { on } / { estimating } (no colon needed)\n' +
-    ' - Required detail keys: auto/topic => detail.on, participation => detail.estimating\n' +
+    ' - Required detail keys: auto/history => detail.on, participation => detail.estimating\n' +
     ' - Run with PP_CHECK_LOG=1 for verbose hints.'
   );
   process.exit(1);

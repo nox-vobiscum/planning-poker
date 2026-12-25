@@ -35,7 +35,7 @@ test('special cards are drawn as pictograms in the menu palette, card grid and v
     await expect(card.locator('svg.pp-special-icon')).toHaveCount(1);
     await expect(card).toHaveAccessibleName(/.{8,}/);
     expect((await card.textContent())!.trim()).toBe('');
-    await expect.poll(async () => (await card.locator('svg').boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(24);
+    await expect.poll(async () => (await card.locator('svg').boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(20);
   }
   await expect(page.locator('#cardGrid button[data-value="❓"] use')).toHaveAttribute('href', '#pp-icon-special-question');
   await expect(page.locator('#cardGrid button[data-value="🔭"] use')).toHaveAttribute('href', '#pp-icon-special-telescope');
@@ -52,11 +52,11 @@ test('special cards are drawn as pictograms in the menu palette, card grid and v
   await page.screenshot({ path: testInfo.outputPath('special-chip.png'), animations: 'disabled' });
 });
 
-test('the topic panel uses the same ticket symbol as the menu row', async ({ page }) => {
+test('the topic panel uses the ticket symbol and the history row its own symbol', async ({ page }) => {
   await page.goto(roomUrlFor('Host', newRoomCode('SC011')) + '&lang=en');
   await expect(page.locator('body')).toHaveClass(/is-host/);
   await expect(page.locator('#topicRow .topic-panel-icon use')).toHaveAttribute('href', '#pp-icon-ticket');
-  await expect(page.locator('#rowTopic .mi-icon use')).toHaveAttribute('href', '#pp-icon-ticket');
+  await expect(page.locator('#rowHistory .mi-icon use')).toHaveAttribute('href', '#pp-icon-history');
 });
 
 test('the specials row explains itself with a pictogram tooltip instead of a native title', async ({ page }, testInfo) => {

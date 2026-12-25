@@ -100,16 +100,16 @@
                  data-i18n-attr="aria-label:menu.autoreveal" aria-label="Auto-reveal">
         </div>
 
-        <!-- Topic toggle -->
-        <div class="menu-item switch" role="group" id="rowTopic"
-             th:attr="title=#{menu.topic}" data-i18n-attr="title:menu.topic">
-          <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-ticket"/></svg></span>
+        <!-- History recording toggle -->
+        <div class="menu-item switch" role="group" id="rowHistory"
+             th:attr="title=#{hint.history.toggle}" data-i18n-attr="title:hint.history.toggle">
+          <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-history"/></svg></span>
           <div class="switch-text">
-            <strong data-i18n="label.topic">Ticket/Story</strong>
+            <strong data-i18n="menu.history">Remember history</strong>
           </div>
-          <input id="menuTopicToggle" class="switch-control" type="checkbox" role="switch"
-                 aria-checked="false" th:attr="aria-label=#{label.topic}"
-                 data-i18n-attr="aria-label:label.topic" aria-label="Ticket/Story">
+          <input id="menuHistoryToggle" class="switch-control" type="checkbox" role="switch"
+                 aria-checked="true" checked th:attr="aria-label=#{menu.history}"
+                 data-i18n-attr="aria-label:menu.history" aria-label="Remember history">
         </div>
 
     <!-- Specials (row + inline palette) -->
@@ -221,44 +221,9 @@
     </div>
   </div>
 
-  <!-- *** Tiny bridge: keeps topic toggle ↔ row in sync *** -->
-  <script>
-  (function(){
-    function $(id){ return document.getElementById(id); }
-    function setTopicVisible(on){
-      var row = $('topicRow');
-      if (row){
-        row.classList.toggle('is-hidden', !on);
-        row.hidden = !on;
-        try { row.style.display = on ? '' : 'none'; } catch {}
-      }
-      if (document.body) document.body.dataset.topicVisible = String(!!on);
-      try { document.dispatchEvent(new CustomEvent('pp:topic:set', { detail:{ visible: !!on } })); } catch {}
-    }
-    function init(){
-      var t = $('menuTopicToggle'), s = $('menuTopicStatus');
-      if (!t) return;
-      // initial apply from aria-checked/checked
-      var aria = t.getAttribute('aria-checked');
-      var on = aria === 'true' ? true : aria === 'false' ? false : !!t.checked;
-      setTopicVisible(on);
-      if (s) s.textContent = on ? (document.querySelector('[data-i18n="menu.on"]')?.textContent || 'On')
-                                : (document.querySelector('[data-i18n="menu.off"]')?.textContent || 'Off');
-      t.addEventListener('change', function(){
-        var aria = t.getAttribute('aria-checked');
-        var on = aria === 'true' ? true : aria === 'false' ? false : !!t.checked;
-        setTopicVisible(on);
-      });
-      // expose for tests / other scripts
-      window.setTopicVisible = setTopicVisible;
-    }
-    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); }
-    else { init(); }
-  })();
-  </script>
 
     <!-- Load JS -->
-  <script defer src="/js/menu.js?v=52"></script>
+  <script defer src="/js/menu.js?v=53"></script>
   <script defer src="/js/specials-bridge.js?v=3"></script>
 
 </th:block>

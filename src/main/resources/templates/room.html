@@ -33,15 +33,17 @@
       </div>
     </dl>
 
+    <div class="room-layout">
+      <div class="room-main">
     <!-- Active estimation topic panel (inline edit for hosts) -->
-    <div id="topicRow" class="topic-row is-hidden" hidden aria-labelledby="topicPanelHeading">
+    <div id="topicRow" class="topic-row" aria-labelledby="topicPanelHeading">
       <svg class="topic-panel-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <use href="#pp-icon-ticket"/>
       </svg>
       <div class="topic-content">
         <span id="topicPanelHeading" class="topic-heading"
               th:text="#{topic.current.heading}" data-i18n="topic.current.heading">CURRENT ESTIMATION TOPIC</span>
-        <span id="topicDisplay" class="topic-text">–</span>
+        <span id="topicDisplay" class="topic-text"></span>
         <a id="topicTicketLink" class="topic-ticket-link" href="#" target="_blank"
            rel="noopener noreferrer" hidden
            th:text="#{topic.openLink}" data-i18n="topic.openLink">Open ticket</a>
@@ -49,6 +51,75 @@
       <div class="topic-actions"></div>
     </div>
 
+    <!-- Result (compact): values on the left, distribution (or consensus note) on the right. -->
+    <div id="resultRow" class="average-label consensus-row result-row is-hidden">
+      <div class="result-values">
+        <span class="stat stat-average">
+          <span id="resultLabel" class="label">
+            <span class="label-average" th:text="#{label.average}" data-i18n="label.average">Average:</span>
+            <span class="label-consensus" hidden>🎉 Consensus</span>
+          </span>
+          <span id="averageVote" class="value">–</span>
+        </span>
+
+        <span id="medianSep" class="sep" hidden aria-hidden="true"> • </span>
+
+        <span id="medianWrap" class="stat" hidden>
+          <span id="medianLabel" class="label" th:text="#{label.median}" data-i18n="label.median">Median:</span>
+          <span id="medianVote" class="value">–</span>
+        </span>
+
+        <span id="rangeSep" class="sep" hidden aria-hidden="true"> • </span>
+
+        <span id="rangeWrap" class="stat" hidden>
+          <span id="rangeLabel" class="label" th:text="#{label.range}" data-i18n="label.range">Range:</span>
+          <span id="rangeVote" class="value">–</span>
+        </span>
+      </div>
+
+      <div id="resultDist" class="result-dist">
+        <div class="dist-head">
+          <span class="dist-title" th:text="#{result.distribution}" data-i18n="result.distribution">Distribution</span>
+          <span id="distVoted" class="voted-count"></span>
+        </div>
+        <div id="distChips" class="dist-chips"></div>
+        <!-- Count of special cards after reveal; secondary to the result values, hidden when there are none. -->
+        <div id="specialSummary" class="special-summary" role="group" th:attr="aria-label=#{menu.specials.title}" aria-label="Special cards" hidden></div>
+        <p id="consensusNote" class="consensus-note" hidden></p>
+      </div>
+    </div>
+    <!-- Persistent live region outside the conditionally hidden visual result. -->
+    <span id="resultAnnounce" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
+
+    <!-- Voting dock: card hand plus the action row. Sticky at the bottom on small screens. -->
+    <div class="vote-dock">
+      <!-- Card grid (disabled after reveal via JS; hidden while the result is shown) -->
+      <div class="card-grid" id="cardGrid"></div>
+
+      <!-- Actions (host): we toggle only buttons, never the container -->
+      <div class="vote-actions">
+        <button type="button" id="revealButton" class="button" hidden
+                th:text="#{button.reveal}" data-i18n="button.reveal"
+                th:attr="title=#{button.reveal},aria-label=#{button.reveal}"
+                data-i18n-attr="title:button.reveal;aria-label:button.reveal"
+                onclick="revealCards()"></button>
+
+        <button type="button" id="resetButton" class="button" hidden
+                th:text="#{button.reset}" data-i18n="button.reset"
+                th:attr="title=#{button.reset},aria-label=#{button.reset}"
+                data-i18n-attr="title:button.reset;aria-label:button.reset"
+                onclick="resetRoom()"></button>
+
+        <span id="waitingHint" class="waiting-hint" hidden th:text="#{vote.waitingHost}" data-i18n="vote.waitingHost">Waiting for the host to reveal</span>
+        <span id="votedHint" class="voted-count" hidden></span>
+        <span id="yourVote" class="your-vote" hidden>
+          <small th:text="#{vote.yours}" data-i18n="vote.yours">Your vote</small> <b id="yourVoteValue"></b>
+        </span>
+      </div>
+    </div>
+
+      </div>
+      <aside class="room-side">
     <section class="participant-section" aria-labelledby="participantHeading">
     <h2 id="participantHeading" class="participant-heading">
       <span th:text="#{label.participants}" data-i18n="label.participants">Participants</span>
@@ -61,64 +132,7 @@
     <ul id="liveParticipantList" role="list" aria-live="polite" aria-busy="false"></ul>
     </section>
 
-    <!-- Host label template: JS can clone this when marking a participant as Host.
-         Accessible: title + aria-label; i18n-ready via data-i18n-attr.
-         Visual styling will be added in styles.css using the .host-label selector. -->
-    <template id="hostLabelTpl">
-      <span class="host-label"
-            title="Host"
-            aria-label="Host"
-            data-i18n-attr="title:label.host;aria-label:label.host"><svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-host"/></svg></span>
-    </template>
-
-    <!-- Result row (always present; space is reserved even when hidden) -->
-    <p id="resultRow"
-       class="average-label consensus-row result-row is-hidden">
-
-      <!-- Long+short labels + dedicated consensus label -->
-      <span id="resultLabel" class="label">
-        <span class="label-average" th:text="#{label.average}" data-i18n="label.average">Average:</span>
-        <span class="label-consensus" hidden>🎉 Consensus</span>
-      </span>
-
-      <span id="averageVote" class="value">–</span>
-
-      <span id="medianSep" class="sep" hidden aria-hidden="true"> • </span>
-
-      <span id="medianWrap" class="stat" hidden>
-        <span id="medianLabel" class="label" th:text="#{label.median}" data-i18n="label.median">Median:</span>
-        <span id="medianVote" class="value">–</span>
-      </span>
-
-      <span id="rangeSep" class="sep" hidden aria-hidden="true"> • </span>
-
-      <span id="rangeWrap" class="stat" hidden>
-        <span id="rangeLabel" class="label" th:text="#{label.range}" data-i18n="label.range">Range:</span>
-        <span id="rangeVote" class="value">–</span>
-      </span>
-
-    </p>
-    <!-- Count of special cards after reveal; secondary to the result line, hidden when there are none. -->
-    <div id="specialSummary" class="special-summary" role="group" th:attr="aria-label=#{menu.specials.title}" aria-label="Special cards" hidden></div>
-    <!-- Persistent live region outside the conditionally hidden visual result. -->
-    <span id="resultAnnounce" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
-
-    <!-- Card grid (always visible; disabled after reveal via body class + JS) -->
-    <div class="card-grid" id="cardGrid"></div>
-
-    <!-- Actions (host): we toggle only buttons, never the container -->
-    <div class="vote-actions">
-      <button type="button" id="revealButton" class="button" hidden
-              th:text="#{button.reveal}" data-i18n="button.reveal"
-              th:attr="title=#{button.reveal},aria-label=#{button.reveal}"
-              data-i18n-attr="title:button.reveal;aria-label:button.reveal"
-              onclick="revealCards()"></button>
-
-      <button type="button" id="resetButton" class="button" hidden
-              th:text="#{button.reset}" data-i18n="button.reset"
-              th:attr="title=#{button.reset},aria-label=#{button.reset}"
-              data-i18n-attr="title:button.reset;aria-label:button.reset"
-              onclick="resetRoom()"></button>
+      </aside>
     </div>
 
     <div class="room-exit-row">
@@ -129,6 +143,69 @@
         <span th:text="#{room.leave}" data-i18n="room.leave">Leave room</span>
       </button>
     </div>
+    <!-- Host label template: JS can clone this when marking a participant as Host.
+         Accessible: title + aria-label; i18n-ready via data-i18n-attr.
+         Visual styling will be added in styles.css using the .host-label selector. -->
+    <template id="hostLabelTpl">
+      <span class="host-label"
+            title="Host"
+            aria-label="Host"
+            data-i18n-attr="title:label.host;aria-label:label.host"><svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-host"/></svg></span>
+    </template>
+
+    <!-- Round history: desktop edge tab / mobile header button open one drawer (sheet on small screens). -->
+    <button id="historyTab" type="button" class="history-tab" aria-haspopup="dialog" aria-expanded="false" aria-controls="historyDrawer"
+            th:attr="title=#{history.open},aria-label=#{history.open}" data-i18n-attr="title:history.open;aria-label:history.open">
+      <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-history"/></svg>
+      <span class="history-tab-label" th:text="#{history.title}" data-i18n="history.title">History</span>
+      <span class="history-badge" data-history-count>0</span>
+    </button>
+    <button id="historyButton" type="button" class="menu-button history-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="historyDrawer"
+            th:attr="title=#{history.open},aria-label=#{history.open}" data-i18n-attr="title:history.open;aria-label:history.open">
+      <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-history"/></svg>
+      <span class="history-badge" data-history-count>0</span>
+    </button>
+    <div id="historyDrawer" class="history-drawer" hidden>
+      <div class="history-scrim" id="historyScrim"></div>
+      <section class="history-panel" role="dialog" aria-modal="true" aria-labelledby="historyHeading">
+        <div class="history-head">
+          <h2 id="historyHeading" class="history-heading">
+            <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-history"/></svg>
+            <span th:text="#{history.title}" data-i18n="history.title">History</span>
+            <span class="history-badge" data-history-count>0</span>
+          </h2>
+          <div class="history-head-actions">
+            <button id="historyExportBtn" type="button" class="button history-export-btn" hidden aria-haspopup="true" aria-expanded="false" aria-controls="historyExport">
+              <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-download"/></svg>
+              <span th:text="#{history.export}" data-i18n="history.export">Export</span>
+            </button>
+            <span id="historyExportHint" class="history-export-hint" hidden th:text="#{history.export.byHost}" data-i18n="history.export.byHost">Export by host</span>
+            <button id="historyCloseBtn" type="button" class="icon-button neutral" th:attr="title=#{history.close},aria-label=#{history.close}" data-i18n-attr="title:history.close;aria-label:history.close">
+              <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-cancel"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="historyExport" class="history-export" hidden>
+          <strong th:text="#{history.export.heading}" data-i18n="history.export.heading">Export history</strong>
+          <label class="history-format"><input type="radio" name="historyFormat" value="csv" checked>
+            <span><b th:text="#{history.export.csv}" data-i18n="history.export.csv">CSV</b><small th:text="#{history.export.csv.hint}" data-i18n="history.export.csv.hint">Semicolon-separated, UTF-8 (opens in Excel)</small></span></label>
+          <label class="history-format"><input type="radio" name="historyFormat" value="json">
+            <span><b th:text="#{history.export.json}" data-i18n="history.export.json">JSON</b><small th:text="#{history.export.json.hint}" data-i18n="history.export.json.hint">Structured, for tools and scripts</small></span></label>
+          <button id="historyDownloadBtn" type="button" class="button">
+            <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-download"/></svg>
+            <span th:text="#{history.export.download}" data-i18n="history.export.download">Download</span>
+          </button>
+          <small th:text="#{history.export.fine}" data-i18n="history.export.fine">Contains topic, link and result per round – no names, no individual votes.</small>
+        </div>
+        <p id="historyBanner" class="history-banner" hidden></p>
+        <div id="historyEmpty" class="history-empty" hidden>
+          <strong th:text="#{history.empty.title}" data-i18n="history.empty.title">No rounds yet</strong>
+          <span th:text="#{history.empty.body}" data-i18n="history.empty.body">Every reveal adds an entry here – topic, link and result. No names, no individual votes.</span>
+        </div>
+        <ol id="historyList" class="history-list"></ol>
+        <p class="history-foot" th:text="#{history.footer}" data-i18n="history.footer">Kept only while the room is active – no permanent storage. The host can export CSV or JSON.</p>
+      </section>
+    </div>
 
     <div th:replace="~{fragments/kbase :: kbase}"></div>
 
@@ -136,7 +213,7 @@
 
   <script defer th:src="@{/js/identity.js?v=2}"></script>
   <!-- Room connector (bump v-param if clients cache JS) -->
-  <script defer th:src="@{/js/room.js?v=71}"
+  <script defer th:src="@{/js/room.js?v=73}"
           th:attr="data-participant=${participantName},data-room=${roomCode}"></script>
 
   <div th:replace="~{fragments/footer :: footer}"></div>

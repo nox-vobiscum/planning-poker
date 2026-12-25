@@ -3,7 +3,7 @@ import { newRoomCode, roomUrlFor } from './utils/env';
 
 const switches = [
   ['menuAutoRevealToggle', 'auto-reveal-toggle', 'on'],
-  ['menuTopicToggle', 'topic-toggle', 'on'],
+  ['menuHistoryToggle', 'history-toggle', 'on'],
   ['menuSpecialsToggle', 'specials-toggle', 'on'],
   ['menuHardModeToggle', 'hard-mode-toggle', 'on'],
   ['menuParticipationToggle', 'participation-toggle', 'estimating'],

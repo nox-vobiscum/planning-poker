@@ -67,7 +67,57 @@ public class Room {
 
     private String topicLabel;
     private String topicUrl;
+    /** Legacy: the topic panel is always visible now; kept only so stored snapshots stay readable. */
     private boolean topicVisible = false;
+
+    // ---------------------------------------------------------------------
+    // History (in memory only; no names, no individual votes)
+    // ---------------------------------------------------------------------
+
+    /** Maximum number of remembered rounds; the oldest entry is dropped beyond this. */
+    public static final int HISTORY_LIMIT = 100;
+
+    /** Result of one revealed round. Immutable except for the in-place updates done by {@link #recordRound}. */
+    public static final class HistoryEntry {
+        public int seq;
+        public String topicLabel;
+        public String topicUrl;
+        public Double average;
+        public Double median;
+        public Double min;
+        public Double max;
+        /** Vote value (number or special card) → count; numbers ascending, then specials. */
+        public Map<String, Integer> distribution = new LinkedHashMap<>();
+        public int voted;
+        public int eligible;
+        public boolean consensus;
+        public int rounds = 1;
+        public java.time.Instant revealedAt = java.time.Instant.now();
+
+        public Map<String, Object> toMap() {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("seq", seq);
+            m.put("label", topicLabel);
+            m.put("url", topicUrl);
+            m.put("avg", average);
+            m.put("median", median);
+            m.put("min", min);
+            m.put("max", max);
+            m.put("dist", distribution);
+            m.put("voted", voted);
+            m.put("eligible", eligible);
+            m.put("consensus", consensus);
+            m.put("rounds", rounds);
+            m.put("at", revealedAt.toString());
+            return m;
+        }
+    }
+
+    private final List<HistoryEntry> history = new ArrayList<>();
+    private boolean historyEnabled = true;
+    /** True while the last entry belongs to the currently revealed round (votes may still change). */
+    private boolean historyLive = false;
+    private int historySeq = 0;
 
     // ---------------------------------------------------------------------
     // Construction
@@ -143,6 +193,54 @@ public class Room {
 
     public void setTopicVisible(boolean topicVisible) {
         this.topicVisible = topicVisible;
+    }
+
+    // ---------------------------------------------------------------------
+    // History API
+    // ---------------------------------------------------------------------
+
+    public boolean isHistoryEnabled() { return historyEnabled; }
+
+    public void setHistoryEnabled(boolean historyEnabled) { this.historyEnabled = historyEnabled; }
+
+    public List<HistoryEntry> getHistory() { return Collections.unmodifiableList(history); }
+
+    /**
+     * Records a revealed round.
+     * <ul>
+     *   <li>{@code newRound=false}: refreshes the live entry (a vote changed after the reveal); no-op otherwise.</li>
+     *   <li>{@code newRound=true}: overwrites the previous entry (rounds+1) when topic label and url are identical
+     *       and the label is not empty; otherwise appends a new entry. Does nothing while recording is off.</li>
+     * </ul>
+     * The topic is taken from the room at reveal time; {@code e} carries only the computed result.
+     */
+    public void recordRound(HistoryEntry e, boolean newRound) {
+        if (e == null) return;
+        if (!newRound) {
+            if (!historyLive || history.isEmpty()) return;
+            HistoryEntry last = history.get(history.size() - 1);
+            e.seq = last.seq;
+            e.topicLabel = last.topicLabel;
+            e.topicUrl = last.topicUrl;
+            e.rounds = last.rounds;
+            history.set(history.size() - 1, e);
+            return;
+        }
+        if (!historyEnabled) return;
+        e.topicLabel = topicLabel;
+        e.topicUrl = topicUrl;
+        HistoryEntry last = history.isEmpty() ? null : history.get(history.size() - 1);
+        if (last != null && last.topicLabel != null
+                && last.topicLabel.equals(e.topicLabel) && Objects.equals(last.topicUrl, e.topicUrl)) {
+            e.seq = last.seq;
+            e.rounds = last.rounds + 1;
+            history.set(history.size() - 1, e);
+        } else {
+            e.seq = ++historySeq;
+            history.add(e);
+            if (history.size() > HISTORY_LIMIT) history.remove(0);
+        }
+        historyLive = true;
     }
 
     // ---------------------------------------------------------------------
@@ -280,6 +378,7 @@ public class Room {
             // Do not change participating/active/host flags here.
         }
         setCardsRevealed(false);
+        historyLive = false;
     }
 
     // ---------------------------------------------------------------------

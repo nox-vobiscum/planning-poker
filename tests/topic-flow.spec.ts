@@ -1,6 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
 import { roomUrlFor, newRoomCode } from './utils/env';
-import { waitTopicVisibility, forceTopicToggle } from './utils/topic';
 
 async function closeAnyMenus(page: Page) {
   const overlay = page.locator('#appMenuOverlay, [data-test="menu-overlay"], #menuPanel');
@@ -36,41 +35,6 @@ async function clearTopicLabel(page: Page) {
 }
 
 test.describe('Topic flow', () => {
-  test('Show/Hide via menu toggle propagates to host and guest', async ({ browser }) => {
-    const code = newRoomCode('TPC');
-    const ctxHost = await browser.newContext();
-    const ctxGuest = await browser.newContext();
-    const host = await ctxHost.newPage();
-    await host.goto(roomUrlFor('Host', code), { waitUntil: 'domcontentloaded' });
-    await ensureHostRole(host);
-    const guest = await ctxGuest.newPage();
-    await guest.goto(roomUrlFor('Guest', code), { waitUntil: 'domcontentloaded' });
-    await expect(host.locator('#liveParticipantList .participant-row')).toHaveCount(2);
-
-    await forceTopicToggle(host, true);
-    await closeAnyMenus(host);
-    await waitTopicVisibility(host, true, 10_000);
-    await waitTopicVisibility(guest, true, 10_000);
-    await expect(guest.locator('#topicEditBtn, #topicClearBtn')).toHaveCount(0);
-    await guest.evaluate(() => {
-      document.dispatchEvent(new CustomEvent('pp:participation-toggle', { detail: { estimating: false } }));
-    });
-    const guestRow = host.locator('#liveParticipantList .participant-row', { hasText: 'Guest' });
-    await expect(guestRow.locator('.mini-chip.spectator')).toHaveCount(1);
-    await expect(guest.locator('#topicEditBtn, #topicClearBtn')).toHaveCount(0);
-    await forceTopicToggle(host, false);
-    await closeAnyMenus(host);
-    await waitTopicVisibility(host, false, 10_000);
-    await waitTopicVisibility(guest, false, 10_000);
-    await forceTopicToggle(host, true);
-    await closeAnyMenus(host);
-    await waitTopicVisibility(host, true, 10_000);
-    await waitTopicVisibility(guest, true, 10_000);
-
-    await ctxHost.close();
-    await ctxGuest.close();
-  });
-
   test('Edit and Clear propagate to host and guest', async ({ browser }) => {
     const code = newRoomCode('TPC');
     const ctxHost = await browser.newContext();
@@ -82,11 +46,6 @@ test.describe('Topic flow', () => {
     await guest.goto(roomUrlFor('Guest', code), { waitUntil: 'domcontentloaded' });
     await expect(host.locator('#liveParticipantList .participant-row')).toHaveCount(2);
 
-    await forceTopicToggle(host, true);
-    await closeAnyMenus(host);
-    await waitTopicVisibility(host, true, 10_000);
-    await waitTopicVisibility(guest, true, 10_000);
-
     const label = `Story ${Date.now().toString(36).slice(-4)}`;
     await setTopicLabel(host, label);
     await expect(host.locator('#topicDisplay')).toHaveText(label);
@@ -94,8 +53,8 @@ test.describe('Topic flow', () => {
     await expect(guest.locator('#topicEditBtn, #topicClearBtn')).toHaveCount(0);
 
     await clearTopicLabel(host);
-    await expect(host.locator('#topicDisplay')).toHaveText(/^[–—]$/);
-    await expect(guest.locator('#topicDisplay')).toHaveText(/^[–—]$/);
+    await expect(host.locator('#topicDisplay')).toHaveText(/Add a topic|Thema hinzufügen/);
+    await expect(guest.locator('#topicDisplay')).toHaveText(/No topic selected|Kein Thema/);
 
     await ctxHost.close();
     await ctxGuest.close();
@@ -105,22 +64,18 @@ test.describe('Topic flow', () => {
     const code = newRoomCode('TPC');
     await page.goto(roomUrlFor('Host', code), { waitUntil: 'domcontentloaded' });
     await ensureHostRole(page);
-    await forceTopicToggle(page, true);
-    await closeAnyMenus(page);
-    await waitTopicVisibility(page, true, 10_000);
-
     await setTopicLabel(page, 'Story to remove');
     await page.locator('#topicEditBtn').click();
     await expect(page.locator('#topicSaveBtn use')).toHaveAttribute('href', '#pp-icon-confirm');
     await expect(page.locator('#topicCancelEditBtn use')).toHaveAttribute('href', '#pp-icon-cancel');
     await page.locator('#topicDisplay').fill('');
     await page.locator('#topicSaveBtn').click();
-    await expect(page.locator('#topicDisplay')).toHaveText(/^[–—]$/);
+    await expect(page.locator('#topicDisplay')).toHaveText(/Add a topic|Thema hinzufügen/);
     await expect(page.locator('#topicSaveBtn')).toHaveCount(0);
 
     await page.locator('#topicEditBtn').click();
     await page.locator('#topicCancelEditBtn').click();
-    await expect(page.locator('#topicDisplay')).toHaveText(/^[–—]$/);
+    await expect(page.locator('#topicDisplay')).toHaveText(/Add a topic|Thema hinzufügen/);
     await expect(page.locator('#topicCancelEditBtn')).toHaveCount(0);
   });
 });

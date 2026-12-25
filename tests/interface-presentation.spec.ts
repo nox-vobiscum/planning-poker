@@ -62,7 +62,6 @@ test(`vote, reveal and reset remain functional`, async ({ browser }, testInfo) =
     await guest.goto(`${testInfo.project.use.baseURL}/room?roomCode=${room}&participantName=Guest`);
     await expect.poll(() => state?.participants?.length).toBe(2);
     const unselected = host.locator('#cardGrid button').filter({ hasText: /^8$/ });
-    const neutralBorder = await unselected.evaluate(el => getComputedStyle(el).borderTopColor);
     await host.locator('#cardGrid button').filter({ hasText: /^5$/ }).click();
     await guest.locator('#cardGrid button').filter({ hasText: /^3$/ }).click();
     await expect.poll(() => state?.participants?.filter((p: any) => p.vote != null).length).toBe(2);
@@ -70,8 +69,10 @@ test(`vote, reveal and reset remain functional`, async ({ browser }, testInfo) =
     await expect.poll(() => state?.votesRevealed).toBe(true);
     await expect(host.locator('#resetButton')).toBeVisible();
     await expect(host.locator('#averageVote')).toHaveText(/^4([.,]0+)?$/);
-    await unselected.hover();
-    await expect(unselected).toHaveCSS('border-top-color', neutralBorder);
+    // The hand gives way to the result; the inert cards must not react or be reachable.
+    await expect(unselected).toBeHidden();
+    await expect(unselected).toBeDisabled();
+    await expect(host.locator('#resultRow')).toBeVisible();
     await host.screenshot({ path: testInfo.outputPath(`interface-room.png`), fullPage: true });
     await host.locator('#resetButton').click();
     await expect.poll(() => state?.votesRevealed).toBe(false);

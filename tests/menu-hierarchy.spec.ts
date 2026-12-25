@@ -118,7 +118,7 @@ test('host and guest keep the same menu hierarchy and room permissions', async (
       await expect(page.locator('#menuSecondaryHeading')).toBeVisible();
       await expect(page.locator('#menuParticipationToggle')).toBeEnabled();
     }
-    for (const id of ['menuAutoRevealToggle', 'menuTopicToggle', 'menuSpecialsToggle', 'menuHardModeToggle']) {
+    for (const id of ['menuAutoRevealToggle', 'menuHistoryToggle', 'menuSpecialsToggle', 'menuHardModeToggle']) {
       await expect(host.locator('#' + id)).toBeEnabled();
       await expect(guest.locator('#' + id)).toBeDisabled();
     }
@@ -147,7 +147,7 @@ test('popover aligns with the menu button and keeps focused rows below the stick
   await expect(page.locator('body')).toHaveClass(/is-host/);
   await page.locator('#menuButton').click();
   await page.locator('#closeRoomBtn').focus();
-  for (const id of ['menuParticipationToggle', 'menuHardModeToggle', 'menuSpecialsToggle', 'menuTopicToggle', 'menuAutoRevealToggle']) {
+  for (const id of ['menuParticipationToggle', 'menuHardModeToggle', 'menuSpecialsToggle', 'menuHistoryToggle', 'menuAutoRevealToggle']) {
     await page.keyboard.press('Shift+Tab');
     const focused = page.locator('#' + id);
     await expect(focused).toBeFocused();

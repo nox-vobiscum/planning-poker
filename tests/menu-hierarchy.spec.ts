@@ -24,6 +24,17 @@ for (const width of [320, 768, 1280]) {
       await expect(section).toHaveAccessibleName(/.+/);
     }
     await expect(page.locator('#menuLanguageHeading')).toHaveText('Language');
+    // Panel is a framed popover below the 64px header; room switches show no On/Off text.
+    const panelBox = (await page.locator('.menu-panel').boundingBox())!;
+    expect(panelBox.y).toBeGreaterThanOrEqual(64);
+    expect(panelBox.x + panelBox.width).toBeLessThanOrEqual(width);
+    await expect(page.locator('.menu-section--room .switch-text > span')).toHaveCount(0);
+    const autoRevealIcon = page.locator('#rowAutoReveal .mi-icon');
+    await expect(autoRevealIcon).toHaveCSS('opacity', '0.5');
+    await page.locator('#menuAutoRevealToggle').check();
+    await expect(autoRevealIcon).toHaveCSS('opacity', '1');
+    await page.locator('#menuAutoRevealToggle').uncheck();
+    await page.locator('#menuCloseButton').focus();
     const preferenceGeometry = await page.locator('.menu-preferences > .menu-section').evaluateAll(sections =>
       sections.map(section => {
         const rect = section.getBoundingClientRect();
@@ -116,5 +127,32 @@ test('host and guest keep the same menu hierarchy and room permissions', async (
   } finally {
     await hostContext.close();
     await guestContext.close();
+  }
+});
+
+test('popover aligns with the menu button and keeps focused rows below the sticky header', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const width of [769, 1280]) {
+    await page.setViewportSize({ width, height: 600 });
+    await page.goto(roomUrlFor('Host', newRoomCode('MR011')) + '&lang=en');
+    await expect(page.locator('body')).toHaveClass(/is-host/);
+    const button = (await page.locator('#menuButton').boundingBox())!;
+    await page.locator('#menuButton').click();
+    const panel = (await page.locator('.menu-panel').boundingBox())!;
+    expect(Math.abs(panel.x + panel.width - (button.x + button.width))).toBeLessThanOrEqual(1);
+    await expect(page.locator('.menu-panel')).toHaveCSS('border-top-left-radius', '20px');
+  }
+  await page.setViewportSize({ width: 375, height: 500 });
+  await page.goto(roomUrlFor('Host', newRoomCode('MR012')) + '&lang=en');
+  await expect(page.locator('body')).toHaveClass(/is-host/);
+  await page.locator('#menuButton').click();
+  await page.locator('#closeRoomBtn').focus();
+  for (const id of ['menuParticipationToggle', 'menuHardModeToggle', 'menuSpecialsToggle', 'menuTopicToggle', 'menuAutoRevealToggle']) {
+    await page.keyboard.press('Shift+Tab');
+    const focused = page.locator('#' + id);
+    await expect(focused).toBeFocused();
+    const box = (await focused.boundingBox())!;
+    const header = (await page.locator('.menu-header').boundingBox())!;
+    expect(box.y, `${id} hidden behind the sticky header`).toBeGreaterThanOrEqual(header.y + header.height - 1);
   }
 });

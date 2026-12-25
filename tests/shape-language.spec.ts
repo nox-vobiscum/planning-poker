@@ -48,7 +48,7 @@ for (const theme of ['light', 'dark', 'system']) {
           expect(menuTheme.border).toBe(language.border);
           expect(menuTheme.height).toBe(40);
           expect(language.height).toBe(menuTheme.height);
-          expect((await measure('.menu-panel')).radius).toBe(width <= 768 ? '20px' : '0px');
+          expect((await measure('.menu-panel')).radius).toBe('20px');
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
           if (theme === 'dark') {
             await page.screenshot({ path: testInfo.outputPath(`${browserName}-${width}.png`), animations: 'disabled' });

@@ -1328,9 +1328,6 @@ h1,h2,h3{font-weight:var(--ui-heading-weight)}
 
 /* Menu surfaces keep selected states distinct without heavy surrounding rings. */
 :root .menu-panel{border-color:var(--ui-surface-border)}
-@media (min-width:769px){
-  :root .menu-overlay .menu-panel{border-radius:0}
-}
 :root .menu-header{padding:8px 6px 12px;border-bottom-color:var(--ui-surface-border)}
 :root .menu-header h3{font-size:1.1rem}
 :root .menu-section{gap:12px;padding-block:12px 14px}
@@ -1586,3 +1583,34 @@ html.menu-scroll-locked, .menu-scroll-locked body{overflow:hidden}
     justify-content:center !important;justify-items:center !important;
   }
 }
+
+/* Settings menu: framed popover below the header (same layout as NoxPoll), compact rows. */
+.menu-overlay .menu-backdrop{background:rgba(0,0,0,.28);backdrop-filter:none}
+.menu-overlay .menu-panel{
+  --menu-edge:max(24px,calc((100vw - 1120px) / 2));
+  top:calc(64px + 8px + env(safe-area-inset-top));right:var(--menu-edge);bottom:auto;
+  width:min(400px,calc(100vw - 24px));height:auto;
+  max-height:calc(100dvh - 64px - 20px - env(safe-area-inset-top));
+  border-radius:var(--ui-radius-lg);padding:0 14px 10px;scroll-padding-top:64px;
+  animation:slideIn 160ms ease both;
+}
+@media (max-width:768px){
+  .menu-overlay .menu-panel{top:calc(64px + 8px + env(safe-area-inset-top));right:16px;left:16px;bottom:auto;width:auto;height:auto}
+}
+.menu-overlay .menu-header{padding:12px 0 8px}
+:root .menu-overlay .menu-section{gap:4px;padding-block:8px 6px}
+.menu-overlay .menu-panel :is(.menu-section--sequence,.menu-section--room,.menu-section--personal,.menu-section--secondary){margin-top:2px}
+.menu-overlay .menu-panel .menu-label{margin:0 0 2px}
+.menu-overlay .menu-preferences .menu-section{padding-block:8px 6px}
+:root .menu-overlay .radio-row{padding:7px 12px}
+.menu-overlay .menu-item.switch{min-height:44px;padding-block:6px;gap:10px}
+.menu-overlay .menu-section--room .switch-text{gap:0}
+.menu-overlay .menu-section--personal .switch-text{gap:1px}
+.menu-overlay .menu-panel .menu-section-link{min-height:32px}
+.menu-overlay .menu-panel .menu-information{margin-top:6px;padding-top:4px;gap:0 8px}
+.menu-overlay .menu-panel .menu-information a{min-height:40px}
+/* Room function pictograms: dimmed while the function is off, full colour when on. */
+.menu-section--room .menu-item.switch .mi-icon{display:inline-flex;align-items:center;justify-content:center;color:var(--text);transition:opacity 160ms}
+.menu-section--room .menu-item.switch .mi-icon .pp-status-icon{width:20px;height:20px}
+.menu-section--room .menu-item.switch:has(.switch-control:not(:checked)) .mi-icon{opacity:.5}
+@media (prefers-reduced-motion:reduce){.menu-section--room .menu-item.switch .mi-icon{transition:none}.menu-overlay .menu-panel{animation:none}}

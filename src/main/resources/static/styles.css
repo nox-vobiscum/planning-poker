@@ -1614,3 +1614,46 @@ html.menu-scroll-locked, .menu-scroll-locked body{overflow:hidden}
 .menu-section--room .menu-item.switch .mi-icon .pp-status-icon{width:20px;height:20px}
 .menu-section--room .menu-item.switch:has(.switch-control:not(:checked)) .mi-icon{opacity:.5}
 @media (prefers-reduced-motion:reduce){.menu-section--room .menu-item.switch .mi-icon{transition:none}.menu-overlay .menu-panel{animation:none}}
+
+/* Special card pictograms (same stroke language as the room function and status icons). */
+.pp-special-icon{
+  display:block;flex:none;width:var(--special-icon-size,22px);height:var(--special-icon-size,22px);
+  fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;
+}
+.card-grid button .pp-special-icon{--special-icon-size:clamp(24px,5vw,28px);margin-inline:auto}
+.vote-chip .pp-special-icon,.mini-chip .pp-special-icon{--special-icon-size:20px}
+#rowSpecialsPick .spc .pp-special-icon{--special-icon-size:22px}
+#rowSpecialsPick .spc{color:var(--text-dim)}
+#rowSpecialsPick .spc.on,#rowSpecialsPick .spc[aria-pressed="true"]{color:var(--accent)}
+
+/* Specials tooltip with pictograms */
+#rowSpecials{position:relative}
+.menu-tip{
+  position:absolute;left:38px;bottom:calc(100% - 4px);z-index:30;display:inline-flex;align-items:center;gap:6px;
+  max-width:calc(100% - 48px);padding:6px 10px;border-radius:8px;background:var(--panel-2);color:var(--text);
+  border:1px solid var(--ui-surface-border,var(--border));box-shadow:var(--ui-shadow-md,0 6px 18px rgba(0,0,0,.25));
+  font-size:.8rem;line-height:1.3;white-space:nowrap;pointer-events:none;
+}
+.menu-tip[hidden]{display:none}
+.menu-tip-icons{display:inline-flex;align-items:center}
+.menu-tip-icons .pp-special-icon{margin-inline:2px}
+.menu-tip .pp-special-icon{--special-icon-size:15px}
+
+/* Special card tones: only the pictogram is tinted, chip borders and backgrounds stay neutral. */
+:root{--tone-clarify:#7fb4ff;--tone-blocker:#f0866f}
+:root[data-theme="light"]{--tone-clarify:#1d4fb3;--tone-blocker:#b3382a}
+@media (prefers-color-scheme: light){:root:not([data-theme]){--tone-clarify:#1d4fb3;--tone-blocker:#b3382a}}
+.pp-special-icon[data-tone="clarify"]{color:var(--tone-clarify)}
+.pp-special-icon[data-tone="blocker"]{color:var(--tone-blocker)}
+/* Selected cards keep their white-on-accent contrast. */
+.card-grid button.selected .pp-special-icon{color:inherit}
+/* Palette: off = dimmed tone, on = full tone. */
+#rowSpecialsPick .spc:not(.on):not([aria-pressed="true"]) .pp-special-icon{opacity:.6}
+#rowSpecialsPick .spc.on .pp-special-icon[data-tone],#rowSpecialsPick .spc[aria-pressed="true"] .pp-special-icon[data-tone]{opacity:1}
+.card-grid button:disabled .pp-special-icon{opacity:.8}
+/* Summary under the result line */
+.special-summary{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 8px;margin:.4rem auto 0;font-size:.82rem}
+.special-summary[hidden]{display:none}
+.special-flag{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--ui-surface-raised,var(--panel-2));border:1px solid var(--ui-surface-border,var(--border));color:var(--text-dim);font-weight:600}
+.special-flag .pp-special-icon{--special-icon-size:15px}
+.special-flag b{color:var(--text-strong);font-variant-numeric:tabular-nums}

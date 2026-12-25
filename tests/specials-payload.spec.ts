@@ -69,7 +69,7 @@ test('Server includes specials ❓ ☕ (no 💬) and UI shows them', async ({ pa
   const grid = page.locator('#cardGrid');
   await expect(grid).toBeVisible();
 
-  await expect(grid.locator('button:has-text("❓")')).toHaveCount(1, { timeout: 8000 });
-  await expect(grid.locator('button:has-text("☕")')).toHaveCount(1, { timeout: 8000 });
-  await expect(grid.locator('button:has-text("💬")')).toHaveCount(0);
+  await expect(grid.locator('button[data-value="❓"]')).toHaveCount(1, { timeout: 8000 });
+  await expect(grid.locator('button[data-value="☕"]')).toHaveCount(1, { timeout: 8000 });
+  await expect(grid.locator('button[data-value="💬"]')).toHaveCount(0);
 });

@@ -38,7 +38,7 @@ public final class CardSequences {
 
     /** Ordered list of special IDs used in a palette/menu (no "question" here). */
     public static final List<String> SPECIAL_IDS_ORDER = List.of(
-            "coffee", "speech", "telescope", "waiting", "dependency", "risk", "relevance"
+            "coffee", "speech", "telescope", "relevance", "waiting", "dependency", "risk"
     );
 
     /** ID → emoji (stable insertion order). */
@@ -51,10 +51,10 @@ public final class CardSequences {
         id2e.put("coffee",     COFFEE);
         id2e.put("speech",     SPEECH);
         id2e.put("telescope",  TELESCOPE);
+        id2e.put("relevance",  RELEVANCE);
         id2e.put("waiting",    WAITING);
         id2e.put("dependency", DEPENDENCY);
         id2e.put("risk",       RISK);
-        id2e.put("relevance",  RELEVANCE);
         SPECIALS_ID_TO_EMOJI = Collections.unmodifiableMap(id2e);
 
         Map<String, String> e2id = new HashMap<>();

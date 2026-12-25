@@ -30,7 +30,7 @@
   const BTN_SEL_ALL = $('#spcSelectAll', ROW_PICK);
 
   // Stable order used for sorting + canonicalization
-  const SPECIALS_ORDER = ['coffee','speech','telescope','waiting','dependency','risk','relevance','help','question','?','❓','☕','∞'];
+  const SPECIALS_ORDER = ['coffee','speech','telescope','relevance','waiting','dependency','risk','help','question','?','❓','☕','∞'];
 
   // Map various labels/values → canonical ids
   function canon(id) {

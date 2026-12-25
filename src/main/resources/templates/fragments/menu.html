@@ -113,8 +113,12 @@
         </div>
 
     <!-- Specials (row + inline palette) -->
-    <div class="menu-item switch has-expand" role="group" id="rowSpecials"
-        th:attr="title=#{menu.specials}" data-i18n-attr="title:menu.specials">
+    <div class="menu-item switch has-expand" role="group" id="rowSpecials">
+      <!-- Custom tooltip: a native title cannot show the pictograms. Visual only; the row label carries the name. -->
+      <span id="specialsTip" class="menu-tip" role="tooltip" hidden>
+        <span data-i18n="hint.specials">Allow special cards</span>
+        <span class="menu-tip-icons" aria-hidden="true">(<svg class="pp-special-icon" data-tone="clarify"><use href="#pp-icon-special-question"/></svg><svg class="pp-special-icon" data-tone="clarify"><use href="#pp-icon-special-speech"/></svg><svg class="pp-special-icon"><use href="#pp-icon-special-coffee"/></svg>)</span>
+      </span>
       <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-specials"/></svg></span>
       <div class="switch-text">
         <strong data-i18n="menu.specials">Allow special cards</strong>
@@ -130,13 +134,13 @@
 
       <div class="specials-icons" role="group" aria-label="Special cards">
 
-          <button type="button" class="spc" data-id="coffee" th:attr="aria-label=#{card.special.coffee}" data-i18n-attr="aria-label:card.special.coffee"     aria-pressed="false" title="Coffee / short break"><span class="ico">☕</span></button>
-          <button type="button" class="spc" data-id="speech" th:attr="aria-label=#{card.special.speech}" data-i18n-attr="aria-label:card.special.speech"     aria-pressed="false" title="Needs separate discussion"><span class="ico">💬</span></button>
-          <button type="button" class="spc" data-id="telescope" th:attr="aria-label=#{card.special.telescope}" data-i18n-attr="aria-label:card.special.telescope"  aria-pressed="false" title="Spike / exploration first"><span class="ico">🔭</span></button>
-          <button type="button" class="spc" data-id="waiting" th:attr="aria-label=#{card.special.waiting}" data-i18n-attr="aria-label:card.special.waiting"    aria-pressed="false" title="Waiting for prerequisite"><span class="ico">⏳</span></button>
-          <button type="button" class="spc" data-id="dependency" th:attr="aria-label=#{card.special.dependency}" data-i18n-attr="aria-label:card.special.dependency" aria-pressed="false" title="Depends on another task"><span class="ico">🔗</span></button>
-          <button type="button" class="spc" data-id="risk" th:attr="aria-label=#{card.special.risk}" data-i18n-attr="aria-label:card.special.risk"       aria-pressed="false" title="Notable risks"><span class="ico">⚠️</span></button>
-          <button type="button" class="spc" data-id="relevance" th:attr="aria-label=#{card.special.relevance}" data-i18n-attr="aria-label:card.special.relevance"  aria-pressed="false" title="Check goals/vision first"><span class="ico">🎯</span></button>
+          <button type="button" class="spc" data-id="coffee" th:attr="aria-label=#{card.special.coffee}" data-i18n-attr="aria-label:card.special.coffee"     aria-pressed="false" title="Coffee / short break"><svg class="pp-special-icon" aria-hidden="true" focusable="false"><use href="#pp-icon-special-coffee"/></svg></button>
+          <button type="button" class="spc" data-id="speech" th:attr="aria-label=#{card.special.speech}" data-i18n-attr="aria-label:card.special.speech"     aria-pressed="false" title="Needs separate discussion"><svg class="pp-special-icon" data-tone="clarify" aria-hidden="true" focusable="false"><use href="#pp-icon-special-speech"/></svg></button>
+          <button type="button" class="spc" data-id="telescope" th:attr="aria-label=#{card.special.telescope}" data-i18n-attr="aria-label:card.special.telescope"  aria-pressed="false" title="Spike / exploration first"><svg class="pp-special-icon" data-tone="clarify" aria-hidden="true" focusable="false"><use href="#pp-icon-special-telescope"/></svg></button>
+          <button type="button" class="spc" data-id="relevance" th:attr="aria-label=#{card.special.relevance}" data-i18n-attr="aria-label:card.special.relevance"  aria-pressed="false" title="Check goals/vision first"><svg class="pp-special-icon" data-tone="clarify" aria-hidden="true" focusable="false"><use href="#pp-icon-special-relevance"/></svg></button>
+          <button type="button" class="spc" data-id="waiting" th:attr="aria-label=#{card.special.waiting}" data-i18n-attr="aria-label:card.special.waiting"    aria-pressed="false" title="Waiting for prerequisite"><svg class="pp-special-icon" data-tone="blocker" aria-hidden="true" focusable="false"><use href="#pp-icon-special-waiting"/></svg></button>
+          <button type="button" class="spc" data-id="dependency" th:attr="aria-label=#{card.special.dependency}" data-i18n-attr="aria-label:card.special.dependency" aria-pressed="false" title="Depends on another task"><svg class="pp-special-icon" data-tone="blocker" aria-hidden="true" focusable="false"><use href="#pp-icon-special-dependency"/></svg></button>
+          <button type="button" class="spc" data-id="risk" th:attr="aria-label=#{card.special.risk}" data-i18n-attr="aria-label:card.special.risk"       aria-pressed="false" title="Notable risks"><svg class="pp-special-icon" data-tone="blocker" aria-hidden="true" focusable="false"><use href="#pp-icon-special-risk"/></svg></button>
         </div>
 
 
@@ -254,7 +258,7 @@
   </script>
 
     <!-- Load JS -->
-  <script defer src="/js/menu.js?v=50"></script>
-  <script defer src="/js/specials-bridge.js?v=2"></script>
+  <script defer src="/js/menu.js?v=52"></script>
+  <script defer src="/js/specials-bridge.js?v=3"></script>
 
 </th:block>

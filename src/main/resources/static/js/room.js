@@ -53,7 +53,36 @@
     risk       : '⚠️',
     relevance  : '🎯'
   });
-  const SPECIALS_ORDER = Object.freeze(['coffee','speech','telescope','waiting','dependency','risk','relevance']);
+  // Display only: values stay emojis on the wire; the UI draws them as pictograms.
+  const SPECIAL_ID_BY_VALUE = Object.freeze(Object.keys(SPECIALS_ICON_BY_ID).reduce(function (map, id) {
+    map[SPECIALS_ICON_BY_ID[id]] = id;
+    return map;
+  }, { '❓': 'question' }));
+  function specialIdForValue(value) { return SPECIAL_ID_BY_VALUE[value] || null; }
+  function specialName(id) {
+    const fallback = { question: 'Question', coffee: 'Break', speech: 'Discuss', telescope: 'Exploration',
+      waiting: 'Waiting', dependency: 'Dependency', risk: 'Risk', relevance: 'Relevance' }[id] || id;
+    return t('card.special.' + id, fallback);
+  }
+  // Colour groups: blockers (warm), needs clarification (cool), break stays neutral.
+  const SPECIAL_TONE_BY_ID = Object.freeze({
+    question: 'clarify', speech: 'clarify', telescope: 'clarify', relevance: 'clarify',
+    waiting: 'blocker', dependency: 'blocker', risk: 'blocker'
+  });
+  function buildSpecialIcon(id) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'pp-special-icon');
+    if (SPECIAL_TONE_BY_ID[id]) svg.setAttribute('data-tone', SPECIAL_TONE_BY_ID[id]);
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    const use = document.createElementNS(NS, 'use');
+    use.setAttribute('href', '#pp-icon-special-' + id);
+    svg.appendChild(use);
+    return svg;
+  }
+
+  const SPECIALS_ORDER = Object.freeze(['coffee','speech','telescope','relevance','waiting','dependency','risk']);
   const SPECIALS_IDS_SET = new Set(SPECIALS_ORDER);
     // Do NOT include QUESTION here => it stays in the main row
   const ALL_SPECIALS_EMOJI = new Set(Object.values(SPECIALS_ICON_BY_ID));
@@ -1122,7 +1151,15 @@
               right.appendChild(chip);
             } else {
               chip.className = 'vote-chip';
-              chip.textContent = display;
+              chip.dataset.value = display;
+              var chipSpecialId = specialIdForValue(display);
+              if (chipSpecialId) {
+                chip.appendChild(buildSpecialIcon(chipSpecialId));
+                chip.setAttribute('role', 'img');
+                chip.setAttribute('aria-label', specialName(chipSpecialId));
+              } else {
+                chip.textContent = display;
+              }
 
               var isInfinity = (display === INFINITY_ || display === INFINITY_ALT);
               var isSpecial = (display === QUESTION) || ALL_SPECIALS_EMOJI.has(display); // treat "?" as special for styling
@@ -1265,12 +1302,13 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       const label = String(val);
-      btn.textContent = label;
+      const specialId = specialIdForValue(label);
+      if (specialId) btn.appendChild(buildSpecialIcon(specialId)); else btn.textContent = label;
       btn.dataset.value = label;
       btn.setAttribute('aria-pressed', String(selectedVal != null && String(selectedVal) === label));
 
-      if (ALL_SPECIALS_EMOJI.has(label)) {
-        const tip = tipForSpecialEmoji(label);
+      if (specialId) {
+        const tip = tipForSpecialEmoji(label) || specialName(specialId);
         if (tip) { btn.setAttribute('title', tip); btn.setAttribute('aria-label', tip); }
       }
 
@@ -1352,9 +1390,46 @@
     sink.textContent = msg;
   }
 
+  /*** ---------- Special card summary (below the result line) ---------- ***/
+  function renderSpecialSummary() {
+    const box = $('#specialSummary');
+    if (!box) return;
+    const counts = { blocker: 0, clarify: 0, pause: 0 };
+    if (state.votesRevealed && Array.isArray(state.participants)) {
+      state.participants.forEach(function (p) {
+        if (!p || isSpectator(p) || p.disconnected || p.vote == null) return;
+        const id = specialIdForValue(String(p.vote));
+        if (!id) return;
+        if (id === 'coffee') counts.pause++;
+        else counts[SPECIAL_TONE_BY_ID[id]]++;
+      });
+    }
+    const items = [
+      ['blocker', 'risk',     t('result.special.blocker', isDe() ? 'Blocker' : 'Blockers')],
+      ['clarify', 'question', t('result.special.clarify', isDe() ? 'Klärungsbedarf' : 'Needs clarification')],
+      ['pause',   'coffee',   t('result.special.pause',   isDe() ? 'Pause' : 'Break')]
+    ];
+    box.textContent = '';
+    items.forEach(function (it) {
+      if (!counts[it[0]]) return;
+      const flag = document.createElement('span');
+      flag.className = 'special-flag';
+      flag.appendChild(buildSpecialIcon(it[1]));
+      const label = document.createElement('span');
+      label.textContent = it[2];
+      const num = document.createElement('b');
+      num.textContent = String(counts[it[0]]);
+      flag.appendChild(label);
+      flag.appendChild(num);
+      box.appendChild(flag);
+    });
+    box.hidden = !box.firstChild;
+  }
+
   /*** ---------- Result bar ---------- ***/
   function renderResultBar() {
     document.body.classList.toggle('votes-revealed', !!state.votesRevealed);
+    renderSpecialSummary();
 
     const row = $('#resultRow');
     if (row) {

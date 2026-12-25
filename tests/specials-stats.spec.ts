@@ -104,7 +104,7 @@ async function clickByValue(page: Page, v: string) {
 }
 
 async function hasCoffeeCard(page: Page) {
-  if ((await page.locator('#cardGrid button, #cardGrid .card', { hasText: '☕' }).count()) > 0) return true;
+  if ((await page.locator('#cardGrid button[data-value="☕"]').count()) > 0) return true;
   return (await page.locator('#cardGrid [data-test="card-coffee"], #cardGrid [data-value="☕"]').count()) > 0;
 }
 
@@ -224,7 +224,7 @@ test('Specials do not affect average — votes [num, ☕, num] ⇒ mean(numbers)
   await expect.poll(() => hasCoffeeCardH(g1),   { timeout: 3000, intervals: [150, 250] }).toBeTruthy();
   await expect.poll(() => hasCoffeeCardH(g2),   { timeout: 3000, intervals: [150, 250] }).toBeTruthy();
 
-  const coffee = g1.locator('#cardGrid button, #cardGrid .card', { hasText: '☕' }).first();
+  const coffee = g1.locator('#cardGrid button[data-value="☕"]').first();
   await expect(coffee).toBeEnabled();
   await coffee.click();
   await expect(host.locator('#liveParticipantList .participant-row').filter({ hasText: 'G1' }).locator('.mini-chip.done')).toBeVisible();
@@ -236,7 +236,7 @@ test('Specials do not affect average — votes [num, ☕, num] ⇒ mean(numbers)
   expect(await revealNow(host)).toBe(true);
 
   // Specials chip visible somewhere in results
-  const coffeeChip = host.locator('#liveParticipantList .vote-chip').filter({ hasText: '☕' });
+  const coffeeChip = host.locator('#liveParticipantList .vote-chip[data-value="☕"]');
   await expect(coffeeChip).toBeVisible();
 
   // Prefer explicit average; else fall back to visible numeric result tokens

@@ -36,7 +36,7 @@
     <!-- Active estimation topic panel (inline edit for hosts) -->
     <div id="topicRow" class="topic-row is-hidden" hidden aria-labelledby="topicPanelHeading">
       <svg class="topic-panel-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path d="M9 5h6m-7 4h8m-8 4h8m-8 4h5M9 3h6a2 2 0 0 1 2 2h2v16H5V5h2a2 2 0 0 1 2-2Z"/>
+        <use href="#pp-icon-ticket"/>
       </svg>
       <div class="topic-content">
         <span id="topicPanelHeading" class="topic-heading"
@@ -98,6 +98,8 @@
       </span>
 
     </p>
+    <!-- Count of special cards after reveal; secondary to the result line, hidden when there are none. -->
+    <div id="specialSummary" class="special-summary" role="group" th:attr="aria-label=#{menu.specials.title}" aria-label="Special cards" hidden></div>
     <!-- Persistent live region outside the conditionally hidden visual result. -->
     <span id="resultAnnounce" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
 
@@ -134,7 +136,7 @@
 
   <script defer th:src="@{/js/identity.js?v=2}"></script>
   <!-- Room connector (bump v-param if clients cache JS) -->
-  <script defer th:src="@{/js/room.js?v=68}"
+  <script defer th:src="@{/js/room.js?v=70}"
           th:attr="data-participant=${participantName},data-room=${roomCode}"></script>
 
   <div th:replace="~{fragments/footer :: footer}"></div>

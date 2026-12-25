@@ -150,7 +150,6 @@
     const T = {
       auto    : t('hint.autoreveal',   'Automatically reveal once everyone voted'),
       topic   : t('hint.topic.toggle', 'Show or hide the Ticket/Story row'),
-      specials: t('hint.specials',     'Allow special cards (❓ 💬 ☕)'),
       hard    : t('hint.hardmode',     'Reveal only when everyone voted'),
       part    : t('hint.participation','Toggle between estimator and spectator'),
       lang    : t('title.lang.to',     'Switch language \u2192 {0}', {0: isDe() ? 'English' : 'Deutsch'}),
@@ -159,7 +158,6 @@
     rowLang?.setAttribute('title', T.lang);
     rowAuto?.setAttribute('title', T.auto);
     rowTopic?.setAttribute('title', T.topic);
-    rowSpecials?.setAttribute('title', T.specials);
     rowHard?.setAttribute('title', T.hard);
     rowPart?.setAttribute('title', T.part);
     if (rowSpecialsPick) {
@@ -170,6 +168,22 @@
     }
     if (closeBtn) closeBtn.setAttribute('title', T.close);
   }
+  /* Specials row: custom tooltip with pictograms (native titles are text only). */
+  function wireSpecialsTip() {
+    const tip = $('#specialsTip');
+    if (!rowSpecials || !tip) return;
+    let timer = 0;
+    const show = (delay) => { clearTimeout(timer); timer = setTimeout(() => { tip.hidden = false; }, delay); };
+    const hide = () => { clearTimeout(timer); tip.hidden = true; };
+    rowSpecials.querySelectorAll(':scope > .mi-icon, :scope > .switch-text').forEach((el) => {
+      el.addEventListener('mouseenter', () => show(350));
+      el.addEventListener('mouseleave', hide);
+    });
+    swSpecials?.addEventListener('focus', () => show(0));
+    swSpecials?.addEventListener('blur', hide);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+  }
+  wireSpecialsTip();
   function setCloseBtnLabel() {
     if (!closeBtn) return;
     const labelEl = closeBtn.querySelector('.truncate-1') || closeBtn;

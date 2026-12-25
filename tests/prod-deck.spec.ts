@@ -26,8 +26,8 @@ async function readDeckValues(page): Promise<string[]> {
 }
 
 async function specialsPresent(page) {
-  const q = page.locator('#cardGrid button, #cardGrid .card', { hasText: '❓' });
-  const c = page.locator('#cardGrid button, #cardGrid .card', { hasText: '☕' });
+  const q = page.locator('#cardGrid button[data-value="❓"]');
+  const c = page.locator('#cardGrid button[data-value="☕"]');
   if ((await q.count()) > 0 && (await c.count()) > 0) return true;
 
   const alt = page.locator(

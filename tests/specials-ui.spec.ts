@@ -98,7 +98,7 @@ async function proveHostByCoffee(page): Promise<boolean> {
 
 /** Assert the special icon is present in the card grid. */
 async function expectIconInGrid(page, icon: string, present: boolean) {
-  const locator = page.locator('#cardGrid').getByText(icon, { exact: false });
+  const locator = page.locator(`#cardGrid button[data-value="${icon}"]`);
   if (present) await expect(locator).toBeVisible();
   else await expect(locator).toHaveCount(0);
 }
@@ -164,7 +164,7 @@ test.describe('Specials palette (menu buttons) — host controls, guest sync & g
       // Guest cannot change specials: try to flip telescope; neither aria-pressed nor grid should change.
       await ensureMenuOpen(guestPage);
       const gTeleBtn = chip(guestPage, 'telescope');
-      const gTeleCountBefore = await guestPage.locator('#cardGrid').getByText('🔭').count();
+      const gTeleCountBefore = await guestPage.locator('#cardGrid button[data-value="🔭"]').count();
       const guestPressedBefore = await isPressed(guestPage, 'telescope');
 
       // Attempt keyboard toggle; on non-host bridge ignores it.
@@ -174,7 +174,7 @@ test.describe('Specials palette (menu buttons) — host controls, guest sync & g
       await guestPage.waitForTimeout(250);
 
       await expect(gTeleBtn).toHaveAttribute('aria-pressed', guestPressedBefore ? 'true' : 'false');
-      const gTeleCountAfter = await guestPage.locator('#cardGrid').getByText('🔭').count();
+      const gTeleCountAfter = await guestPage.locator('#cardGrid button[data-value="🔭"]').count();
       expect(gTeleCountAfter).toBe(gTeleCountBefore);
 
       // Turning specials OFF on host hides palette and removes icons from both grids.

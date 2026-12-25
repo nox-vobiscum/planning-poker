@@ -33,23 +33,28 @@
           <li data-i18n="manual.results.range" th:text="#{manual.results.range}">Range: the lowest and highest numeric estimates.</li>
         </ul>
         <p data-i18n="manual.results.outlier" th:text="#{manual.results.outlier}">A subtle extra outline may mark estimates furthest from the average. It helps identify different perspectives and does not mean an estimate is wrong.</p>
-        <p data-i18n="manual.results.consensus" th:text="#{manual.results.consensus}">Planning Poker shows consensus when at least one numeric estimate exists, all numeric estimates agree and no infinity card was played. Other special cards are excluded from this comparison.</p>
+        <p data-i18n="manual.results.consensus" th:text="#{manual.results.consensus}">Planning Poker shows consensus when at least two participants voted and all of them chose the same number. An abstention (no card chosen), a special card, the question mark or infinity means there is no consensus.</p>
       </section>
       <section>
         <h3 data-i18n="manual.cards.title" th:text="#{manual.cards.title}">Decks and special cards</h3>
         <p data-i18n="manual.cards.control" th:text="#{manual.cards.control}">The host selects the card sequence and can enable optional special cards.</p>
-        <p data-i18n="manual.cards.meaning" th:text="#{manual.cards.meaning}">Depending on the settings, cards can signal open questions, breaks, dependencies, risks or other topics to discuss.</p>
+        <p data-i18n="manual.cards.meaning" th:text="#{manual.cards.meaning}">Depending on the settings, cards can signal open questions, breaks, dependencies, risks or other topics to discuss. Special card icons are tinted: blue for cards that ask for clarification, red for blockers, neutral for the break. After the reveal, a line below the result counts blockers, clarification requests and breaks.</p>
         <p data-i18n="manual.cards.statistics" th:text="#{manual.cards.statistics}">Special cards are not numeric estimates and are excluded from average, median and range.</p>
       </section>
       <section>
         <h3 data-i18n="manual.roles.title" th:text="#{manual.roles.title}">Roles and participation</h3>
-        <p data-i18n="manual.roles.host" th:text="#{manual.roles.host}">The host manages revealing cards, starting new rounds and room settings. Participant actions allow the host to transfer the host role, switch someone to spectator mode or remove them from the room.</p>
+        <p data-i18n="manual.roles.host" th:text="#{manual.roles.host}">The host manages revealing cards, starting new rounds and room settings. Through the person icon of another participant, the host can transfer the host role, switch that person to spectator mode or remove them from the room.</p>
         <p data-i18n="manual.roles.spectator" th:text="#{manual.roles.spectator}">Spectators can follow the session without voting. They can enable participation from their own menu; the host can also change their spectator status.</p>
       </section>
       <section>
         <h3 data-i18n="manual.topic.title" th:text="#{manual.topic.title}">Topic and automatic reveal</h3>
-        <p data-i18n="manual.topic.body" th:text="#{manual.topic.body}">The host can display an estimation topic with a title and optional ticket link so everyone knows what is being estimated.</p>
+        <p data-i18n="manual.topic.body" th:text="#{manual.topic.body}">The estimation topic is always shown. The host can set a title and an optional ticket link so everyone knows what is being estimated.</p>
         <p data-i18n="manual.topic.autoreveal" th:text="#{manual.topic.autoreveal}">When automatic reveal is enabled, cards are revealed once all active participants currently taking part have selected a numeric card. Spectators and inactive participants are excluded; a special card does not trigger automatic reveal.</p>
+      </section>
+      <section>
+        <h3 data-i18n="manual.history.title" th:text="#{manual.history.title}">Round history</h3>
+        <p data-i18n="manual.history.body" th:text="#{manual.history.body}">The history lists every revealed round with its topic, link and result (average, median, range, distribution, number of estimation rounds) – never names or individual votes. Estimating the same topic again overwrites its entry; a changed topic starts a new one. The host can turn recording off with “Remember history” in the menu.</p>
+        <p data-i18n="manual.history.storage" th:text="#{manual.history.storage}">The history is not stored permanently: it is gone when the room closes or the server restarts. The host can export it as CSV or JSON from the History panel.</p>
       </section>
       <section>
         <h3 data-i18n="manual.appearance.title" th:text="#{manual.appearance.title}">Language and appearance</h3>

@@ -98,4 +98,85 @@ class RoomTest {
         assertTrue(hostP.isHost());
         assertEquals("Alice", hostP.getName());
     }
+
+    private static Room.HistoryEntry result(double avg) {
+        Room.HistoryEntry e = new Room.HistoryEntry();
+        e.average = avg;
+        e.voted = 3;
+        e.eligible = 3;
+        return e;
+    }
+
+    private static Room roomWithTopic(String label, String url) {
+        Room r = new Room("H");
+        r.setTopicLabel(label);
+        r.setTopicUrl(url);
+        return r;
+    }
+
+    @Test
+    void history_sameTopicOverwritesAndCountsRounds_changedTopicAppends() {
+        Room r = roomWithTopic("PROJ-1 Login", "https://j/PROJ-1");
+        r.recordRound(result(5), true);
+        r.recordRound(result(8), true); // same label+url -> overwrite
+        assertEquals(1, r.getHistory().size());
+        assertEquals(2, r.getHistory().get(0).rounds);
+        assertEquals(8.0, r.getHistory().get(0).average);
+
+        r.setTopicLabel("PROJ-1 Login!"); // any change -> new entry
+        r.recordRound(result(3), true);
+        assertEquals(2, r.getHistory().size());
+        assertEquals(2, r.getHistory().get(1).seq);
+        assertEquals(1, r.getHistory().get(1).rounds);
+
+        r.setTopicUrl(null); // link change alone -> new entry
+        r.recordRound(result(3), true);
+        assertEquals(3, r.getHistory().size());
+    }
+
+    @Test
+    void history_emptyTopicNeverOverwrites() {
+        Room r = roomWithTopic(null, null);
+        r.recordRound(result(5), true);
+        r.recordRound(result(5), true);
+        assertEquals(2, r.getHistory().size());
+    }
+
+    @Test
+    void history_liveUpdateOnlyBetweenRevealAndReset() {
+        Room r = roomWithTopic("T", null);
+        r.recordRound(result(5), false); // nothing live yet
+        assertTrue(r.getHistory().isEmpty());
+
+        r.recordRound(result(5), true);
+        r.recordRound(result(13), false); // late vote change refreshes entry, rounds unchanged
+        assertEquals(1, r.getHistory().size());
+        assertEquals(13.0, r.getHistory().get(0).average);
+        assertEquals(1, r.getHistory().get(0).rounds);
+        assertEquals("T", r.getHistory().get(0).topicLabel);
+
+        r.reset(); // new round: no longer live
+        r.recordRound(result(1), false);
+        assertEquals(13.0, r.getHistory().get(0).average);
+    }
+
+    @Test
+    void history_offRecordsNothingAndKeepsExisting_andCapDropsOldest() {
+        Room r = roomWithTopic("T", null);
+        r.recordRound(result(5), true);
+        r.setHistoryEnabled(false);
+        r.reset();
+        r.recordRound(result(8), true);
+        assertEquals(1, r.getHistory().size());
+        assertEquals(5.0, r.getHistory().get(0).average);
+
+        r.setHistoryEnabled(true);
+        for (int i = 0; i < Room.HISTORY_LIMIT + 5; i++) {
+            r.setTopicLabel("T" + i);
+            r.recordRound(result(i), true);
+        }
+        assertEquals(Room.HISTORY_LIMIT, r.getHistory().size());
+        assertEquals("T" + (Room.HISTORY_LIMIT + 4), r.getHistory().get(Room.HISTORY_LIMIT - 1).topicLabel);
+        assertTrue(r.getHistory().get(0).seq > 1); // oldest entries were dropped
+    }
 }

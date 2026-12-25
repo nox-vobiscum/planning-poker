@@ -17,7 +17,7 @@ test.describe('Prod sanity', () => {
     await expect(page.locator('#appMenuOverlay[aria-hidden="false"]')).toHaveCount(1);
 
     // Critical toggles exist in markup (host/guest visibility can vary, just assert presence if rendered)
-    await expect(page.locator('#menuTopicToggle')).toHaveCount(1);
+    await expect(page.locator('#menuHistoryToggle')).toHaveCount(1);
     await expect(page.locator('#menuParticipationToggle')).toHaveCount(1);
 
     // Auto-reveal might be hidden in certain roles; do not hard-fail if missing

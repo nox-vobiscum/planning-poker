@@ -94,7 +94,7 @@ test.describe('Menu smoke', () => {
 
     // Three menu toggles
     const resAuto = await flipAndVerify('#menuAutoRevealToggle');
-    const resTopic = await flipAndVerify('#menuTopicToggle');
+    const resHistory = await flipAndVerify('#menuHistoryToggle');
     const resPart = await flipAndVerify('#menuParticipationToggle');
 
     // At least the Participation toggle should exist; others may be conditional

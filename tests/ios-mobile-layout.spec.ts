@@ -76,13 +76,13 @@ test('mobile participant roles, chips and round action remain reachable', async 
           return identity.right <= right.left + 1;
         }),
         chipWidth: firstChip?.getBoundingClientRect().width ?? 0,
-        actionAfterCards: action.top >= cards.bottom - 1,
+        actionAboveCards: action.bottom <= cards.top + 1,
         overflow: document.documentElement.scrollWidth - innerWidth,
       };
     });
     expect(layout.rowsClear).toBe(true);
     expect(layout.chipWidth).toBeLessThanOrEqual(49);
-    expect(layout.actionAfterCards).toBe(true);
+    expect(layout.actionAboveCards).toBe(true);
     expect(layout.overflow).toBeLessThanOrEqual(1);
 
     await host.locator('#menuButton').click();
@@ -94,16 +94,21 @@ test('mobile participant roles, chips and round action remain reachable', async 
     const alternateDeck = await host.evaluate(() => {
       const cards = document.querySelector('#cardGrid')!.getBoundingClientRect();
       const action = document.querySelector<HTMLElement>('#revealButton:not([hidden]),#resetButton:not([hidden])')!.getBoundingClientRect();
-      return { actionAfterCards: action.top >= cards.bottom - 1 };
+      return { actionAboveCards: action.bottom <= cards.top + 1 };
     });
-    expect(alternateDeck.actionAfterCards).toBe(true);
+    expect(alternateDeck.actionAboveCards).toBe(true);
 
-    await host.locator('.vote-actions').evaluate(element => element.scrollIntoView({ block: 'center' }));
+    // The action row lives in the fixed bottom dock: always inside the viewport, never over the footer space.
     await expect(host.locator('#revealButton')).toBeInViewport();
     const sticky = await host.evaluate(() => {
       const action = document.querySelector('#revealButton')!.getBoundingClientRect();
+      const dock = document.querySelector('.vote-dock')!.getBoundingClientRect();
+      scrollTo(0, document.documentElement.scrollHeight);
       const footer = document.querySelector('.app-footer')!.getBoundingClientRect();
-      return { clearOfFooter: action.bottom <= footer.top + 1, overflow: document.documentElement.scrollWidth - innerWidth };
+      return {
+        clearOfFooter: action.top >= dock.top && action.bottom <= innerHeight && footer.bottom <= dock.top + 1,
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      };
     });
     expect(sticky.clearOfFooter).toBe(true);
     expect(sticky.overflow).toBeLessThanOrEqual(1);

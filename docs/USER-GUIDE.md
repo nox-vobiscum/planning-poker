@@ -14,12 +14,14 @@ Es gibt keine öffentliche Raumliste. Bewahre Link oder Raumcode auf, wenn du zu
 
 ## Oberfläche und Einstellungen
 
-Die Raumansicht zeigt Raumdaten, optional das aktuelle Schätzthema, die Teilnehmerliste, Ergebnisse und das Kartenraster. Host-Aktionen erscheinen nur bei entsprechender Berechtigung.
+Die Raumansicht zeigt Raumdaten, das aktuelle Schätzthema, die Teilnehmerliste, Ergebnisse und das Kartenraster. Host-Aktionen erscheinen nur bei entsprechender Berechtigung.
 
 - **Desktop:** Sprache und Darstellung befinden sich im Header.
 - **Smartphone:** Sprache und Darstellung befinden sich im Menü.
 - **Darstellung:** Hell, Dunkel oder System.
-- **Schätzthema:** Der Host kann einen Titel und optionalen Ticket-Link anzeigen, bearbeiten oder entfernen.
+- **Abstimmung:** Die Karten sind kompakt; ein kleiner Hinweis „x / y abgestimmt“ neben „Karten aufdecken“ zeigt den Fortschritt ohne Namen. Nach dem Aufdecken weichen die Karten dem Ergebnis: Durchschnitt, Median und Spanne, die Verteilung der Stimmen (mit der Anzahl derjenigen, die nicht abgestimmt haben) und bei Konsens ein hervorgehobener Konsens-Block. Auf dem Smartphone liegen Karten und Host-Schaltflächen in einer Leiste am unteren Bildschirmrand.
+- **Schätzthema:** wird immer angezeigt; der Host kann Titel und optionalen Ticket-Link bearbeiten oder entfernen.
+- **Historie:** Der Reiter „Historie“ (Desktop) oder das Symbol im Header (Smartphone) listet jede aufgedeckte Runde, siehe [Historie der Runden](#historie-der-runden). Der Host kann die Aufzeichnung unter „Historie merken“ ausschalten.
 - **Automatisches Aufdecken:** Karten werden aufgedeckt, sobald alle aktiven, mitstimmenden Personen eine reguläre Schätzkarte gewählt haben. Zuschauende und Inaktive zählen nicht; Spezialkarten lösen das automatische Aufdecken nicht aus.
 
 ## Kartensätze
@@ -34,7 +36,7 @@ Die Raumansicht zeigt Raumdaten, optional das aktuelle Schätzthema, die Teilneh
 
 Eine `5` bedeutet in einem numerischen Satz mehr relativen Aufwand oder höhere Komplexität als eine `3`. Welche Vergleichsaufgaben dazu passen, vereinbart das Team selbst.
 
-Die Fragezeichen-Karte steht für eine offene Einschätzung. Zusätzlich kann der Host aktivieren: Kaffee (Pause), Sprechblase (eigenes Gespräch), Teleskop (Spike/Exploration), Warten (Voraussetzung), Link (Abhängigkeit), Warnung (Risiko) und Ziel (Relevanz/Ausrichtung). Spezialkarten sind nicht numerisch und fließen nicht in Durchschnitt, Median oder Spanne ein.
+Die Fragezeichen-Karte steht für eine offene Einschätzung. Zusätzlich kann der Host aktivieren: Kaffee (Pause), Sprechblase (eigenes Gespräch), Teleskop (Spike/Exploration), Warten (Voraussetzung), Link (Abhängigkeit), Warnung (Risiko) und Ziel (Relevanz/Ausrichtung). Spezialkarten sind nicht numerisch und fließen nicht in Durchschnitt, Median oder Spanne ein. Ihre Symbole sind getönt: blau für Karten mit Klärungsbedarf (Fragezeichen, Sprechblase, Teleskop, Ziel), warmes Rot für Blocker (Warten, Link, Warnung) und neutral für Kaffee. Nach dem Aufdecken zählt eine Zeile unter dem Ergebnis Blocker, Klärungsbedarf und Pausen. Im Kartensatz folgen die Spezialkarten der Menü-Reihenfolge: zuerst das Fragezeichen, dann Kaffee, die Klärungs- und die Blocker-Karten.
 
 ## Teilnehmerstatus
 
@@ -59,11 +61,22 @@ Nach dem Aufdecken kann ein dezenter Rahmen eine Schätzung kennzeichnen, die am
 
 ## Rollen und Berechtigungen
 
-Der Host kann Karten aufdecken, eine neue Runde starten, Raumoptionen und Schätzthema verwalten und den Raum für alle schließen. Im Drei-Punkte-Menü einer anderen berechtigten Person kann der Host die Host-Rolle übertragen, den Zuschauerstatus umschalten oder die Person entfernen. Der Server autorisiert diese Aktionen; Gäste und Zuschauende erhalten keine Host-Aktionen, unzulässige Selbstaktionen werden nicht angeboten.
+Der Host kann Karten aufdecken, eine neue Runde starten, Raumoptionen und Schätzthema verwalten und den Raum für alle schließen. Über das Personensymbol (mit dem kleinen Pfeil) einer anderen berechtigten Person öffnet der Host ein Menü, um die Host-Rolle zu übertragen, den Zuschauerstatus umschalten oder die Person entfernen. Der Server autorisiert diese Aktionen; Gäste und Zuschauende erhalten keine Host-Aktionen, unzulässige Selbstaktionen werden nicht angeboten.
 
 Aktiv Teilnehmende können abstimmen. Zuschauende verfolgen die Runde ohne Stimme und können im eigenen Menü „Mitschätzen“ aktivieren. Auch der Host kann ihren Status ändern. Der Status bleibt bei Wiederverbindung mit derselben bestehenden Teilnehmeridentität erhalten.
 
 Wenn der Host tatsächlich geht oder nicht zurückkehrt, kann die Rolle gemäß Raum-Lifecycle weitergegeben werden. Eine frühere Host-Person erhält sie bei späterer Rückkehr nicht automatisch zurück.
+
+## Historie der Runden
+
+Jedes Aufdecken fügt der Historie einen Eintrag hinzu: Thema, optionaler Link, Durchschnitt, Median, Spanne, Verteilung, wie viele der Stimmberechtigten abgestimmt haben und ob es ein Konsens war. Sie enthält nie Namen oder Einzelstimmen. Alle im Raum können sie lesen; nur der Host kann sie exportieren.
+
+- Wird dasselbe Thema mit demselben Link erneut aufgedeckt (z. B. nach einer klärenden Diskussion), wird dieser Eintrag überschrieben und die Schätzrunden werden mitgezählt. Ein geänderter Themen-Text oder Link beginnt einen neuen Eintrag. Runden ohne Thema sind immer eigene Einträge.
+- Eine Stimme, die nach dem Aufdecken geändert wird, aktualisiert den aktuellen Eintrag bis zur nächsten Runde.
+- Die Historie behält die letzten 100 Runden. Der Host kann die Aufzeichnung ausschalten („Historie merken“); bestehende Einträge bleiben.
+- **Export (Host):** CSV (Semikolon, UTF-8, Dezimalzeichen nach Oberflächensprache) oder JSON. Der Export enthält zusätzlich den Zeitpunkt des Aufdeckens.
+
+**Wird die Historie dauerhaft gespeichert?** Nein. Sie liegt nur im Speicher, solange der Raum aktiv ist, und ist nach dem Schließen des Raums oder einem Server-Neustart weg. Vorher exportieren.
 
 ## Verbindung, Rückkehr und Raumdaten
 

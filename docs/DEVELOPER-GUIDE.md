@@ -480,19 +480,14 @@ curl http://localhost:8080/api/sequences
 
 ### Add a New Special Card
 
-1. **Update `CardSequences.java`:**
-```java
-public static final List<String> SPECIALS = List.of("❓", "☕", "🎯");  // Add emoji
-```
+1. **Update `CardSequences.java`:** add the emoji to `SPECIALS` and the id to `SPECIAL_IDS_ORDER`
+   (the emoji stays the wire format; keep the menu order: break, clarification cards, blocker cards).
 
-2. **Update `room.js` and `menu.js`:**
-```javascript
-const SPECIALS_ICON_BY_ID = {
-  coffee: '☕',
-  target: '🎯'  // Add ID mapping
-};
-const SPECIALS_ORDER = ['coffee', 'target'];
-```
+2. **Update the client:** add the id to `SPECIALS_ORDER` in `room.js` and `specials-bridge.js`, a palette
+   button in `templates/fragments/menu.html`, its tone (`SPECIAL_TONE_BY_ID`: clarify, blocker or neutral) and a
+   `pp-icon-special-<id>` symbol in `templates/fragments/app-header.html`.
+
+3. **Add texts:** `card.special.<id>` in `messages.properties` and `messages_de.properties`.
 
 ---
 

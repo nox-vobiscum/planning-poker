@@ -17,7 +17,7 @@ async function setChipAnimationTime(page: Page, locator: Locator, time: number) 
 }
 
 for (const width of [320, 375, 1280]) {
-  test(`vote chip keeps its horizontal position through reveal and reset at ${width}px`, async ({ browser }) => {
+  test(`vote chip keeps its right-aligned position through reveal and reset at ${width}px`, async ({ browser }) => {
     const room = newRoomCode('CHIPCENTER');
     const hostContext = await browser.newContext({ viewport: { width, height: 900 } });
     const guestContext = await browser.newContext({ viewport: { width, height: 900 } });
@@ -52,7 +52,13 @@ for (const width of [320, 375, 1280]) {
       expect(pendingVisual.iconHeight).toBe('14px');
       expect(pendingVisual.iconMask).toContain('data:image/svg+xml');
       const expectedCenter = await centerX(pending);
-      if (width === 1280) expect(Math.abs(expectedCenter - await centerX(hostRow))).toBeLessThanOrEqual(1);
+      // The vote slot is right-aligned inside the row padding (compact layout).
+      const rightGap = await hostRow.evaluate((row, chipEl) => {
+        const rowRect = row.getBoundingClientRect();
+        const chipRect = (chipEl as HTMLElement).getBoundingClientRect();
+        return Math.abs((rowRect.right - Number.parseFloat(getComputedStyle(row).paddingRight)) - chipRect.right);
+      }, await pending.elementHandle());
+      expect(rightGap).toBeLessThanOrEqual(1);
 
       await host.locator('#cardGrid button[data-value="3"]').click();
       await guest.locator('#cardGrid button[data-value="8"]').click();

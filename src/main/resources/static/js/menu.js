@@ -18,8 +18,8 @@
 
   const rowAuto   = $('#rowAutoReveal');
   const swAuto    = $('#menuAutoRevealToggle');
-  const rowTopic  = $('#rowTopic');
-  const swTopic   = $('#menuTopicToggle');
+  const rowHistory = $('#rowHistory');
+  const swHistory = $('#menuHistoryToggle');
   const rowPart   = $('#rowParticipation');
   const swPart    = $('#menuParticipationToggle');
 
@@ -149,7 +149,7 @@
   function setFunctionalTooltips(code) {
     const T = {
       auto    : t('hint.autoreveal',   'Automatically reveal once everyone voted'),
-      topic   : t('hint.topic.toggle', 'Show or hide the Ticket/Story row'),
+      history : t('hint.history.toggle', 'Remember topic, link and result of every revealed round (no names, no individual votes). Kept only while the room is active \u2013 no permanent storage.'),
       hard    : t('hint.hardmode',     'Reveal only when everyone voted'),
       part    : t('hint.participation','Toggle between estimator and spectator'),
       lang    : t('title.lang.to',     'Switch language \u2192 {0}', {0: isDe() ? 'English' : 'Deutsch'}),
@@ -157,7 +157,7 @@
     };
     rowLang?.setAttribute('title', T.lang);
     rowAuto?.setAttribute('title', T.auto);
-    rowTopic?.setAttribute('title', T.topic);
+    rowHistory?.setAttribute('title', T.history);
     rowHard?.setAttribute('title', T.hard);
     rowPart?.setAttribute('title', T.part);
     if (rowSpecialsPick) {
@@ -246,7 +246,7 @@
   }
 
   wireSwitchRow(rowAuto,  swAuto,  (on) => document.dispatchEvent(new CustomEvent('pp:auto-reveal-toggle',  { detail: { on } })));
-  wireSwitchRow(rowTopic, swTopic, (on) => document.dispatchEvent(new CustomEvent('pp:topic-toggle',        { detail: { on } })));
+  wireSwitchRow(rowHistory, swHistory, (on) => document.dispatchEvent(new CustomEvent('pp:history-toggle', { detail: { on } })));
   wireSwitchRow(rowPart,  swPart,  (on) => document.dispatchEvent(new CustomEvent('pp:participation-toggle',{ detail: { estimating: on } })));
 
   /* SPECIALS: behave like other rows (row-level toggling allowed) */

@@ -34,7 +34,7 @@ for (const width of [320, 1280]) {
       await expect(participantRow(host, 'Inactive')).toHaveClass(/disconnected/, { timeout: 5_000 });
       await expect(participantRow(host, 'Inactive').locator('.participant-role-inactive')).toHaveCount(1);
 
-      await expect(host.locator('.app-header button:visible')).toHaveCount(1);
+      await expect(host.locator('.app-header button:visible')).toHaveCount(width <= 768 ? 2 : 1); // history icon (small screens) + menu button
       await expect(host.locator('.desktop-language:visible, .desktop-theme:visible')).toHaveCount(0);
       await host.locator('#menuButton').click();
       await expect(host.locator('#menuLanguageHeading')).toBeVisible();

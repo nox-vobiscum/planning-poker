@@ -96,6 +96,7 @@ Documentation entry points for RBS' Planning Poker.
 - quick start and current room controls
 - exact decks, optional special cards and participant statuses
 - results, consensus and outlier interpretation
+- round history and its CSV/JSON export
 - host, participant and spectator permissions
 - connection, return, keyboard operation and troubleshooting
 

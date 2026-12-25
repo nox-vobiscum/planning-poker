@@ -560,11 +560,6 @@ html.light .vote-chip.heat, body.light .vote-chip.heat,
 #resultRow #averageVote{font-size:1rem}
 #resultRow #resultLabel,#resultRow #averageVote,#resultRow #medianWrap,#resultRow #rangeWrap{white-space:nowrap}
 #resultRow .sep{opacity:.6;margin:0 .45rem}
-@media (max-width:640px){
-  #resultRow{flex-wrap:wrap;justify-content:center;align-items:baseline;gap:.25rem .5rem;min-height:2rem}
-  #resultRow .sep{display:none}
-  #medianWrap,#rangeWrap{flex:0 0 100%;text-align:center}
-}
 /* Center any revealed vote chips container (id/name agnostic) */
 .chips-row,#voteChips,#voteChipsRow,#revealedChips,#revealedChipsRow,#votesRow{
   display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;
@@ -789,204 +784,6 @@ html.light .vote-chip.heat, body.light .vote-chip.heat,
 .hc-group .seg{line-height:1;font-size:.8rem;font-weight:600}
 
 
-
-/* === Desktop centering for results line + deck grid ====================== */
-/* Keep mobile as-is; only >=768px gets the centering tweaks */
-@media (min-width: 768px){
-
-  /* Center the result line under the participant list */
-  #resultRow{
-    /* shrink to content so auto margins can center it */
-    width: max-content;
-    max-width: 100%;
-    margin-inline: auto;
-    text-align: center;
-    justify-content: center !important; /* if it's flex already */
-  }
-
-  /* Center the card grid as a block and the cards inside each track */
-  .card-grid{
-    /* make the grid shrink-wrap to its tracks instead of stretching full width */
-    width: max-content;
-    max-width: 100%;
-    margin-inline: auto;            /* centers inside any block/flex parent */
-
-    /* if the grid ever gets wider, keep tracks/cards visually centered */
-    justify-content: center !important;   /* center tracks within the grid */
-    justify-items: center !important;     /* center each card in its track */
-  }
-
-  /* fixed-layout variant gets the same treatment */
-  .card-grid.fixed4{
-    width: max-content;
-    max-width: 100%;
-    margin-inline: auto;
-    justify-content: center !important;
-    justify-items: center !important;
-  }
-}
-
-/* Fallback for older engines that don't support max-content well */
-@supports not (width: max-content){
-  @media (min-width: 768px){
-    .card-grid,
-    .card-grid.fixed4{
-      display: inline-grid;      /* shrink-wrap via inline formatting */
-      margin-inline: auto;       /* center the inline-grid block */
-    }
-    #resultRow{ display: inline-flex; margin-inline: auto; }
-  }
-}
-
-
-
-
-/* === Center result line + deck on desktop; resilient to flex/ids/classes === */
-@media (min-width: 768px){
-
-  /* result line (supports id + class) */
-  #resultRow,
-  .result-row{
-    width: max-content;          /* shrink-wrap to content */
-    max-width: 100%;
-    margin-left: auto;           /* center via auto margins */
-    margin-right: auto;
-    text-align: center;
-    justify-content: center !important;  /* if it's a flex row */
-    flex: 0 0 auto;              /* don't stretch if parent is flex */
-    align-self: center;          /* center within flex parent */
-  }
-
-  /* deck grid (supports class .card-grid and id #cardGrid) */
-  .card-grid,
-  #cardGrid{
-    width: max-content;          /* grid shrinks to its tracks */
-    max-width: 100%;
-    margin-left: auto;
-    margin-right: auto;
-
-    /* when grid has spare room, keep tracks/cards visually centered */
-    justify-content: center !important;
-    justify-items: center !important;
-
-    /* if parent is a flex container, prevent “fill the row” stretching */
-    flex: 0 0 auto;
-    align-self: center;
-  }
-}
-
-/* Fallback for engines without max-content */
-@supports not (width: max-content){
-  @media (min-width: 768px){
-    #resultRow, .result-row{ display: inline-flex; margin-inline: auto; }
-    .card-grid, #cardGrid{ display: inline-grid; margin-inline: auto; }
-  }
-}
-
-
-
-/* ==== Center result row + deck on desktop (resilient) =================== */
-@media (min-width: 768px){
-
-  /* Result line (support id and class) */
-  #resultRow,
-  .result-row{
-    /* shrink to intrinsic width, then center as a block */
-    width: fit-content !important;     /* fallback-friendly vs max-content */
-    max-width: 100% !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-
-    /* if parent is flex/grid, don't stretch */
-    flex: 0 0 auto !important;
-    justify-self: center !important;
-    align-self: center !important;
-
-    /* if it's a flex container itself, center its contents */
-    justify-content: center !important;
-    text-align: center;
-  }
-
-  /* Deck (support class and id) */
-  .card-grid,
-  #cardGrid{
-    width: fit-content !important;     /* grid shrinks to its tracks */
-    max-width: 100% !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-
-    /* neutralize parent layout influence */
-    flex: 0 0 auto !important;
-    justify-self: center !important;
-    align-self: center !important;
-
-    /* center cards inside the grid when there is extra space */
-    justify-content: center !important;
-    justify-items: center !important;
-  }
-}
-
-/* Fallback for very old engines without fit-content */
-@supports not (width: fit-content){
-  @media (min-width: 768px){
-    #resultRow, .result-row{ display: inline-flex; margin-inline: auto; }
-    .card-grid, #cardGrid{ display: inline-grid; margin-inline: auto; }
-  }
-}
-
-
-/* === Desktop-only alignment fix: center participant chips with results === */
-@media (min-width: 769px){
-  /* Make the right column a 3-col grid so the chip can be truly centered
-     while host actions stay flush-right. */
-  #liveParticipantList .participant-row .row-right{
-    display:grid;
-    grid-template-columns: 1fr minmax(0,auto) 1fr;
-    align-items:center;
-    gap:10px; /* keep visual gap for actions */
-  }
-
-  /* Center the "chip" (or placeholder/status) in the middle column */
-  #liveParticipantList .participant-row .row-right :where(.vote-chip,.mini-chip,.status-icon){
-    grid-column:2;
-    justify-self:center;
-  }
-
-  /* Keep action buttons in the far right */
-  #liveParticipantList .participant-row .row-right .row-action{
-    grid-column:3;
-    justify-self:end;
-    margin-left:0; /* override previous flex auto-push */
-  }
-
-}
-
-
-
-/* === Desktop: align participant vote chip exactly to page center === */
-@media (min-width: 769px){
-  /* reference box for absolute positioning */
-  #liveParticipantList .participant-row{ position: relative; }
-
-  /* place the chip on the exact page center line */
-  #liveParticipantList .participant-row .row-right :where(.vote-chip,.mini-chip,.status-icon){
-    position: absolute;           /* take it out of the flex flow */
-    grid-column: auto;
-    left: 50%;                    /* center of the whole row (incl. icon col) */
-    translate: -50% 0;            /* keep horizontal centering independent of chipIn */
-    transform: none;
-    pointer-events: none;         /* don't block clicks on Host/Spectator/Kick */
-    z-index: 1;
-  }
-
-  /* keep host actions flush-right, unchanged behavior */
-  #liveParticipantList .participant-row .row-right{
-    display: flex; align-items: center; gap: 10px; min-height: 1.8rem;
-  }
-  #liveParticipantList .participant-row .row-right > .row-action:first-of-type{
-    margin-left: auto;
-  }
-}
 
 /* ===================================================================
    About Page Styles
@@ -1657,3 +1454,204 @@ html.menu-scroll-locked, .menu-scroll-locked body{overflow:hidden}
 .special-flag{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--ui-surface-raised,var(--panel-2));border:1px solid var(--ui-surface-border,var(--border));color:var(--text-dim);font-weight:600}
 .special-flag .pp-special-icon{--special-icon-size:15px}
 .special-flag b{color:var(--text-strong);font-variant-numeric:tabular-nums}
+
+/* Round history: edge tab (desktop) / header button (small screens) open one drawer, a bottom sheet on small screens. */
+.topic-text.is-empty{color:var(--text-dim);font-weight:500;font-style:italic}
+.history-tab{position:fixed;right:0;top:230px;z-index:20;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 7px;border:1px solid var(--ui-surface-border);border-right:0;border-radius:12px 0 0 12px;background:var(--panel);color:var(--text);cursor:pointer}
+.history-tab:hover{border-color:var(--accent)}
+.history-tab-label{writing-mode:vertical-rl;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.history-button{display:none;position:relative}
+.history-badge{min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--accent);color:#fff;font-size:.65rem;font-weight:700;line-height:17px;text-align:center}
+.history-button .history-badge{position:absolute;top:-5px;right:-5px}
+.history-drawer{position:fixed;inset:0;z-index:1100}
+.history-drawer[hidden]{display:none}
+.history-scrim{position:absolute;inset:0;background:rgba(0,0,0,.4)}
+.history-panel{position:absolute;top:0;right:0;bottom:0;width:min(390px,100%);display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--ui-surface-border);box-shadow:-14px 0 34px rgba(0,0,0,.35)}
+.history-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 14px 10px 16px}
+.history-heading{display:flex;align-items:center;gap:8px;margin:0;font-size:.78rem;letter-spacing:.07em;text-transform:uppercase;color:var(--text-strong)}
+.history-head-actions{display:flex;align-items:center;gap:8px;position:relative}
+.history-export-btn{height:32px;padding:0 12px;font-size:.82rem;display:inline-flex;align-items:center;gap:6px}
+.history-export-hint{font-size:.72rem;color:var(--text-dim)}
+.history-export{margin:0 12px 8px;padding:12px;display:flex;flex-direction:column;gap:8px;border:1px solid var(--ui-surface-border);border-radius:14px;background:var(--ui-surface-raised)}
+.history-export[hidden],.history-banner[hidden],.history-empty[hidden],.history-export-btn[hidden],.history-export-hint[hidden]{display:none}
+.history-format{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--ui-surface-border);border-radius:10px;font-size:.86rem}
+.history-format small{display:block;color:var(--text-dim);font-size:.72rem}
+.history-export>small{color:var(--text-dim);font-size:.7rem}
+.history-banner{margin:0 12px 8px;padding:9px 11px;border-radius:10px;font-size:.76rem;background:color-mix(in srgb,var(--warn) 13%,var(--panel));border:1px solid color-mix(in srgb,var(--warn) 40%,var(--ui-surface-border))}
+.history-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:60px 30px;color:var(--text-dim);font-size:.84rem;flex:1;justify-content:center}
+.history-empty strong{color:var(--text-strong)}
+.history-list{list-style:none;margin:0;padding:0 12px 10px;display:flex;flex-direction:column;gap:8px;overflow:auto;flex:1}
+.history-entry{display:flex;gap:10px;padding:10px 12px;border-radius:12px;background:var(--ui-surface-raised);border:1px solid var(--ui-surface-border)}
+.history-entry.is-consensus{border-color:color-mix(in srgb,var(--ok) 55%,var(--ui-surface-border));background:color-mix(in srgb,var(--ok) 9%,var(--ui-surface-raised))}
+.history-entry.is-live{border-color:var(--accent)}
+.history-num{min-width:24px;padding-top:2px;font-size:.8rem;font-weight:700;color:var(--text-dim)}
+.history-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:5px}
+.history-topic{display:flex;gap:6px;align-items:flex-start;font-size:.86rem;line-height:1.3;color:var(--text)}
+.history-topic-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.history-topic-text.is-empty{color:var(--text-dim);font-style:italic}
+.history-link{flex:none;text-decoration:none}
+.history-stats{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;font-size:.76rem;color:var(--text-dim)}
+.history-stats b{color:var(--text-strong);font-size:.95rem}
+.history-voted.is-partial{color:var(--warn)}
+.history-chips{display:flex;flex-wrap:wrap;gap:5px}
+.history-chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:8px;font-size:.72rem;background:var(--panel);border:1px solid var(--ui-surface-border);color:var(--text-dim)}
+.history-chip b{color:var(--text-strong)}
+.history-chip .pp-special-icon{width:14px;height:14px}
+.history-tags{display:flex;flex-wrap:wrap;gap:8px;font-size:.72rem;color:var(--text-dim)}
+.history-tag.is-consensus{color:var(--ok);font-weight:700}
+.history-tag.is-live{color:var(--accent);font-weight:700}
+.history-foot{margin:0;padding:10px 16px 14px;font-size:.72rem;color:var(--text-dim);border-top:1px solid var(--ui-surface-border)}
+@media (max-width:768px){
+  .history-tab{display:none}
+  .history-button{display:inline-flex;align-items:center;justify-content:center}
+  .history-panel{top:auto;left:0;right:0;width:auto;height:80%;border:1px solid var(--ui-surface-border);border-radius:20px 20px 0 0;box-shadow:0 -14px 34px rgba(0,0,0,.35)}
+}
+
+/* ---------- Room layout: two columns on desktop, sticky vote dock on small screens ---------- */
+:root .page-room .container{max-width:960px}
+.room-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
+.room-main{display:flex;flex-direction:column;gap:10px;min-width:0}
+:root .page-room .room-main > *{margin-block:0}
+:root .page-room .room-side .participant-section{margin-top:0}
+:root .page-room .topic-row{padding:10px 14px;margin:0}
+:root .page-room span.topic-text{
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35;
+}
+:root .page-room .room-exit-row{margin-top:1.4rem;gap:.8rem}
+
+/* Cards: compact hand; hidden while the result is shown */
+:root .page-room #cardGrid.card-grid{
+  display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;width:100%;max-width:none;margin:0;justify-items:stretch;
+}
+:root .page-room #cardGrid.card-grid button{
+  width:100%;min-height:0;height:44px;margin:0;padding:0;aspect-ratio:auto;font-size:1.05rem;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+:root .page-room #cardGrid.card-grid button.card-special{height:38px;--special-icon-size:20px}
+:root .page-room #cardGrid.card-grid button .pp-special-icon{--special-icon-size:20px}
+body.votes-revealed #cardGrid{display:none !important}
+
+/* Action row */
+:root .page-room .vote-actions{display:flex;justify-content:flex-start;align-items:center;gap:14px;min-height:48px}
+:root .page-room .vote-actions .button{width:auto;margin:0;padding:0 22px;font-weight:600}
+.voted-count{font-size:.84rem;font-weight:600;color:var(--text-dim);font-variant-numeric:tabular-nums}
+.voted-count.is-partial{color:var(--warn)}
+:root[data-theme="light"] .voted-count.is-partial{color:#8a5a00}
+.waiting-hint{display:inline-flex;align-items:center;font-size:.9rem;color:var(--text-dim)}
+.waiting-hint[hidden],.voted-count[hidden],.your-vote[hidden]{display:none}
+.your-vote{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;font-size:.84rem;color:var(--text-dim)}
+.your-vote b{display:inline-flex;align-items:center;color:var(--text-strong);font-size:1.05rem}
+.your-vote .pp-special-icon{--special-icon-size:18px}
+
+/* Result: values left, distribution (or consensus note) right */
+:root .page-room #resultRow{
+  display:flex;flex-wrap:nowrap;justify-content:flex-start;align-items:stretch;gap:22px;width:auto;max-width:none;margin:0;
+  padding:12px 18px;text-align:left;min-height:0;border-radius:14px;
+}
+:root .page-room #resultRow.is-hidden{display:none}
+.result-values{display:flex;align-items:center;gap:22px;flex:none}
+.result-values .stat{display:flex;flex-direction:column;gap:3px;margin:0;line-height:1.1;white-space:nowrap}
+.result-values .stat .label{font-size:.72rem;color:var(--text-dim);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.result-values .stat .value{font-size:1.35rem;font-weight:700;color:var(--text-strong);opacity:1;animation:none}
+.result-values .stat-average .value{font-size:2.3rem}
+.result-values .sep{display:none}
+.result-values .stat[hidden]{display:none}
+.result-dist{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;padding-inline-start:22px;border-inline-start:1px solid var(--ui-surface-border)}
+.dist-head{display:flex;align-items:baseline;gap:10px}
+.dist-title{font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim)}
+.dist-chips{display:flex;flex-wrap:wrap;gap:6px}
+.dist-chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px 2px 4px;border-radius:9px;background:var(--panel-2);border:1px solid var(--ui-surface-border);font-size:.82rem;color:var(--text-dim)}
+.dist-chip b{color:var(--text-strong);font-variant-numeric:tabular-nums}
+.dist-chips .vote-chip{inline-size:auto;min-width:2.1rem;height:1.45rem;padding:0 .4rem;font-size:.85rem;opacity:1;transform:none;animation:none;box-shadow:none}
+.dist-chips .mini-chip{inline-size:auto;min-width:2.1rem;height:1.45rem}
+.dist-chips .vote-chip .pp-special-icon{--special-icon-size:15px}
+.result-dist .special-summary{justify-content:flex-start;margin:0}
+.consensus-note{margin:0;font-size:1rem;font-weight:600;color:var(--ok)}
+.consensus-note[hidden]{display:none}
+#resultRow.consensus{background:color-mix(in srgb,var(--ok) 11%,var(--ui-surface));border-color:color-mix(in srgb,var(--ok) 55%,var(--ui-surface-border))}
+#resultRow.consensus .result-values .value{color:var(--ok)}
+#resultRow.consensus .result-values .stat .label{color:var(--ok);font-size:.9rem;letter-spacing:0;text-transform:none;font-weight:700}
+#resultRow.consensus .dist-head,#resultRow.consensus .dist-chips,#resultRow.consensus .special-summary{display:none}
+
+/* Participants: compact rows; the silhouette is the host's menu button */
+:root body.page-room #liveParticipantList .participant-row{
+  grid-template-columns:32px minmax(0,1fr) auto;column-gap:8px;min-height:38px;padding:3px 10px 3px 8px;margin:0;
+}
+:root body.page-room #liveParticipantList .participant-icon{width:32px;height:32px;opacity:1}
+:root body.page-room #liveParticipantList .participant-row .row-right{gap:6px;min-height:0;min-width:0}
+:root body.page-room #liveParticipantList .participant-row .row-right :where(.vote-chip,.mini-chip,.status-icon){position:static;translate:none;transform:none}
+:root body.page-room #liveParticipantList .participant-row .vote-chip,
+:root body.page-room #liveParticipantList .participant-row .mini-chip{height:1.45rem;inline-size:2.6rem}
+:root body.page-room #liveParticipantList .participant-row .participant-identity{grid-column:2;grid-row:1;min-width:0}
+:root body.page-room #liveParticipantList .participant-more{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;margin:0;padding:0;
+  border:1px solid var(--ui-surface-border);border-radius:10px;background:var(--panel-hover);color:var(--text);cursor:pointer;font-size:inherit;
+}
+:root body.page-room #liveParticipantList .participant-more::before{content:none}
+:root body.page-room #liveParticipantList .participant-more:hover,
+:root body.page-room #liveParticipantList .participant-more[aria-expanded="true"]{border-color:var(--accent);background:var(--panel-hover)}
+:root body.page-room #liveParticipantList .participant-more[aria-expanded="true"]{box-shadow:inset 0 0 0 1px var(--accent)}
+.participant-more-marker{
+  position:absolute;right:-4px;bottom:-4px;width:14px;height:14px;border-radius:50%;
+  background:var(--accent);border:2px solid var(--ui-surface);
+}
+.participant-more-marker::after{
+  content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;
+  border-right:1.6px solid #fff;border-bottom:1.6px solid #fff;transform:translate(-50%,-70%) rotate(45deg);
+}
+:root body.page-room #liveParticipantList .participant-action-menu{
+  top:calc(100% - 4px);left:44px;right:auto;width:max-content;min-width:220px;max-width:calc(100% - 52px);
+}
+:root body.page-room #liveParticipantList .participant-action-menu.opens-up{top:auto;bottom:calc(100% - 4px)}
+
+/* Small screens: stacked content, two-column participants, bottom dock, sheet menu */
+@media (max-width:768px){
+  .room-layout{grid-template-columns:minmax(0,1fr)}
+  :root .page-room span.topic-text{-webkit-line-clamp:2}
+  :root .page-room #resultRow{flex-wrap:wrap;gap:8px 16px;padding:10px 14px}
+  .result-values{gap:16px}
+  .result-values .stat-average .value{font-size:2rem}
+  .result-values .stat .value{font-size:1.2rem}
+  .result-dist{flex-basis:100%;padding-inline-start:0;border-inline-start:0}
+  :root .page-room .room-side #liveParticipantList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4px}
+  :root .page-room .room-side #liveParticipantList.many{grid-template-columns:minmax(0,1fr)}
+  :root body.page-room #liveParticipantList .participant-row{min-height:42px;padding:2px 4px;column-gap:6px;border-bottom:0}
+  :root body.page-room #liveParticipantList .participant-row .row-right{min-width:0}
+  :root body.page-room #liveParticipantList .participant-row .vote-chip,
+  :root body.page-room #liveParticipantList .participant-row .mini-chip{inline-size:2.2rem}
+  :root body.page-room #liveParticipantList.many .participant-row{padding-inline:8px}
+  :root body.page-room #liveParticipantList .participant-action-menu,
+  :root body.page-room #liveParticipantList .participant-action-menu.opens-up{
+    position:fixed;left:10px;right:10px;top:auto;bottom:10px;width:auto;min-width:0;max-width:none;z-index:1300;
+    padding:8px 8px 10px;border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45),var(--ui-shadow-md);
+  }
+  #liveParticipantList .participant-action-menu::before{
+    content:attr(data-title);display:block;padding:6px 10px 8px;margin-bottom:4px;font-weight:700;color:var(--text-strong);
+    border-bottom:1px solid var(--ui-surface-border);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  #liveParticipantList .participant-action-menu .row-action{min-height:50px;font-size:.95rem}
+
+  body.page-room{height:auto;min-height:100%}
+  body.page-room.has-dock{padding-bottom:calc(var(--dock-h,160px) + env(safe-area-inset-bottom))}
+  :root .page-room .container{padding-bottom:1rem}
+  :root .page-room .vote-dock{
+    position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;flex-direction:column-reverse;gap:0;
+    padding:10px 14px max(12px,env(safe-area-inset-bottom));background:var(--panel);
+    border-top:1px solid var(--ui-surface-border);box-shadow:0 -10px 28px rgba(0,0,0,.28);
+  }
+  .vote-dock[hidden]{display:none}
+  :root .page-room .vote-actions{padding-bottom:8px;gap:12px}
+  :root .page-room .vote-actions .button{height:42px;padding:0 20px}
+  :root .page-room #revealButton,:root .page-room #resetButton{width:auto;box-shadow:none}
+  :root .page-room #resetButton{flex:1;justify-content:center}
+  .your-vote{flex-direction:column;align-items:flex-end;gap:0;font-size:.74rem;line-height:1.15}
+  :root .page-room #cardGrid.card-grid{
+    display:flex;gap:8px;overflow-x:auto;padding:4px 2px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  }
+  :root .page-room #cardGrid.card-grid::-webkit-scrollbar{display:none}
+  :root .page-room #cardGrid.card-grid button,
+  :root .page-room #cardGrid.card-grid button.card-special{flex:none;width:50px;height:58px;font-size:1.1rem}
+  :root .page-room #cardGrid.card-grid .grid-break{flex:none;width:1px;height:34px;align-self:center;background:var(--ui-surface-border)}
+  :root .page-room .app-footer{position:static;margin-top:1.5rem}
+  .page-room .app-footer{position:static}
+}

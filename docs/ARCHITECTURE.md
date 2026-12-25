@@ -172,7 +172,8 @@ This separation provides:
   - Participants (linked map for stable order)
   - Voting state (revealed, auto-reveal)
   - Sequence/deck configuration
-  - Topic (label, URL, visibility)
+  - Topic (label, URL; always visible)
+  - Round history (in memory only, see decision 5b)
   - Specials configuration
   
 - **Participant**: Individual user in a room
@@ -434,7 +435,7 @@ instance, so a recreated room with the same code cannot accept an old proof.
 | `sequence:<seqId>` | Host | Change card sequence |
 | `topicSave:<text>` | Host | Save topic (auto-extracts JIRA links) |
 | `topicClear` | Host | Clear topic |
-| `topicVisible:<bool>` | Host | Toggle topic visibility |
+| `history:<bool>` | Host | Turn round-history recording on/off |
 | `autoReveal:<bool>` | Host | Toggle auto-reveal |
 | `specials:<bool>` | Host | Toggle specials (legacy) |
 | `specials:set:<ids>` | Host | Set specials by IDs (e.g., `coffee,telescope`) |
@@ -485,7 +486,8 @@ instance, so a recreated room with the same code cannot accept an old proof.
   "allowSpecials": true,
   "topicLabel": "USER-123",
   "topicUrl": "https://jira.example.com/browse/USER-123",
-  "topicVisible": true,
+  "historyEnabled": true,
+  "history": [],
   "average": null,
   "median": null,
   "range": null,
@@ -526,6 +528,25 @@ instance, so a recreated room with the same code cannot accept an old proof.
 - Seamless host transitions
 - Prevents accidental host loss on network blips
 - Different grace periods for intentional vs. unexpected disconnects
+
+### 5b. Round history (in memory, export instead of persistence)
+
+Decided with the Product Owner (concept round "History", 2026-12):
+
+- `Room` keeps a list of `HistoryEntry` results (max 100, oldest dropped). It is part of the
+  broadcast state so late joiners see it; it is **not** part of the stored room snapshot, so a
+  restart or deployment clears it. There is deliberately no persistence.
+- An entry is written when cards are revealed (manual reveal, auto-reveal, enabling auto-reveal) and
+  holds topic, link, average, median, range, distribution, voted/eligible, consensus and the number of
+  estimation rounds. No names and no individual votes are ever stored.
+- If the previous entry has an identical, non-empty topic label and link, it is overwritten and its round
+  counter incremented. Any change of topic text or link, or an empty topic, creates a new entry. No further
+  duplicate detection (no business-critical decision depends on it).
+- A vote changed after the reveal refreshes the last ("live") entry until the next round starts.
+- "Remember history" (host, default on) replaces the former topic visibility switch; when off nothing is
+  recorded and existing entries stay. The legacy `topicVisible` stored setting is ignored.
+- Export is client-side and host-only: CSV (semicolon, UTF-8 BOM, decimal separator by UI language,
+  formula-injection guard) or JSON, including the reveal timestamp.
 
 ### 5a. Server-issued participant identity
 

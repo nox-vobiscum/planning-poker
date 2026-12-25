@@ -130,7 +130,8 @@
     outliers: [],
 
     sequenceId: null,
-    topicVisible: true,
+    historyEnabled: true,
+    history: [],
     topicLabel: '',
     topicUrl: null,
 
@@ -781,12 +782,15 @@
 
       // topic (protect user edits)
       if (!state.topicEditing) {
-        if (has(m, 'topicVisible')) state.topicVisible = !!m.topicVisible;
         if (has(m, 'topicLabel'))   state.topicLabel   = m.topicLabel || '';
         if (has(m, 'topicUrl'))     state.topicUrl     = m.topicUrl || null;
       } else {
         state._topicIncomingWhileEditing = { label: m.topicLabel, url: m.topicUrl };
       }
+
+      // round history (read-only mirror of the server list)
+      if (has(m, 'historyEnabled')) state.historyEnabled = !!m.historyEnabled;
+      if (has(m, 'history') && Array.isArray(m.history)) state.history = m.history;
 
       // participants; only mark host-known if authoritative data is present
       let hostInfoUpdated = false;
@@ -854,6 +858,7 @@
       renderCards();
       renderResultBar();
       renderTopic();
+      renderHistory();
       renderAutoReveal();
 
       try { (state.participants || []).forEach(function (p) { if (p && !p.disconnected) markAlive(p.name); }); } catch {}
@@ -946,6 +951,7 @@
     menu.id = 'participantActionMenu';
     menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-label', trigger.getAttribute('aria-label'));
+    menu.dataset.title = p.name;
     const actions = [
       ['host', t('action.makeHost', isDe() ? 'Zum Host machen' : 'Make host')],
       ['spectator', isSpectator(p)
@@ -1037,6 +1043,32 @@
     window.addEventListener('scroll', positionParticipantMenu, { passive: true, capture: true });
   }
 
+  // One revealed value as a chip (shared by the participant list and the distribution).
+  function buildVoteChip(display) {
+    const chip = document.createElement('span');
+    chip.className = 'vote-chip';
+    chip.dataset.value = display;
+    const chipSpecialId = specialIdForValue(display);
+    if (chipSpecialId) {
+      chip.appendChild(buildSpecialIcon(chipSpecialId));
+      chip.setAttribute('role', 'img');
+      chip.setAttribute('aria-label', specialName(chipSpecialId));
+    } else {
+      chip.textContent = display;
+    }
+    const isInfinity = (display === INFINITY_ || display === INFINITY_ALT);
+    const isSpecial = (display === QUESTION) || ALL_SPECIALS_EMOJI.has(display); // treat "?" as special for styling
+    if (!isInfinity && isSpecial) chip.classList.add('special');
+    if (!isSpecial) {
+      const hue = heatHueForLabel(display);
+      if (hue != null) {
+        chip.classList.add('heat');
+        chip.style.setProperty('--chip-heat-h', String(hue));
+      }
+    }
+    return chip;
+  }
+
   function renderParticipants() {
     const ul = participantsRoot();
     if (!ul) return;
@@ -1059,10 +1091,27 @@
         if (p.isHost) li.classList.add('is-host');
         if (isSpectator(p)) li.classList.add('spectator');
 
-        const left = document.createElement('span');
-        left.className = 'participant-icon';
-        left.setAttribute('aria-hidden', 'true');
-        left.appendChild(participantStatusIcon('person'));
+        // Hosts get the silhouette itself as the button that opens the participant action menu.
+        let left;
+        if (canManageParticipant(p)) {
+          left = document.createElement('button');
+          left.type = 'button';
+          left.className = 'participant-icon participant-more';
+          left.dataset.name = p.name;
+          left.setAttribute('aria-label', t('action.participantMenu', 'Participant actions') + ': ' + p.name);
+          left.setAttribute('aria-haspopup', 'menu');
+          left.setAttribute('aria-expanded', 'false');
+          left.appendChild(participantStatusIcon('person'));
+          const marker = document.createElement('span');
+          marker.className = 'participant-more-marker';
+          marker.setAttribute('aria-hidden', 'true');
+          left.appendChild(marker);
+        } else {
+          left = document.createElement('span');
+          left.className = 'participant-icon';
+          left.setAttribute('aria-hidden', 'true');
+          left.appendChild(participantStatusIcon('person'));
+        }
         li.appendChild(left);
 
         const identity = document.createElement('span');
@@ -1071,6 +1120,7 @@
         const name = document.createElement('span');
         name.className = 'name';
         name.textContent = p.name;
+        name.title = p.name;
         identity.appendChild(name);
 
         if (p.isHost) {
@@ -1160,30 +1210,7 @@
               chip.textContent = '–';
               right.appendChild(chip);
             } else {
-              chip.className = 'vote-chip';
-              chip.dataset.value = display;
-              var chipSpecialId = specialIdForValue(display);
-              if (chipSpecialId) {
-                chip.appendChild(buildSpecialIcon(chipSpecialId));
-                chip.setAttribute('role', 'img');
-                chip.setAttribute('aria-label', specialName(chipSpecialId));
-              } else {
-                chip.textContent = display;
-              }
-
-              var isInfinity = (display === INFINITY_ || display === INFINITY_ALT);
-              var isSpecial = (display === QUESTION) || ALL_SPECIALS_EMOJI.has(display); // treat "?" as special for styling
-
-              if (!isInfinity && isSpecial) chip.classList.add('special');
-
-              if (!isSpecial) {
-                var hue = heatHueForLabel(display);
-                if (hue != null) {
-                  chip.classList.add('heat');
-                  chip.style.setProperty('--chip-heat-h', String(hue));
-                }
-              }
-
+              chip = buildVoteChip(display);
               if (Array.isArray(state.outliers) && state.outliers.indexOf(p.name) !== -1) chip.classList.add('outlier');
 
               right.appendChild(chip);
@@ -1191,17 +1218,6 @@
           }
         }
 
-        if (canManageParticipant(p)) {
-          const trigger = document.createElement('button');
-          trigger.type = 'button';
-          trigger.className = 'participant-more';
-          trigger.dataset.name = p.name;
-          trigger.textContent = '…';
-          trigger.setAttribute('aria-label', t('action.participantMenu', 'Participant actions') + ': ' + p.name);
-          trigger.setAttribute('aria-haspopup', 'menu');
-          trigger.setAttribute('aria-expanded', 'false');
-          right.appendChild(trigger);
-        }
         li.appendChild(right);
 
 
@@ -1219,6 +1235,7 @@
         const next = Array.from(ul.querySelectorAll('.participant-more')).find(button => button.dataset.name === activeName);
         (next || document.getElementById('menuButton'))?.focus({ preventScroll: true });
       }
+      ul.classList.toggle('many', list.length >= 10);
       const count = document.getElementById('participantCount');
       if (count) count.textContent = String(ul.querySelectorAll('.participant-row').length);
     } catch (e) {
@@ -1313,7 +1330,7 @@
       btn.type = 'button';
       const label = String(val);
       const specialId = specialIdForValue(label);
-      if (specialId) btn.appendChild(buildSpecialIcon(specialId)); else btn.textContent = label;
+      if (specialId) { btn.appendChild(buildSpecialIcon(specialId)); btn.classList.add('card-special'); } else btn.textContent = label;
       btn.dataset.value = label;
       btn.setAttribute('aria-pressed', String(selectedVal != null && String(selectedVal) === label));
 
@@ -1373,6 +1390,13 @@
     if (resetBtn) {
       resetBtn.hidden = !showReset;
     }
+    const dock = $('.vote-dock');
+    if (dock) {
+      // Nothing to show for guests once the result is revealed (the cards are hidden then).
+      dock.hidden = !!(state.votesRevealed && !state.isHost);
+      document.body.classList.toggle('has-dock', !dock.hidden);
+    }
+    renderVoteMeta();
   } // end renderCards()
 
   // Keep the result announcement localized and outside the hidden visual row.
@@ -1398,6 +1422,91 @@
       msg = parts.join(', ');
     }
     sink.textContent = msg;
+  }
+
+  /*** ---------- Voting meta: voted count, own vote, waiting hint ---------- ***/
+  function voteCounts() {
+    const eligible = (state.participants || []).filter(function (p) { return p && !isSpectator(p) && !p.disconnected; });
+    const voted = eligible.filter(function (p) { return p.vote != null && String(p.vote) !== ''; });
+    return { voted: voted, eligible: eligible };
+  }
+  function votedText(c) {
+    return c.voted.length + ' / ' + c.eligible.length + ' ' + t('history.voted', isDe() ? 'abgestimmt' : 'voted');
+  }
+
+  function renderVoteMeta() {
+    const c = voteCounts();
+    const open = !state.votesRevealed;
+    const hint = $('#votedHint');
+    if (hint) { hint.textContent = votedText(c); hint.hidden = !open || !c.eligible.length; }
+    const waiting = $('#waitingHint');
+    if (waiting) waiting.hidden = !(open && state._hostKnown && !state.isHost);
+    const mine = $('#yourVote');
+    if (mine) {
+      const val = mySelectedValue();
+      mine.hidden = !open || val == null;
+      const out = $('#yourVoteValue');
+      if (out && val != null) {
+        out.textContent = '';
+        const id = specialIdForValue(val);
+        if (id) { out.appendChild(buildSpecialIcon(id)); out.setAttribute('aria-label', specialName(id)); }
+        else { out.textContent = val; out.removeAttribute('aria-label'); }
+      }
+    }
+  }
+
+  /*** ---------- Distribution (right of the result values) ---------- ***/
+  function renderDistribution() {
+    const box = $('#distChips');
+    if (!box) return;
+    const c = voteCounts();
+    const head = $('#distVoted');
+    if (head) {
+      head.textContent = votedText(c);
+      head.classList.toggle('is-partial', c.voted.length < c.eligible.length);
+    }
+    const dist = $('#resultDist');
+    const note = $('#consensusNote');
+    box.textContent = '';
+    if (dist) dist.classList.toggle('is-consensus', !!(state.votesRevealed && state.consensus));
+    if (!state.votesRevealed) { if (note) note.hidden = true; return; }
+
+    if (note) {
+      note.hidden = !state.consensus;
+      if (state.consensus) {
+        note.textContent = t('result.consensus.all', isDe() ? 'Alle {0} haben {1} gewählt' : 'All {0} chose {1}')
+          .replace('{0}', String(c.voted.length)).replace('{1}', String(fmtStat(state.averageVote) ?? ''));
+      }
+    }
+
+    const counts = new Map();
+    c.voted.forEach(function (p) { const k = String(p.vote); counts.set(k, (counts.get(k) || 0) + 1); });
+    const keys = Array.from(counts.keys());
+    const nums = keys.filter(function (k) { return parseVoteNumber(k) != null; })
+      .sort(function (a, b) { return parseVoteNumber(a) - parseVoteNumber(b); });
+    nums.concat(keys.filter(function (k) { return nums.indexOf(k) === -1; })).forEach(function (k) {
+      const item = document.createElement('span');
+      item.className = 'dist-chip';
+      item.appendChild(buildVoteChip(k));
+      const n = document.createElement('b');
+      n.textContent = '×' + counts.get(k);
+      item.appendChild(n);
+      box.appendChild(item);
+    });
+    const missing = c.eligible.length - c.voted.length;
+    if (missing > 0) {
+      const item = document.createElement('span');
+      item.className = 'dist-chip dist-novote';
+      const dash = document.createElement('span');
+      dash.className = 'mini-chip';
+      dash.textContent = '–';
+      const label = document.createElement('span');
+      label.textContent = t('history.noVote', isDe() ? 'Keine Stimme' : 'No vote');
+      const n = document.createElement('b');
+      n.textContent = '×' + missing;
+      item.append(dash, label, n);
+      box.appendChild(item);
+    }
   }
 
   /*** ---------- Special card summary (below the result line) ---------- ***/
@@ -1440,6 +1549,7 @@
   function renderResultBar() {
     document.body.classList.toggle('votes-revealed', !!state.votesRevealed);
     renderSpecialSummary();
+    renderDistribution();
 
     const row = $('#resultRow');
     if (row) {
@@ -1588,16 +1698,6 @@
 
   function renderTopic() {
     const row = $('#topicRow'); if (!row) return;
-    row.style.display = state.topicVisible ? '' : 'none';
-    row.setAttribute('data-visible', state.topicVisible ? '1' : '0');
-    if (state.topicVisible) {
-      row.removeAttribute('hidden');
-      row.classList.remove('is-hidden');
-    } else {
-      row.setAttribute('hidden', '');
-      row.classList.add('is-hidden');
-    }
-
     // Ensure actions container
     let actions = row.querySelector('.topic-actions');
     if (!actions) {
@@ -1613,7 +1713,10 @@
 
     // Render read-only content without injecting markup.
     const renderDisplayContent = function (el) {
-      el.textContent = state.topicLabel || '–';
+      const empty = !state.topicLabel;
+      el.textContent = state.topicLabel ||
+        (state.isHost ? t('topic.empty.host', 'Add a topic (optional) …') : t('topic.empty.guest', 'No topic selected'));
+      el.classList.toggle('is-empty', empty);
       const full = [state.topicLabel || '', state.topicUrl || ''].filter(Boolean).join(' — ');
       el.setAttribute('title', wrapForTitle(full, 44));
       if (ticketLink) {
@@ -1704,6 +1807,201 @@
     }, { passive: false });
   }
 
+  /*** ---------- Round history (drawer, host export) ---------- ***/
+  const HISTORY_LIMIT = 100; // keep in sync with Room.HISTORY_LIMIT
+
+  function fmtHistoryNumber(x) {
+    if (x == null) return '–';
+    return Number(x).toLocaleString(isDe() ? 'de-DE' : 'en-US', { maximumFractionDigits: 2 });
+  }
+
+  function historyEl(tag, cls, text) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = text;
+    return el;
+  }
+
+  function buildHistoryEntry(e, isLive) {
+    const li = historyEl('li', 'history-entry' + (e.consensus ? ' is-consensus' : '') + (isLive ? ' is-live' : ''));
+    li.setAttribute('data-history-seq', String(e.seq));
+    li.appendChild(historyEl('span', 'history-num', '#' + e.seq));
+    const body = historyEl('div', 'history-body');
+
+    const title = historyEl('div', 'history-topic');
+    const label = historyEl('span', e.label ? 'history-topic-text' : 'history-topic-text is-empty',
+      e.label || t('topic.empty.guest', 'No topic selected'));
+    if (e.label) label.title = e.label;
+    title.appendChild(label);
+    if (e.url) {
+      const a = historyEl('a', 'history-link', '↗');
+      a.href = e.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = e.url;
+      a.setAttribute('aria-label', t('topic.openLink', 'Open ticket'));
+      title.appendChild(a);
+    }
+    body.appendChild(title);
+
+    const stats = historyEl('div', 'history-stats');
+    [['Ø', fmtHistoryNumber(e.avg)], [t('label.median', 'Median:').replace(/:$/, ''), fmtHistoryNumber(e.median)],
+     [t('label.range', 'Range:').replace(/:$/, ''), e.min == null ? '–' : (e.min === e.max ? fmtHistoryNumber(e.min) : fmtHistoryNumber(e.min) + '–' + fmtHistoryNumber(e.max))]
+    ].forEach(function (kv) {
+      const span = historyEl('span', 'history-kv', kv[0] + ' ');
+      span.appendChild(historyEl('b', null, kv[1]));
+      stats.appendChild(span);
+    });
+    stats.appendChild(historyEl('span', 'history-voted' + (e.voted < e.eligible ? ' is-partial' : ''),
+      e.voted + ' / ' + e.eligible + ' ' + t('history.voted', 'voted')));
+    body.appendChild(stats);
+
+    const chips = historyEl('div', 'history-chips');
+    Object.keys(e.dist || {}).forEach(function (v) {
+      const chip = historyEl('span', 'history-chip');
+      const sid = specialIdForValue(v);
+      if (sid) chip.appendChild(buildSpecialIcon(sid));
+      else chip.appendChild(historyEl('b', null, v));
+      chip.appendChild(document.createTextNode(' ×' + e.dist[v]));
+      chips.appendChild(chip);
+    });
+    body.appendChild(chips);
+
+    const tags = historyEl('div', 'history-tags');
+    if (e.consensus) tags.appendChild(historyEl('span', 'history-tag is-consensus', '🎉 ' + t('history.consensus', 'Consensus')));
+    if (e.rounds > 1) tags.appendChild(historyEl('span', 'history-tag', '↻ ' + e.rounds + ' ' + t('history.rounds', 'rounds')));
+    if (isLive) tags.appendChild(historyEl('span', 'history-tag is-live', '● ' + t('history.live', 'live')));
+    if (tags.childNodes.length) body.appendChild(tags);
+
+    li.appendChild(body);
+    return li;
+  }
+
+  function renderHistory() {
+    const list = $('#historyList'); if (!list) return;
+    const items = Array.isArray(state.history) ? state.history : [];
+    document.querySelectorAll('[data-history-count]').forEach(function (el) { el.textContent = String(items.length); });
+
+    // The last entry is "live" while its round is still revealed (votes may change).
+    const liveSeq = (state.votesRevealed && items.length) ? items[items.length - 1].seq : null;
+    list.textContent = '';
+    items.forEach(function (e) { list.appendChild(buildHistoryEntry(e, e.seq === liveSeq)); });
+
+    const empty = $('#historyEmpty'); if (empty) empty.hidden = items.length > 0;
+    const banner = $('#historyBanner');
+    if (banner) {
+      let msg = '';
+      if (!state.historyEnabled) msg = t('history.off', 'History is off – new rounds are not recorded.');
+      else if (items.length >= HISTORY_LIMIT) msg = t('history.cap', 'Showing the last 100 rounds. Older ones were dropped – export before that.');
+      banner.textContent = msg;
+      banner.hidden = !msg;
+    }
+
+    const isHost = !!state.isHost;
+    const exportBtn = $('#historyExportBtn'); if (exportBtn) exportBtn.hidden = !isHost || items.length === 0;
+    const hint = $('#historyExportHint'); if (hint) hint.hidden = isHost || items.length === 0;
+    if (!isHost || !items.length) closeHistoryExport();
+  }
+
+  function setHistoryOpen(open) {
+    const drawer = $('#historyDrawer'); if (!drawer) return;
+    drawer.hidden = !open;
+    document.querySelectorAll('#historyTab,#historyButton').forEach(function (b) { b.setAttribute('aria-expanded', String(open)); });
+    if (open) { const c = $('#historyCloseBtn'); if (c) c.focus(); }
+    else {
+      closeHistoryExport();
+      const opener = window.innerWidth <= 768 ? $('#historyButton') : $('#historyTab');
+      if (opener && drawer.__wasOpen) opener.focus();
+    }
+    drawer.__wasOpen = open;
+  }
+
+  function closeHistoryExport() {
+    const pop = $('#historyExport'); if (pop) pop.hidden = true;
+    const btn = $('#historyExportBtn'); if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function csvCell(v, text) {
+    let str = v == null ? '' : String(v);
+    // Spreadsheet formula guard for free text; numbers are written as formatted numbers.
+    if (text && /^[=+\-@\t\r]/.test(str)) str = "'" + str;
+    return /[;"\r\n]/.test(str) ? '"' + str.replace(/"/g, '""') + '"' : str;
+  }
+
+  function historyCsv() {
+    const num = function (x) { return x == null ? '' : String(x).replace('.', isDe() ? ',' : '.'); };
+    const yes = isDe() ? 'ja' : 'yes', no = isDe() ? 'nein' : 'no';
+    const lines = [t('history.csv.header', 'Round;Topic;Link;Average;Median;Min;Max;Voted;Eligible;Consensus;Estimation rounds;Distribution;Revealed at')];
+    state.history.forEach(function (e) {
+      const dist = Object.keys(e.dist || {}).map(function (v) { return v + '×' + e.dist[v]; }).join(' ');
+      lines.push([
+        e.seq, csvCell(e.label || t('topic.empty.guest', 'No topic selected'), true), csvCell(e.url, true),
+        num(e.avg), num(e.median), num(e.min), num(e.max), e.voted, e.eligible, e.consensus ? yes : no,
+        e.rounds, csvCell(dist, true), e.at
+      ].join(';'));
+    });
+    return '\uFEFF' + lines.join('\r\n') + '\r\n';
+  }
+
+  function historyJson() {
+    return JSON.stringify({
+      room: state.roomCode,
+      exportedAt: new Date().toISOString(),
+      rounds: state.history.map(function (e) {
+        return {
+          round: e.seq, topic: e.label || null, link: e.url || null,
+          average: e.avg, median: e.median, min: e.min, max: e.max,
+          voted: e.voted, eligible: e.eligible, consensus: !!e.consensus,
+          estimationRounds: e.rounds, distribution: e.dist || {}, revealedAt: e.at
+        };
+      })
+    }, null, 2);
+  }
+
+  function downloadHistory() {
+    if (!state.isHost || !state.history.length) return;
+    const checked = document.querySelector('input[name="historyFormat"]:checked');
+    const json = checked && checked.value === 'json';
+    const blob = new Blob([json ? historyJson() : historyCsv()],
+      { type: json ? 'application/json;charset=utf-8' : 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'pp-' + state.roomCode + '-' + new Date().toISOString().slice(0, 10) + (json ? '.json' : '.csv');
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    closeHistoryExport();
+  }
+
+  /** Header icon for small screens: lives in the shared header, so it is moved there as early as possible. */
+  function placeHistoryButton() {
+    const button = $('#historyButton');
+    const utilities = document.querySelector('.app-utilities');
+    const menuBtn = $('#menuButton');
+    if (button && utilities && menuBtn) utilities.insertBefore(button, menuBtn);
+  }
+
+  function wireHistory() {
+    document.querySelectorAll('#historyTab,#historyButton').forEach(function (b) {
+      b.addEventListener('click', function () { setHistoryOpen(true); });
+    });
+    const close = function () { setHistoryOpen(false); };
+    const closeBtn = $('#historyCloseBtn'); if (closeBtn) closeBtn.addEventListener('click', close);
+    const scrim = $('#historyScrim'); if (scrim) scrim.addEventListener('click', close);
+    document.addEventListener('keydown', function (e) {
+      const drawer = $('#historyDrawer');
+      if (e.key === 'Escape' && drawer && !drawer.hidden) {
+        const pop = $('#historyExport');
+        if (pop && !pop.hidden) closeHistoryExport(); else close();
+      }
+    });
+    const exportBtn = $('#historyExportBtn');
+    if (exportBtn) exportBtn.addEventListener('click', function () {
+      const pop = $('#historyExport'); if (!pop) return;
+      pop.hidden = !pop.hidden;
+      exportBtn.setAttribute('aria-expanded', String(!pop.hidden));
+    });
+    const dl = $('#historyDownloadBtn'); if (dl) dl.addEventListener('click', downloadHistory);
+  }
+
   /*** ---------- Auto-reveal badge ---------- ***/
   function renderAutoReveal() {
     const preSt  = document.querySelector('.pre-vote #arStatus');
@@ -1780,13 +2078,12 @@
 
     // Disable guest controls once host info is known
     setRowDisabled('menuAutoRevealToggle', !state.isHost && state._hostKnown);
-    setRowDisabled('menuTopicToggle',      !state.isHost && state._hostKnown);
+    setRowDisabled('menuHistoryToggle',    !state.isHost && state._hostKnown);
     setRowDisabled('menuSpecialsToggle',   !state.isHost && state._hostKnown);
     setRowDisabled('menuHardModeToggle',   !state.isHost && state._hostKnown);
 
-    const mTgl = $('#menuTopicToggle'); const mSt = $('#menuTopicStatus');
-    if (mTgl) { mTgl.checked = !!state.topicVisible; mTgl.setAttribute('aria-checked', String(!!state.topicVisible)); }
-    if (mSt)  mSt.textContent = state.topicVisible ? (isDe() ? 'An' : 'On') : (isDe() ? 'Aus' : 'Off');
+    const mTgl = $('#menuHistoryToggle');
+    if (mTgl) { mTgl.checked = !!state.historyEnabled; mTgl.setAttribute('aria-checked', String(!!state.historyEnabled)); }
 
     const me = state.participants.find(function (p) { return p.name === state.youName; });
     const spectatorMe = state.selfSpectator || !!(me && isSpectator(me));
@@ -1896,8 +2193,8 @@
       document.dispatchEvent(new CustomEvent('pp:auto-reveal-toggle', { detail: { on: on } }));
     }, el); });
 
-    bindSwitch('menuTopicToggle', function (on, el) { hostGuard(function () {
-      document.dispatchEvent(new CustomEvent('pp:topic-toggle', { detail: { on: on } }));
+    bindSwitch('menuHistoryToggle', function (on, el) { hostGuard(function () {
+      document.dispatchEvent(new CustomEvent('pp:history-toggle', { detail: { on: on } }));
     }, el); });
 
     bindSwitch('menuSpecialsToggle', function (on, el) { hostGuard(function () {
@@ -2183,16 +2480,13 @@
       send('autoReveal:' + on);
     });
 
-    document.addEventListener('pp:topic-toggle', function (ev) {
+    document.addEventListener('pp:history-toggle', function (ev) {
       if (!state.isHost) return;
       const on = !!(ev && ev.detail && ev.detail.on);
-
-      if (!on) state.topicEditing = false;
-
-      state.topicVisible = on;
-      renderTopic();
+      state.historyEnabled = on;
+      renderHistory();
       syncMenuFromState();
-      send('topicVisible:' + on);
+      send('history:' + on);
     });
 
     document.addEventListener('pp:participation-toggle', function (ev) {
@@ -2315,6 +2609,7 @@
     wireMenuTogglesDom();
     wireSpecialsPalette();
     bindDelegatedHandlers();
+    wireHistory();
 
     const row = $('#topicRow');
     if (row) {
@@ -2434,6 +2729,7 @@
     renderCards();
     renderResultBar();
     renderTopic();
+    renderHistory();
     renderAutoReveal();
     syncMenuFromState();
     syncSequenceInMenu();
@@ -2472,6 +2768,7 @@
   }
 
   async function boot() {
+    placeHistoryButton();
     preloadMessages();
 
     if (state.hardRedirect || identityBlocked) return;

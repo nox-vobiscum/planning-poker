@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { newRoomCode, roomUrlFor } from './utils/env';
 
-test('participant roles stay beside the name while the vote slot remains centered', async ({ browser }) => {
+test('participant roles stay beside the name while the vote slot stays right-aligned', async ({ browser }) => {
   const room = newRoomCode('ROLES');
   const hostContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const guestContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -38,7 +38,8 @@ test('participant roles stay beside the name while the vote slot remains centere
       const rowRect = row.getBoundingClientRect();
       const slotRect = row.querySelector('.row-right .spectator-slot')!.getBoundingClientRect();
       return {
-        delta: Math.abs((rowRect.left + rowRect.width / 2) - (slotRect.left + slotRect.width / 2)),
+        // The vote slot is right-aligned inside the row padding.
+        delta: Math.abs((rowRect.right - Number.parseFloat(getComputedStyle(row).paddingRight)) - slotRect.right),
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       };
     });
@@ -75,7 +76,6 @@ for (const width of [320, 1280]) {
       const rowStyle = getComputedStyle(element);
       return {
         nameContained: nameRect.right <= rowRect.right + 1,
-        chipDelta: Math.abs((rowRect.left + rowRect.width / 2) - (chipRect.left + chipRect.width / 2)),
         chipContained: chipRect.left >= rowRect.left - 1 && chipRect.right <= rowRect.right + 1,
         chipRightDelta: Math.abs((rowRect.right - Number.parseFloat(rowStyle.paddingRight)) - chipRect.right),
         roleClearance: chipRect.left - (roleRect?.right ?? nameRect.right),
@@ -85,13 +85,9 @@ for (const width of [320, 1280]) {
       };
     });
     expect(geometry.nameContained).toBe(true);
-    if (width === 320) {
-      expect(geometry.chipContained).toBe(true);
-      expect(geometry.chipRightDelta, JSON.stringify(geometry)).toBeLessThanOrEqual(1);
-      expect(geometry.roleClearance, JSON.stringify(geometry)).toBeGreaterThanOrEqual(6);
-    } else {
-      expect(geometry.chipDelta).toBeLessThanOrEqual(1);
-    }
+    expect(geometry.chipContained).toBe(true);
+    expect(geometry.chipRightDelta, JSON.stringify(geometry)).toBeLessThanOrEqual(1);
+    expect(geometry.roleClearance, JSON.stringify(geometry)).toBeGreaterThanOrEqual(6);
     expect(geometry.hostBackground).toBe('rgba(0, 0, 0, 0)');
     expect(geometry.overflow).toBeLessThanOrEqual(1);
   });

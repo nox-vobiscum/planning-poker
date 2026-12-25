@@ -15,6 +15,14 @@ The goal is to keep contributions consistent and make global tweaks easy.
 - Results remain factual and restrained. The consensus celebration symbol is an intentional exception.
 - Icons convey information or an available action; avoid purely decorative icons and never reuse voting semantics for system status.
 
+## Room layout
+
+- **Desktop (above 768 px):** one centered container of at most 960 px with two columns. The left column holds the topic, then either the compact card hand (voting) or the compact result block (after reveal the cards are hidden), then the action row. The right column (320 px) holds the participant list with 38 px rows.
+- **Voting row:** cards are about 44 px (numbers) and 38 px (special cards) high, eight per row. The action row carries “Reveal cards” (host) or a waiting hint (guests), a small “x / y voted” hint and the own vote at the right. Voting progress is intentionally not a large element.
+- **Result block:** average, median and range on the left (average about 2.3 rem), a thin divider, then the distribution (value chip with count, a count-only “No vote” chip, the special-card summary and “x / y voted”, amber when someone did not vote). A consensus replaces median, range and distribution by a green-tinted block (“Consensus”, “All n chose x”).
+- **Participant menu:** for the host the person silhouette is the button (tile with a small caret marker, `aria-haspopup`, `aria-expanded`); it opens the participant action menu. Long names are cut with an ellipsis and carry the full name as `title`.
+- **Phone (768 px and below):** content stacks; participants use two columns (one column from ten participants). “Reveal cards” / “Start new round”, the voted hint, the own vote and the horizontally scrollable card row sit in a bottom dock; the participant menu opens as a bottom sheet. The footer is not fixed on phones.
+
 ## Editorial language
 
 - German user-facing text uses natural inclusive wording such as `Teilnehmende`, `Zuschauende`, `Nutzende` or direct address.

@@ -158,17 +158,17 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 return;
             }
 
-            // Topic save / toggle (host-only)
+            // Topic save / history recording toggle (host-only)
             if (payload.startsWith("topicSave:")) {
                 if (!isHost(roomCode, c.name)) return;
                 String text = payload.substring("topicSave:".length());
                 gameService.saveTopic(roomCode, decode(text));
                 return;
             }
-            if (payload.startsWith("topicVisible:")) {
+            if (payload.startsWith("history:")) {
                 if (!isHost(roomCode, c.name)) return;
-                boolean on = Boolean.parseBoolean(payload.substring("topicVisible:".length()));
-                gameService.setTopicEnabled(roomCode, on);
+                boolean on = Boolean.parseBoolean(payload.substring("history:".length()));
+                gameService.setHistoryEnabled(roomCode, on);
                 return;
             }
 

@@ -3,7 +3,7 @@ import { newRoomCode, roomUrlFor } from './utils/env';
 
 for (const width of [375, 1280]) {
   for (const consensus of [true, false]) {
-    test(`result and card grid share center at ${width}px (${consensus ? 'consensus' : 'statistics'})`, async ({ browser }) => {
+    test(`result and card hand share the column edges at ${width}px (${consensus ? 'consensus' : 'statistics'})`, async ({ browser }) => {
       const room = newRoomCode('ALIGN');
       const hostContext = await browser.newContext({ viewport: { width, height: 900 } });
       const guestContext = await browser.newContext({ viewport: { width, height: 900 } });
@@ -15,6 +15,7 @@ for (const width of [375, 1280]) {
         await guest.goto(roomUrlFor('AlignGuest', room));
         await expect(host.locator('#liveParticipantList .participant-row')).toHaveCount(2);
 
+        const gridBox = await host.locator('#cardGrid').boundingBox();
         await host.locator('#cardGrid button[data-value="3"]').click();
         await guest.locator(`#cardGrid button[data-value="${consensus ? '3' : '8'}"]`).click();
         await host.locator('#revealButton').click();
@@ -27,15 +28,16 @@ for (const width of [375, 1280]) {
           await expect(host.locator('#rangeWrap')).toBeVisible();
         }
 
-        const centers = await host.evaluate(() => {
-          const resultBox = document.querySelector('#resultRow')!.getBoundingClientRect();
-          const gridBox = document.querySelector('#cardGrid')!.getBoundingClientRect();
-          return {
-            result: resultBox.left + resultBox.width / 2,
-            grid: gridBox.left + gridBox.width / 2,
-          };
-        });
-        expect(Math.abs(centers.result - centers.grid)).toBeLessThanOrEqual(1);
+        const resultBox = (await result.boundingBox())!;
+        if (width > 768) {
+          // Desktop: the result block replaces the card hand in the same column.
+          expect(Math.abs(resultBox.x - gridBox!.x)).toBeLessThanOrEqual(1);
+          expect(Math.abs(resultBox.width - gridBox!.width)).toBeLessThanOrEqual(1);
+          await expect(host.locator('#cardGrid')).toBeHidden();
+        } else {
+          expect(resultBox.x).toBeGreaterThanOrEqual(0);
+          expect(resultBox.x + resultBox.width).toBeLessThanOrEqual(width);
+        }
         expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       } finally {
         await hostContext.close();

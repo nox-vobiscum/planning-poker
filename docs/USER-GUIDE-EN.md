@@ -14,12 +14,14 @@ There is no public room directory. Keep the link or room code if you want to ret
 
 ## Interface and settings
 
-The room view contains room information, an optional current topic, the participant list, results and the voting grid. Host actions appear only with the required permission.
+The room view contains room information, the current topic, the participant list, results and the voting grid. Host actions appear only with the required permission.
 
 - **Desktop:** language and appearance controls are in the header.
 - **Phone:** language and appearance controls are in the menu.
 - **Appearance:** Light, Dark or System.
-- **Estimation topic:** the host can show, edit or remove a title and optional ticket link.
+- **Voting:** the card hand is compact; a small “x / y voted” hint next to “Reveal cards” shows the progress without names. After the reveal the cards give way to the result: average, median and range, the distribution of the votes (with the number of participants who did not vote) and, for a consensus, a highlighted “Consensus” block. On phones the cards and the host buttons sit in a bar at the bottom of the screen.
+- **Estimation topic:** always shown; the host can edit or remove a title and optional ticket link.
+- **History:** the History tab (desktop) or header icon (phone) lists every revealed round, see [Round history](#round-history). The host can turn recording off under “Remember history”.
 - **Automatic reveal:** cards are revealed once every active participant eligible to vote has selected a regular estimate. Spectators and inactive participants are excluded; special cards do not trigger automatic reveal.
 
 ## Card decks
@@ -34,7 +36,7 @@ The room view contains room information, an optional current topic, the particip
 
 In a numeric deck, `5` represents more relative effort or complexity than `3`. The team decides which comparison tasks give those values practical meaning.
 
-The question-mark card signals an unclear estimate. The host can additionally enable coffee (break), speech bubble (separate discussion), telescope (spike/exploration), waiting (prerequisite), link (dependency), warning (risk) and target (relevance/alignment). Special cards are not numeric and are excluded from average, median and range.
+The question-mark card signals an unclear estimate. The host can additionally enable coffee (break), speech bubble (separate discussion), telescope (spike/exploration), waiting (prerequisite), link (dependency), warning (risk) and target (relevance/alignment). Special cards are not numeric and are excluded from average, median and range. Their icons are tinted: blue for cards that ask for clarification (question mark, speech bubble, telescope, target), warm red for blockers (waiting, link, warning) and neutral for coffee. After the reveal, a line below the result counts blockers, clarification requests and breaks. In the deck the special cards follow the menu order: question mark first, then coffee, the clarification cards and the blocker cards.
 
 ## Participant status
 
@@ -59,11 +61,22 @@ After reveal, a subtle outline may highlight an estimate furthest from the avera
 
 ## Roles and permissions
 
-The host can reveal cards, start a new round, manage room options and the estimation topic, and close the room for everyone. In the three-dot menu for another eligible participant, the host can transfer the host role, toggle spectator status or remove that participant. The server authorizes these actions; guests and spectators cannot use host actions, and invalid self-actions are not offered.
+The host can reveal cards, start a new round, manage room options and the estimation topic, and close the room for everyone. Through the person icon (with the small arrow) of another eligible participant, the host opens a menu to transfer the host role, toggle spectator status or remove that participant. The server authorizes these actions; guests and spectators cannot use host actions, and invalid self-actions are not offered.
 
 Active participants can vote. Spectators follow without voting and can enable “Participate” in their own menu. The host can also change their status. The status is retained when reconnecting with the same existing participant identity.
 
 If the host actually leaves or does not return, the room lifecycle can transfer the role. A former host does not automatically reclaim it after returning later.
+
+## Round history
+
+Every reveal adds an entry to the history: topic, optional link, average, median, range, distribution, how many of the eligible participants voted and whether it was a consensus. It never contains names or individual votes. Everyone in the room can read it; only the host can export it.
+
+- Revealing the same topic and link again (for example after a clarifying discussion) overwrites that entry and counts the estimation rounds. A changed topic text or link starts a new entry. Rounds without a topic are always separate entries.
+- A vote changed after the reveal updates the current entry until the next round starts.
+- The history keeps the last 100 rounds. Hosts can turn recording off (“Remember history”); existing entries stay.
+- **Export (host):** CSV (semicolon-separated, UTF-8, decimal separator follows the interface language) or JSON. The export also contains the reveal time.
+
+**Is the history stored permanently?** No. It exists only in memory while the room is active and is gone when the room closes or the server restarts. Export it before leaving.
 
 ## Connection, return and room data
 

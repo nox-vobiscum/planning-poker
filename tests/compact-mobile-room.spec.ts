@@ -3,13 +3,17 @@ import { newRoomCode, roomUrlFor } from './utils/env';
 
 async function roomGaps(page: Page) {
   return page.evaluate(() => {
-    const participants = document.querySelector('#liveParticipantList')!.getBoundingClientRect();
+    const topic = document.querySelector('#topicRow')!.getBoundingClientRect();
+    const participants = document.querySelector('.participant-section')!.getBoundingClientRect();
     const result = document.querySelector('#resultRow')!.getBoundingClientRect();
-    const cards = document.querySelector('#cardGrid')!.getBoundingClientRect();
+    const dock = document.querySelector('.vote-dock')!.getBoundingClientRect();
     return {
-      participantToResult: result.height ? result.top - participants.bottom : null,
-      participantToCards: cards.top - participants.bottom,
-      resultToCards: result.height ? cards.top - result.bottom : null,
+      // Small screens stack topic, result and participants; the vote dock is fixed to the bottom.
+      topicToResult: result.height ? result.top - topic.bottom : null,
+      resultToParticipants: result.height ? participants.top - result.bottom : null,
+      topicToParticipants: participants.top - topic.bottom,
+      dockAtBottom: Math.abs(dock.bottom - innerHeight) <= 1,
+      participantsClearDock: document.documentElement.scrollHeight - (participants.bottom + scrollY) >= dock.height - 1,
       resultDisplay: getComputedStyle(document.querySelector('#resultRow')!).display,
       overflow: document.documentElement.scrollWidth - innerWidth,
     };
@@ -24,7 +28,9 @@ for (const width of [320, 375, 393]) {
 
     const gaps = await roomGaps(page);
     expect(gaps.resultDisplay).toBe('none');
-    expect(gaps.participantToCards).toBeLessThanOrEqual(24);
+    expect(gaps.topicToParticipants).toBeLessThanOrEqual(24);
+    expect(gaps.dockAtBottom).toBe(true);
+    expect(gaps.participantsClearDock).toBe(true);
     expect(gaps.overflow).toBeLessThanOrEqual(1);
 
     const lastCardReachable = await page.evaluate(() => {
@@ -49,7 +55,6 @@ test('consensus, statistics, topic and alternate deck keep compact mobile flow',
     await guest.goto(roomUrlFor('Guest', room));
     await expect(host.locator('#liveParticipantList .participant-row')).toHaveCount(2);
 
-    await host.evaluate(() => document.dispatchEvent(new CustomEvent('pp:topic-toggle', { detail: { on: true } })));
     await expect(host.locator('#topicRow')).toBeVisible();
 
     for (const votes of [['3', '3'], ['3', '8']] as const) {
@@ -59,8 +64,8 @@ test('consensus, statistics, topic and alternate deck keep compact mobile flow',
       await expect(host.locator('#resultRow')).toBeVisible();
 
       const gaps = await roomGaps(host);
-      expect(gaps.participantToResult).toBeLessThanOrEqual(24);
-      expect(gaps.resultToCards).toBeLessThanOrEqual(16);
+      expect(gaps.topicToResult).toBeLessThanOrEqual(24);
+      expect(gaps.resultToParticipants).toBeLessThanOrEqual(24);
       expect(gaps.overflow).toBeLessThanOrEqual(1);
       await host.locator('#resetButton').click();
     }
@@ -74,12 +79,13 @@ test('consensus, statistics, topic and alternate deck keep compact mobile flow',
       return rect.top >= 0 && rect.bottom <= innerHeight;
     });
     expect(lastCardReachable).toBe(true);
-    const actionAfterCards = await host.evaluate(() => {
+    // In the bottom dock the action row sits above the card row.
+    const actionAboveCards = await host.evaluate(() => {
       const cards = document.querySelector('#cardGrid')!.getBoundingClientRect();
       const action = document.querySelector('#revealButton')!.getBoundingClientRect();
-      return action.top >= cards.bottom - 1;
+      return action.bottom <= cards.top + 1;
     });
-    expect(actionAfterCards).toBe(true);
+    expect(actionAboveCards).toBe(true);
   } finally {
     await hostContext.close();
     await guestContext.close();

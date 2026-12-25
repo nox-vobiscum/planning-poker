@@ -382,8 +382,7 @@ topicSave:https://jira.example.com/browse/USER-123
 {
   "type": "voteUpdate",
   "topicLabel": "USER-123",
-  "topicUrl": "https://jira.example.com/browse/USER-123",
-  "topicVisible": true
+  "topicUrl": "https://jira.example.com/browse/USER-123"
 }
 ```
 
@@ -405,14 +404,14 @@ topicSave:https://jira.example.com/browse/USER-123
 
 ---
 
-#### TOPIC VISIBLE
-**Format:** `topicVisible:<boolean>`
+#### HISTORY RECORDING
+**Format:** `history:<boolean>`
 
-**Description:** Toggle topic visibility (host-only)
+**Description:** Turn round-history recording on or off (host-only). Existing entries are kept. The former `topicVisible:<boolean>` message was removed; the topic panel is always visible.
 
 **Example:**
 ```
-topicVisible:true
+history:false
 ```
 
 ---
@@ -593,7 +592,8 @@ renewing or issuing commands.
   "allowSpecials": true,
   "topicLabel": null,
   "topicUrl": null,
-  "topicVisible": false,
+  "historyEnabled": true,
+  "history": [],
   "average": null,
   "median": null,
   "range": null,
@@ -745,12 +745,29 @@ interface RoomState {
   allowSpecials: boolean;           // Specials enabled
   topicLabel: string | null;        // Topic display text
   topicUrl: string | null;          // Topic link URL
-  topicVisible: boolean;            // Topic visibility
+  historyEnabled: boolean;          // Round history recording on/off
+  history: HistoryEntry[];          // Revealed rounds, oldest first (max 100); no names, no individual votes
   average: number | null;           // Average (when revealed)
   median: number | null;            // Median (when revealed)
   range: string | null;             // Range (when revealed, e.g. "3-8")
   consensus: boolean;               // At least two eligible participants, all the same number
   outliers: string[];               // Participants with outlier votes
+}
+
+interface HistoryEntry {
+  seq: number;                      // Monotonic round number (kept when an entry is overwritten)
+  label: string | null;             // Topic label at reveal time (null = no topic)
+  url: string | null;               // Topic link at reveal time
+  avg: number | null;               // Numeric statistics (2 decimals); null without numeric votes
+  median: number | null;
+  min: number | null;
+  max: number | null;
+  dist: Record<string, number>;     // Vote value (number or special card) -> count, numbers ascending
+  voted: number;                    // Eligible participants who voted
+  eligible: number;                 // Active, participating participants at reveal time
+  consensus: boolean;
+  rounds: number;                   // Estimation rounds for this topic (same label+url, consecutive)
+  at: string;                       // ISO-8601 reveal time (used by the export only)
 }
 ```
 

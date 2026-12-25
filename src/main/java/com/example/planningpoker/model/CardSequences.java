@@ -31,7 +31,7 @@ public final class CardSequences {
      * classification; clients may always render it even if extras are disabled.
      */
     public static final List<String> SPECIALS = List.of(
-            QUESTION, COFFEE, SPEECH, TELESCOPE, WAITING, DEPENDENCY, RISK, RELEVANCE
+            QUESTION, COFFEE, SPEECH, TELESCOPE, RELEVANCE, WAITING, DEPENDENCY, RISK
     );
 
     public static final Set<String> SPECIALS_SET = new HashSet<>(SPECIALS);
@@ -279,23 +279,23 @@ public final class CardSequences {
         return found ? Optional.of(new Range(min, max)) : Optional.empty();
     }
 
+    /**
+     * Consensus requires at least two participants who all voted the same numeric value.
+     * A missing vote (abstention, passed as null or blank), a special card, "?" or infinity
+     * means there is no consensus, and so does a single vote.
+     */
     public static boolean isConsensus(Collection<String> votes) {
-        if (votes == null) return false;
-
-        // If any infinity is present, there is no consensus by definition.
-        for (String v : votes) {
-            if (isInfinity(v)) return false;
-        }
+        if (votes == null || votes.size() < 2) return false;
 
         Double first = null;
         for (String v : votes) {
             OptionalDouble od = parseNumeric(v);
-            if (od.isEmpty()) continue;
+            if (od.isEmpty()) return false; // abstention, special card, question mark or infinity
             double d = od.getAsDouble();
             if (first == null) first = d;
             else if (!equalsEps(first, d)) return false;
         }
-        return first != null;
+        return true;
     }
 
     /** Outlier candidate (farthest from average), only if >= 3 numeric votes. */

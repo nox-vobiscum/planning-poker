@@ -749,7 +749,7 @@ interface RoomState {
   average: number | null;           // Average (when revealed)
   median: number | null;            // Median (when revealed)
   range: string | null;             // Range (when revealed, e.g. "3-8")
-  consensus: boolean;               // All votes identical
+  consensus: boolean;               // At least two eligible participants, all the same number
   outliers: string[];               // Participants with outlier votes
 }
 ```
@@ -773,8 +773,9 @@ interface RoomState {
 - Numeric votes only
 
 **Consensus:**
-- All eligible participants voted the same value
-- Spectators excluded
+- At least two eligible participants, all voted the same number
+- An abstention (no vote), a special card, `❓` or `∞` means no consensus
+- Spectators and disconnected participants excluded
 
 **Outliers:**
 - Votes > 1.5× away from average

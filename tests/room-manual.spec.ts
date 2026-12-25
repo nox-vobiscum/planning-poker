@@ -44,7 +44,7 @@ test('room guide supports keyboard operation and exposes its content', async ({ 
   await page.keyboard.press('Enter');
   await expect(manual).toHaveAttribute('open', '');
   await expect(page.locator('.room-manual-body section')).toHaveCount(8);
-  await expect(page.locator('[data-i18n="manual.results.consensus"]')).toContainText('no infinity card');
+  await expect(page.locator('[data-i18n="manual.results.consensus"]')).toContainText('at least two participants');
   await expect(page.locator('[data-i18n="manual.topic.autoreveal"]')).toContainText('numeric card');
   await expect(page.locator('[data-i18n="manual.exit.close"]')).toContainText('Close room for everyone');
   await page.keyboard.press('Space');
@@ -121,7 +121,7 @@ test('German room guide has translated heading and matching sections', async ({ 
   await expect(manual.locator('summary')).toContainText('Anleitung & Funktionen');
   await manual.locator('summary').click();
   await expect(page.locator('.room-manual-body section')).toHaveCount(8);
-  await expect(page.locator('[data-i18n="manual.results.consensus"]')).toContainText('keine Unendlich-Karte');
+  await expect(page.locator('[data-i18n="manual.results.consensus"]')).toContainText('mindestens zwei Personen');
   await expect(page.locator('[data-i18n="manual.topic.autoreveal"]')).toContainText('numerische Karte');
   await expect(page.locator('[data-i18n="manual.exit.close"]')).toContainText('Raum für alle schließen');
 });

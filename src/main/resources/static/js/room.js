@@ -264,6 +264,15 @@
     return core.concat(filteredExtras).concat([QUESTION]);
   }
 
+  // Keep special cards in the order of the menu palette (break, clarification, blockers),
+  // whatever order an older room or the server delivered them in.
+  function orderSpecialsLikeMenu(deck) {
+    const rank = function (card) { return SPECIALS_ORDER.indexOf(SPECIAL_ID_BY_VALUE[card]); };
+    const sorted = deck.filter(function (c) { return rank(c) >= 0; }).sort(function (a, b) { return rank(a) - rank(b); });
+    let next = 0;
+    return deck.map(function (c) { return rank(c) >= 0 ? sorted[next++] : c; });
+  }
+
   function ensureBootstrapDeck() {
     if (!Array.isArray(state.cards) || state.cards.length === 0) {
       state.sequenceId = normalizeSeq(state.sequenceId || 'fib.scrum');
@@ -275,7 +284,7 @@
       // ensure QUESTION last
       deck = deck.filter(function (c) { return c !== QUESTION; });
       deck.push(QUESTION);
-      state.cards = deck;
+      state.cards = orderSpecialsLikeMenu(deck);
     }
   }
 
@@ -662,7 +671,7 @@
     // QUESTION at end
     deck = deck.filter(function (c) { return c !== QUESTION; });
     deck.push(QUESTION);
-    state.cards = deck;
+    state.cards = orderSpecialsLikeMenu(deck);
 
     renderCards();
     renderResultBar();
@@ -742,13 +751,14 @@
       // Safety: ensure QUESTION last
       deck = deck.filter(function (c) { return c !== QUESTION; });
       deck.push(QUESTION);
+      deck = orderSpecialsLikeMenu(deck);
 
       // Safety
       if (!deck.length) {
         deck = defaultDeck(seqId, state.allowSpecials, state.specialsSelected);
         if (seqId !== 'fib.enh') deck = deck.filter(function (c) { return c !== INFINITY_ && c !== INFINITY_ALT; });
       }
-      state.cards = deck;
+      state.cards = orderSpecialsLikeMenu(deck);
 
       // core flags / stats
       if (has(m, 'votesRevealed') || has(m, 'cardsRevealed') || has(m, 'revealed')) {

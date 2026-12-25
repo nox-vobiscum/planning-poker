@@ -611,15 +611,17 @@ public class GameService {
         return minS + "–" + maxS;
     }
 
-    /** Consensus now fails immediately if any active participant selected ∞. */
+    /**
+     * Consensus: every active, participating member voted the same number and there are at least two.
+     * Abstentions (no vote), special cards, "?" and ∞ all prevent consensus.
+     */
     public boolean isConsensus(Room room) {
         if (room == null) return false;
 
         List<String> votes = new ArrayList<>();
         for (Participant p : room.getParticipants()) {
             if (p.isActive() && p.isParticipating()) {
-                String v = p.getVote();
-                if (v != null) votes.add(v);
+                votes.add(p.getVote()); // null = abstention
             }
         }
         return CardSequences.isConsensus(votes);

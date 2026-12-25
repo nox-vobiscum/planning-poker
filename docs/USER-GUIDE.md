@@ -51,9 +51,9 @@ Nur numerische Stimmen von aktiven, mitstimmenden Personen werden berücksichtig
 - **Durchschnitt:** arithmetischer Mittelwert.
 - **Median:** mittlerer Wert der sortierten Stimmen; ab zwei numerischen Stimmen.
 - **Spanne:** kleinster bis größter Wert; ab zwei numerischen Stimmen.
-- **Konsens:** alle berücksichtigten numerischen Stimmen sind gleich und mindestens eine numerische Stimme liegt vor. Infinity verhindert Konsens; andere Spezialkarten werden nicht numerisch gewertet.
+- **Konsens:** mindestens zwei Personen haben abgestimmt und alle haben dieselbe Zahl gewählt. Eine Enthaltung (beim Aufdecken keine Karte gewählt), eine Spezialkarte, das Fragezeichen oder Infinity bedeutet: kein Konsens.
 
-Eine Runde nur mit Spezialkarten hat keine numerische Statistik und keinen Konsens. Eine numerische Stimme zusammen mit Infinity ist ebenfalls kein Konsens.
+Eine Runde nur mit Spezialkarten hat keine numerische Statistik und keinen Konsens. Eine einzelne numerische Stimme ist nie ein Konsens, ebenso wenig eine Zahl zusammen mit einer Enthaltung oder einer Spezialkarte.
 
 Nach dem Aufdecken kann ein dezenter Rahmen eine Schätzung kennzeichnen, die am weitesten vom Durchschnitt entfernt liegt. Nur numerische Stimmen zählen. Geprüft wird ab drei numerischen Stimmen. Eine eindeutig am weitesten entfernte Schätzung wird markiert; mehrere gleich weit entfernte Schätzungen erst ab fünf numerischen Stimmen. Gleiche Stimmen erhalten keine Markierung. Sie ist eine Gesprächshilfe, kein Qualitätsurteil.
 
@@ -101,7 +101,7 @@ Ein Team öffnet einen Raum, trägt eine User Story als Schätzthema ein und wä
 | Story Points | teambezogene relative Größe, keine feste Zeiteinheit |
 | Host | Person mit Steuerungs- und Verwaltungsrechten im Raum |
 | Zuschauerstatus | Teilnahme ohne eigene Abstimmung |
-| Konsens | Übereinstimmung der berücksichtigten numerischen Stimmen nach den oben beschriebenen Regeln |
+| Konsens | mindestens zwei Personen, alle mit derselben Zahl, keine Enthaltung und keine Spezialkarte |
 | Spezialkarte | bewusst gewähltes, nicht numerisches Signal für Gesprächsbedarf |
 
 ## Hilfe und Links

@@ -13,7 +13,8 @@ test('special cards are drawn as pictograms in the menu palette, card grid and v
 
   // Menu palette: one symbol per special, no emoji text.
   await page.locator('#menuButton').click();
-  await page.locator('#menuSpecialsToggle').check();
+  const specialsToggle = page.locator('#menuSpecialsToggle');
+  if (!await specialsToggle.isChecked()) await specialsToggle.click();
   await expect(page.locator('#rowSpecialsPick')).toBeVisible();
   for (const [id] of SPECIALS) {
     const button = page.locator(`#rowSpecialsPick .spc[data-id="${id}"]`);
@@ -34,8 +35,7 @@ test('special cards are drawn as pictograms in the menu palette, card grid and v
     await expect(card.locator('svg.pp-special-icon')).toHaveCount(1);
     await expect(card).toHaveAccessibleName(/.{8,}/);
     expect((await card.textContent())!.trim()).toBe('');
-    const box = (await card.locator('svg').boundingBox())!;
-    expect(box.width).toBeGreaterThanOrEqual(24);
+    await expect.poll(async () => (await card.locator('svg').boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(24);
   }
   await expect(page.locator('#cardGrid button[data-value="❓"] use')).toHaveAttribute('href', '#pp-icon-special-question');
   await expect(page.locator('#cardGrid button[data-value="🔭"] use')).toHaveAttribute('href', '#pp-icon-special-telescope');
@@ -86,7 +86,8 @@ test('specials are tinted by group (icon only), ordered neutral, clarify, blocke
   await page.goto(roomUrlFor('Host', newRoomCode('SC013')) + '&lang=en');
   await expect(page.locator('body')).toHaveClass(/is-host/);
   await page.locator('#menuButton').click();
-  await page.locator('#menuSpecialsToggle').check();
+  const specialsToggle = page.locator('#menuSpecialsToggle');
+  if (!await specialsToggle.isChecked()) await specialsToggle.click();
   await expect(page.locator('#rowSpecialsPick')).toBeVisible();
   expect(await page.locator('#rowSpecialsPick .spc').evaluateAll(els => els.map(el => (el as HTMLElement).dataset.id)))
     .toEqual(SPECIALS.map(([id]) => id));

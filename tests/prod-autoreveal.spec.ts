@@ -2,16 +2,15 @@
 // Prod: Auto-Reveal toggled → 3 numeric votes → room reveals automatically.
 // Läuft nur, wenn PP_BASE_URL & PP_ROOM_URL gesetzt sind. Lokal sonst auto-skip.
 
-import { test, expect, Page, Browser } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { roomUrlFor, ensureMenuOpen, ensureMenuClosed } from './_setup/prod-helpers.js';
-import { baseUrl } from './utils/env';
 
 const PP_BASE_URL = process.env.PP_BASE_URL || '';
 const PP_ROOM_URL = process.env.PP_ROOM_URL || '';
 
 test.skip(!PP_BASE_URL || !PP_ROOM_URL, 'PP_BASE_URL / PP_ROOM_URL not set → skipping prod autoreveal test');
 
-test('Prod: Auto-Reveal toggled → 3 votes → reveal auto', async ({ page }) => {
+test('Prod: Auto-Reveal toggled → 3 votes → reveal auto', async ({ page, browser }) => {
   // Frischer Raumcode für Isolation
   const room = `AR-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
@@ -20,10 +19,10 @@ test('Prod: Auto-Reveal toggled → 3 votes → reveal auto', async ({ page }) =
   await host.goto(roomUrlFor('Host', room), { waitUntil: 'domcontentloaded' });
   await expect(host.locator('body')).toHaveClass(/is-host/);
 
-  const a = await host.context().newPage();
+  const a = await browser.newPage();
   await a.goto(roomUrlFor('A', room), { waitUntil: 'domcontentloaded' });
 
-  const b = await host.context().newPage();
+  const b = await browser.newPage();
   await b.goto(roomUrlFor('B', room), { waitUntil: 'domcontentloaded' });
 
   // Grund-UI sichtbar

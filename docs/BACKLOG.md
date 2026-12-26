@@ -17,8 +17,7 @@ Status tags:
 **Goal:** The topic panel is always visible, so the old `topicVisible` flag is dead weight. Remove it instead of carrying it as legacy.
 
 **Scope**
-- Drop `topicVisible` from `Room`, `RoomCodec`, `StoredRoom.Settings`, `RoomPersistenceService`/in-memory and stored persistence services, `RoomsController` (request and response) and the related tests.
-- Keep reading old stored snapshots tolerant (unknown field ignored) so existing data does not break.
+- Drop `topicVisible` from `Room` and the related tests (the legacy persistence classes and the unauthenticated REST controller are already gone; the new room file has no such field).
 - Remove the note about the legacy field from `docs/ARCHITECTURE.md` afterwards.
 
 **Acceptance**
@@ -61,22 +60,32 @@ Status tags:
 
 ---
 
-## [P2] Debounced room snapshotter & unified mutation hooks ⏳
-**Goal:** Persist a debounced snapshot of the live room state on relevant mutations (topic, votes, join/leave/rename, settings), avoiding excessive writes.
+## [P2] Persistent rooms: follow-ups (backend) ⏳
+The backend of persistent rooms is delivered (see CHANGELOG and ARCHITECTURE). Deliberately skipped:
 
-**Scope**
-- Introduce a small `RoomSnapshotter` that wraps `saveFromLive(...)` with `debounceMs` (configurable).
-- Single call site per mutation: `snapshotter.onChange(room, actor)`.
-- Wire calls in `GameService` after: `setVote`, `saveTopic`, `clearTopic`, `setTopicEnabled`, `setSequence`, `setAutoRevealEnabled`, `setAllowSpecials`, `join`, `renameParticipant`, `kickParticipant`.
-- Config via `application.properties`:
-  - `features.persistentRooms.enabled=true|false`
-  - `features.persistentRooms.snapshot.enabled=true|false`
-  - `features.persistentRooms.snapshot.debounceMs=1500`
+- **Overwrite detection across overlapping deployments.** `version` is a counter only; FTP has no compare-and-swap,
+  so two instances writing the same room are last-writer-wins. Option: read the version header in the same
+  connection before the rename and refuse (or merge sessions/history) when it moved on.
+- **Sweep cost.** The nightly retention sweep reads every room file (one FTP connection each, 500 at most). A small
+  index file (`code`, `expiresAt`) would make it one read; needed only if the room count grows.
+- **Per-IP limit for creating permanent rooms.** Squatting is limited by `app.persistence.max-rooms` only.
+- **Quick-room codes with spaces or non-ASCII characters** cannot be made permanent (`CODE_INVALID`); a rename-on-promote flow would remove that limit.
+- **Real FTPS is untested here** (no network in the development sandbox): run the manual checklist in DEPLOYMENT.md against the real space before enabling the flag.
+- **Case-insensitive `resume`.** A client that opens a persistent room with a differently cased code must use the canonical code returned by the API; `resume` with another casing is treated as unknown.
+- Alternative stores (PHP micro store, Postgres) fit behind `RoomStore` without changes to the service.
 
-**Acceptance**
-- When multiple mutations occur in rapid succession, at most one persisted snapshot per debounce window.
-- Turning snapshot feature off results in zero persistence calls.
-- No user-visible latency/regressions.
+## [P2] Persistent rooms: follow-ups (frontend) ⏳
+The UI is delivered (see CHANGELOG and ARCHITECTURE, "Frontend"). Deliberately skipped:
+
+- **QR code with PIN.** `qr.js` is not wired into the room page; when it is, offer "with / without PIN" like the copy buttons.
+- **Room-return chip** does not mark permanent rooms yet (it only stores code and name).
+- **Landing "Open" for a remembered PIN** prefills it after the code is typed; an automatic one-click open from the "Return to room" chip is not built.
+- **Menu help text** `manual.history.storage` / `hint.history.toggle` still say "not stored permanently" without mentioning permanent rooms.
+- **Recovery code kept only in this tab** until it is confirmed (sessionStorage); a lost tab loses an unconfirmed code. A reminder email is impossible by design (no addresses).
+- **Reloading an invite page** after the `#pin` fragment was consumed asks for the PIN again (the fragment is removed on purpose).
+- **Firefox and WebKit** were not run for the new spec (Chromium only).
+- **Menu position of the Invite group** is a first placement (top, phones only); the owner will decide the final position. The block is self-contained.
+- **Export JSON** contains `pinHash` and `recoveryHash` keys with value `null` (backend); harmless, could be dropped from the DTO.
 
 ---
 

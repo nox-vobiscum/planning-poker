@@ -4,6 +4,33 @@ This file summarizes completed product changes.
 
 ## Unreleased
 
+- Security: the storage diagnostics endpoints (`/api/storage/...`, including a write probe) are now off unless `app.storage.diagnostics.enabled=true` (and FTPS mode).
+- Persistent rooms (backend, behind `features.persistentRooms.enabled`, off by default): a host can make a room permanent
+  or create one from the landing page. A permanent room keeps its code, settings, round history (up to 100 rounds) and a
+  list of meetings (date, duration, rounds, number of participants and their names as attendance only, last 200
+  meetings, names removed after 12 months). It is protected by a 6-digit PIN (weak PINs refused, brute-force limiter
+  with exponential back-off) and a recovery code (always generated, shown once) that is required to change the PIN,
+  issue a new code, hand over or delete the room. Rooms are deleted 180 days after their last use. Storage is a
+  `RoomStore` port with FTPS (atomic write with backup) and in-memory implementations; a failing store never stops a
+  meeting and is reported as `saved | saving | error`. New REST API under `/api/persistent-rooms`, new room-state field
+  `persistence`, new WebSocket field `joinGrant`; see docs/API.md. PIN and recovery code are hashed with a pepper
+  (`ROOM_PW_PEPPER`); enabling the feature without a pepper or a store stops the start-up.
+- Permanent rooms (user interface, behind the same flag): the start page has a "Quick room | Permanent room" switch
+  (the quick form is unchanged and stays the default) with Open (code and 6-digit PIN, optional "remember on this
+  device") and Create new (live code check, PIN, then the recovery code once, with copy and download, a "saved" check,
+  invite buttons with and without PIN, and "Later"). Invite links can carry the PIN in the part after `#`, so it never
+  reaches a server log; the invite page joins without asking. After a pause a "Waking up your room..." state is shown,
+  expired, deleted or unreachable rooms have their own messages. In the room the code chip shows a lock and a small
+  "Saved / Saving... / Not saved" pill, a banner offers an export when saving fails, "Welcome back" appears after a
+  long pause, and a quiet note says that attendance (names, never votes) is recorded. The host can make a running
+  room permanent from the menu without interrupting the round, change the PIN, issue a new recovery code, export the
+  room file or delete the room; guests see a short info row. On phones the copy-link button moves from the room chip
+  into a new "Invite" group at the top of the menu. The history drawer of a quick room says that the history is lost
+  when the room closes. The About page has a new "Permanent rooms" section with questions and answers (EN, DE) and the
+  history feature text no longer says that nothing is kept.
+- Invite page: the room code in the greeting is now HTML-escaped; the generic greeting text exists in both languages.
+- Removed the unused legacy persistence skeleton (`RoomCodec`, `StoredRoom` with participants and votes,
+  `RoomSnapshotter`, `RoomPersistenceService` variants, `FtpsRoomStore`).
 - Security: removed the unauthenticated `/api/rooms/{code}` REST endpoints (read, write, delete, password) that were not used by the UI. Room persistence will return behind a PIN.
 - Added a host watchdog as a safety net behind the regular hand-over: a host that stays inactive, or has no live connection while still shown as active, for 15 seconds hands the role to an active participant (a host with a live connection is never replaced; a room without any active participant is left alone).
 - Phones (up to 600 px, room page only): the content now uses about 92 % of the screen width

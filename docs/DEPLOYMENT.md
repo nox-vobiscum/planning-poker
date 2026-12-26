@@ -450,9 +450,11 @@ docker run -e SPRING_PROFILES_ACTIVE=prod planning-poker
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `features.persistentRooms.enabled` | No | `false` | Enable persistence |
-| `features.persistentRooms.snapshot.enabled` | No | `true` | Enable snapshots |
-| `features.persistentRooms.snapshot.debounceMs` | No | `1500` | Debounce delay (ms) |
+| `features.persistentRooms.enabled` | No | `false` | Enable persistent rooms (needs a store and `ROOM_PW_PEPPER`) |
+| `app.security.password.pepper` (`ROOM_PW_PEPPER`) | With the feature | empty | Secret mixed into PIN and recovery-code hashes |
+| `app.persistence.retention-days` | No | `180` | Days after the last use before a room is deleted |
+| `app.persistence.max-rooms` | No | `500` | Maximum number of persistent rooms |
+| `app.persistence.debounce-ms` | No | `2000` | Wait before a durable change is written |
 
 #### Security
 
@@ -681,6 +683,38 @@ Koyeb terminates HTTPS/WSS and manages the certificate for
 `planning-poker.at`. Do not enable the Cloudflare HTTP proxy during routine
 deployment or documentation maintenance. Treat any future proxy/CDN activation
 as a separate infrastructure change with WebSocket and cache validation.
+
+---
+
+## Persistent rooms rollout
+
+Persistent rooms stay off (`features.persistentRooms.enabled=false`) until the platform is prepared.
+
+**Environment (production):**
+```
+features.persistentRooms.enabled=true     # e.g. FEATURES_PERSISTENTROOMS_ENABLED=true
+ROOM_PW_PEPPER=<long random secret>       # required; never stored next to the room files
+DF_FTP_HOST / DF_FTP_USER / DF_FTP_PASS / DF_FTP_BASE=rooms
+```
+Optional: `app.persistence.retention-days` (180), `max-rooms` (500), `debounce-ms` (2000), `sweep-time` (UTC, 03:30).
+The application refuses to start with the flag on and a blank pepper or `app.storage.mode=none`. Changing the pepper later
+invalidates every stored PIN and recovery code, so treat it like a database key and keep a copy.
+
+**Client IP behind the proxy.** The brute-force limiters key on the client IP. `server.forward-headers-strategy=framework`
+does not change `getRemoteAddr()`, so the app reads `X-Forwarded-For` itself: the entry `app.security.trusted-proxy-hops`
+(default `1`) places from the right, never the left-most one (clients can forge that). This assumes exactly one proxy that
+*appends* the connecting address. If the platform adds more hops, raise the value; if it overwrites the header with a single
+address, `1` is also right. Verify on Koyeb before enabling the flag: `curl -s -H 'X-Forwarded-For: 6.6.6.6' https://<app>/api/persistent-rooms/xyz`
+repeated with five wrong joins from two different networks, and check that the lock of one network does not affect the other;
+or temporarily log the resolved value once. The per-IP limit is lenient (30 failures) so a wrong hop count never locks
+everybody out through the per-room limit alone, but it would merge all users into one IP bucket.
+
+**Manual check against the real FTPS space (not covered by automated tests):**
+1. Create a permanent room, join it from a second browser with the PIN, reveal a round, close the room.
+2. In the FTP directory confirm `<code>.json` (and `<code>.json.bak` after the second write) exists and contains no votes or tokens.
+3. Join again: settings and history are back. Delete the room with the recovery code: the files disappear.
+4. Stop the FTP access (wrong password) while a room is open: the room keeps working and shows "Not saved"; restore it and the label disappears.
+5. Check that the FTP server accepts `RNFR/RNTO` onto a missing target name (the write sequence relies on it).
 
 ---
 

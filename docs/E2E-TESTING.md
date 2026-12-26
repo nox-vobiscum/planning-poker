@@ -219,3 +219,20 @@ These are **guaranteed by `room.js`** and safe to use in specs:
 ---
 
 **Last updated:** 2026-10-18
+
+---
+## 11) Permanent rooms (`tests/persistent-rooms.spec.ts`)
+
+Needs the e2e profile (`features.persistentRooms.enabled=true`, in-memory store; `application-e2e.properties` sets it).
+The spec covers landing create/open, recovery step, "Later", PIN errors, invite `#pin` fragment, quick-form hand-off,
+waking/expired/storage-down views (routes mocked with `page.route`), PIN prompt on the room page, promote a live room,
+host actions (export, change PIN, new recovery code, delete), status pill/banners (driven by a synthetic
+`pp:room-state` event), phone Invite group and chip, history hint, About FAQ and DE/EN.
+
+- Tests enter rooms with a **join grant**: create via `POST /api/persistent-rooms`, put the returned `joinGrant` into
+  `sessionStorage['pp-join-grant:<code lower case>']` (`{grant, at}`) before navigating to `/room`.
+- The brute-force limiter counts per room (strict, a successful join clears it) and per IP (lenient, 30 failures, decays by time) in memory. The PIN lock test waits
+  the 60 s lock out and is therefore the slowest test (about 70 s); it joins successfully at the end so later specs are not blocked.
+- Flag off: start the server with `-Dfeatures.persistentRooms.enabled=false` and run the rest of the suite; this spec is then expected to fail
+  (the feature is absent), the other specs must be unchanged. `about-content.spec.ts` asks `/api/persistent-rooms/config`
+  to know whether the extra section and bullet are expected.

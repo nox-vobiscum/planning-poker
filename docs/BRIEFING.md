@@ -63,10 +63,10 @@ typography. Recent release history is maintained in `CHANGELOG.md`.
 - **Base config:** `application.properties`  
 - **Profiles:** currently minimal; prod runs with app defaults (DB off); local profile available for H2 if ever needed for local experiments.  
 - **Persistence master switch:**  
-  `features.persistentRooms.enabled=false` (No-Op persistence; **current default**)  
-- **Snapshot debouncer:**  
-  - `features.persistentRooms.snapshot.enabled=true|false`  
-  - `features.persistentRooms.snapshot.debounceMs=1500`
+  `features.persistentRooms.enabled=false` (**current default**; the persistent-room API answers 404)  
+- **Persistent-room tunables:** `app.persistence.retention-days`, `max-rooms`, `debounce-ms`, `session-idle-minutes`,
+  `max-sessions`, `name-retention-days`, `sweep-time`; store via `app.storage.mode=ftps|memory|none`; pepper via
+  `app.security.password.pepper` (required when the feature is on).
 
 **Rules**
 
@@ -177,9 +177,10 @@ For detailed instructions, troubleshooting, CI recipe, and full command list, se
 ## 7) Persistence & Snapshotting (summary)
 
 - Live mutations happen in memory (`Room` / `Participant`).  
-- A debounced snapshotter can call `RoomPersistenceService.saveFromLive(room, actor)` to keep a persistent mirror (when enabled).  
-- With `features.persistentRooms.enabled=false`, a **No‑Op** implementation is wired so the app still boots.  
-- FTPS JSON storage is the current persistence choice for saved rooms; DB/JPA code has been retired from runtime.
+- Persistent rooms (PIN-protected, host decides) write settings, history and attendance through the `RoomStore` port
+  (debounced, only on durable changes); see ARCHITECTURE.md, "Persistent rooms".  
+- With `features.persistentRooms.enabled=false` nothing is wired and the game behaves exactly as before.  
+- FTPS JSON storage is the current persistence choice; DB/JPA code has been retired from runtime.
 
 ---
 
@@ -333,7 +334,7 @@ consensus rule, round history and the two-column room layout) are recorded in
   ./mvnw -q -DskipITs -DskipE2E test
 
 - Single test class:
-  ./mvnw -q -DskipITs -DskipE2E -Dtest=StoredRoomPersistenceServiceTest test
+  ./mvnw -q -DskipITs -DskipE2E -Dtest=PersistentRoomServiceTest test
 
 - With logs (noisy, for debugging):
   ./mvnw test -X

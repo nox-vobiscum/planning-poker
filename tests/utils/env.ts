@@ -14,3 +14,17 @@ export function newRoomCode(prefix = 'E2E'): string {
   const t = Date.now().toString(36).toUpperCase();
   return `${prefix}-${t}-${rnd}`.replace(/[^A-Z0-9-]/g, '').slice(0, 24);
 }
+
+/**
+ * Whether the server under test runs with permanent rooms enabled. The config endpoint answers 404 when the
+ * feature flag is off. Specs derive layout expectations from this instead of from what happens to be visible.
+ */
+export async function persistentRoomsEnabled(): Promise<boolean> {
+  const res = await fetch(baseUrl + '/api/persistent-rooms/config');
+  if (res.status === 404) return false;
+  if (!res.ok) throw new Error(`unexpected status ${res.status} from /api/persistent-rooms/config`);
+  return (await res.json()).enabled === true;
+}
+
+/** The copy-link button moves from the room chip into the menu's Invite group at this width and below (flag on). */
+export const COPY_LINK_IN_MENU_MAX_WIDTH = 600;

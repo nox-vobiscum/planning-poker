@@ -9,7 +9,7 @@ This document provides a comprehensive overview of the RBS' Planning Poker syste
 **RBS' Planning Poker** is a lightweight, real-time planning poker application built for agile teams. It provides:
 - Real-time voting and collaboration via WebSockets
 - Server-rendered HTML with vanilla JavaScript (no heavy frameworks)
-- Optional persistence (in-memory or FTPS-based snapshots)
+- Optional persistent rooms (PIN-protected, stored as JSON files on FTPS)
 - Minimal footprint and high performance
 
 **Production URL:** https://planning-poker.at/
@@ -120,15 +120,15 @@ behavior, WebSocket payloads and persistence contracts.
 │  │           │                                          │ │
 │  │           ▼                                          │ │
 │  │  ┌─────────────────────┐                            │ │
-│  │  │  RoomSnapshotter    │                            │ │
-│  │  │  (Debounced saves)  │                            │ │
+│  │  │ PersistentRoomService│                           │ │
+│  │  │ (PIN, debounced saves)│                          │ │
 │  │  └────────┬────────────┘                            │ │
 │  │           │                                          │ │
 │  │           ▼                                          │ │
 │  │  ┌─────────────────────────────┐                    │ │
-│  │  │  Persistence Layer          │                    │ │
-│  │  │  - NoOp (default)           │                    │ │
-│  │  │  - FTPS (optional)          │                    │ │
+│  │  │  RoomStore                  │                    │ │
+│  │  │  - FTPS files (mode=ftps)   │                    │ │
+│  │  │  - in memory (mode=memory)  │                    │ │
 │  │  └────────┬────────────────────┘                    │ │
 │  └───────────┼────────────────────────────────────────┐│ │
 │              │                                         ││ │
@@ -208,14 +208,11 @@ Central orchestrator for all game logic:
 
 **Concurrency:** Synchronizes on Room objects to ensure thread safety.
 
-##### RoomSnapshotter
-**Location:** `com.example.planningpoker.rooms.service.RoomSnapshotter`
+##### PersistentRoomService
+**Location:** `com.example.planningpoker.persistence.PersistentRoomService`
 
-Debounced persistence handler:
-- Triggers on room mutations (votes, topic, settings)
-- Configurable debounce delay (default 1500ms)
-- Prevents excessive writes to storage
-- Non-blocking operation
+Persistent rooms (see "Persistent rooms" below). Reached from the game only through the small
+`PersistenceHook` interface, which exists as a bean only when `features.persistentRooms.enabled=true`.
 
 ##### RoomManager
 **Location:** `com.example.planningpoker.service.RoomManager`
@@ -228,7 +225,6 @@ Manages room registry and lifecycle operations.
 - **HomeController**: Landing page (`/`)
 - **GameController**: Room page rendering (`/room`)
 - **HealthController**: Health check endpoint (`/healthz`)
-- **RoomsController**: Room creation/listing
 - **SequencesController**: Available card sequences
 - **LocaleController**: Internationalization
 - **I18nController**: Dynamic message loading
@@ -245,20 +241,14 @@ Manages room registry and lifecycle operations.
 
 #### 1.4 Persistence Layer
 
-Three implementations (strategy pattern):
+Persistent rooms are optional (`features.persistentRooms.enabled`, default off). The storage is a port,
+`persistence.RoomStore` (load / save / delete / list), selected by `app.storage.mode`:
 
-1. **NoOpPersistenceService** (default)
-   - No actual persistence
-   - Rooms exist only in memory
-   
-2. **InMemoryRoomPersistenceService**
-   - In-memory snapshots
-   - Lost on restart
-   
-3. **StoredRoomPersistenceService** + **FtpsRoomStore**
-   - JSON snapshots to FTPS
-   - Survives restarts
-   - Configurable via `features.persistentRooms.enabled`
+1. **ftps** (`FileRoomStore` on `FtpsFileStorage`): one JSON file per room on the FTPS space, written atomically.
+2. **memory** (`InMemoryRoomStore`): volatile, for tests and the e2e profile.
+3. **none**: no store; enabling the feature then fails at startup.
+
+Without the feature flag no persistence bean exists and the game behaves exactly as before.
 
 #### 1.5 Configuration
 
@@ -352,7 +342,7 @@ Single centralized stylesheet with:
 2. Server: IdentityWebSocketHandler validates connection ownership and delegates
    └─> GameService.setVote(roomCode, participantUuid, value)
        └─> Updates Room model
-       └─> RoomSnapshotter.onChange() (debounced)
+       └─> PersistenceHook.onChange() (only persistent rooms; writes only on durable changes)
        └─> Broadcasts "voteUpdate" to all sessions
 
 3. All clients receive "voteUpdate"
@@ -380,19 +370,22 @@ Single centralized stylesheet with:
 ### 3.3 Persistence Flow
 
 ```
-1. Mutation occurs (vote, topic change, etc.)
-   └─> GameService calls snapshot(room, actor)
+1. Mutation occurs (vote, topic change, settings, reveal, join ...)
+   └─> GameService calls snapshot(room, actor) -> PersistenceHook.onChange(room)
 
-2. RoomSnapshotter.onChange()
-   └─> Debounces (cancels previous timer)
-   └─> Schedules new save after debounceMs
+2. PersistentRoomService.update()
+   └─> Captures settings + history under the room monitor, folds attendance into the session log
+   └─> Compares with the last saved content: a vote or presence change alone changes nothing
 
-3. After debounce expires
-   └─> RoomPersistenceService.saveFromLive()
-       └─> Converts Room → StoredRoom
-       └─> RoomStore.save(roomCode, json)
-           └─> FtpsFileStorage.write(path, content)
+3. Durable change (settings, history, session start/end, throttled lastUsedAt)
+   └─> marks the room dirty, status "saving", schedules ONE write after the debounce (2 s)
+
+4. Write (io thread, per-room lock)
+   └─> RoomStore.save(StoredRoom) -> FileRoomStore -> FileStorage.writeAtomically
+   └─> success: status "saved"; failure: status "error", retry with backoff (5 s ... 5 min)
 ```
+
+See "Persistent rooms" for the whole lifecycle.
 
 ---
 
@@ -498,6 +491,174 @@ instance, so a recreated room with the same code cannot accept an old proof.
 
 ---
 
+## Persistent rooms
+
+**Flag-independent changes.** The feature flag only switches the persistence itself. These changes shipped together
+with it but are active in every configuration: the host watchdog (`GameService.ensureHostRoles`, also skips candidates
+without a live connection), the removal of the `/api/rooms` CRUD endpoints, and the mobile card-dock layout. Everything
+else described in this section (API, UI elements, room-state field, limiter, storage) is inactive with the flag off, and
+the e2e suite is run in both modes (see E2E-TESTING.md).
+
+Approved by the Product Owner on 2026-12-26. The REST
+contract for clients is in [API.md](API.md), section "Persistent rooms". Everything below is inactive while
+`features.persistentRooms.enabled=false` (default): the API answers `404 FEATURE_DISABLED` and the room state has no
+`persistence` field.
+
+### What a persistent room is
+
+A normal ("quick") room disappears when the last person leaves. A persistent room keeps its code, settings
+(deck, specials, auto-reveal, "remember history"), the round history (up to 100 entries, exactly what the live room
+holds) and a list of meetings (sessions). It is protected by a 6-digit PIN. The host decides whether a room becomes
+persistent: either "make this room permanent" inside a live room, or "create permanent room" on the landing page
+(an empty live room that is joined with the PIN). History collected before the switch is carried over.
+
+Never stored: individual votes, participants, tokens, the host role. Names appear only as attendance in the session list.
+
+### Components (`com.example.planningpoker.persistence`)
+
+| Class | Role |
+|-------|------|
+| `PersistentRoomService` | Orchestrates everything: index of stored codes, create/promote/join/PIN/recovery/delete/export, load ("wake"), debounced writes, status, retention sweep, eviction. Implements `PersistenceHook` and `PersistentRooms`. |
+| `PersistenceHook` | The only seam the game uses (`onChange`, `onJoin`, `onRename`, `onClosed`, `roomState`, `gateNewJoin`). Absent when the feature is off. |
+| `StoredRoom` | Versioned JSON schema (`schemaVersion`, `version`) with `Settings`, `HistoryItem`, `Session`. |
+| `RoomStore` | Storage port: `load`, `save`, `delete`, `list`. |
+| `FileRoomStore` | RoomStore over `storage.FileStorage`: `<code>.json`, atomic write, `.bak` fallback on read. |
+| `storage.AtomicWrite` | The crash-safe replace sequence (tmp file, keep `.bak`, rename), independent of the FTP client. `FtpsFileStorage.writeAtomically` runs it over one connection. |
+| `InMemoryRoomStore` | Volatile store (tests, e2e profile) with a failure switch. |
+| `PinPolicy`, `RecoveryCodes` | PIN format and weak-PIN denylist; recovery code generation (20 characters = 100 bits, unambiguous base32). |
+| `security.PasswordHasher` | BCrypt over `HMAC-SHA256(pepper, secret)`. |
+| `AttemptLimiter` | In-memory limiter per room and per IP, exponential backoff, injectable clock. |
+| `SessionTracker` | Attendance log: start, end after idle, cap of 200, name purge. Pure logic. |
+| `web.PersistentRoomsController` | REST API; `DisabledPersistentRoomsController` answers 404 when the flag is off. |
+
+### Lifecycle
+
+1. **Index.** At startup (asynchronously, retried every 30 s) the store is listed; every stored code is known. Codes
+   are unique ignoring case; persistent codes are limited to `[A-Za-z0-9_-]{3,40}` (also file-name safe).
+   `app.persistence.max-rooms` (default 500) limits the number.
+2. **Create / promote.** The PIN is validated (format, weak list), hashed with the pepper, a recovery code is generated
+   (always, shown once in the response, only its hash is stored). The first file is written synchronously; a store
+   failure refuses the operation (`STORE_UNAVAILABLE`) instead of promising persistence it cannot deliver.
+3. **Join (wake).** `POST .../join` verifies the PIN (loading the file first; the client sees `loading` if that
+   takes longer than `app.persistence.load-timeout-ms`), then materializes the live room (settings and history from
+   the file) and returns a short-lived *join grant*. The WebSocket `newJoin` must carry that grant: the admission
+   gate (`IdentityWebSocketHandler.admit` -> `PersistenceHook.gateNewJoin`) rejects a persistent code without a valid
+   grant with `identityError: pinRequired` (close code 4403). Quick codes pass unchanged; there are no shadow rooms
+   (a quick room cannot be created under a persistent code, ignoring case). `resume` needs no grant: the identity proof
+   is the admission.
+4. **Live.** `GameService.snapshot` -> `onChange`. The service tracks content (settings, history, sessions) and
+   writes only when it changes durably. The host's existing "close room" action ends the meeting and keeps the room
+   (final write, then the live room is released). An idle live room (meeting ended after
+   `session-idle-minutes`, nobody present, 10 minutes since waking) is evicted by the minute tick the same way.
+5. **Retention.** A room is deleted `retention-days` (180) after its last use. Use = a successful PIN check (the
+   file's `lastUsedAt`, written throttled to at most once per hour besides other writes, and at close). Failed
+   attempts do not count. There is no warning on entering (a visit renews the period anyway). Enforced lazily when a
+   room is loaded and by a nightly sweep (`app.persistence.sweep-time`, UTC), which also removes participant names
+   from sessions older than 12 months. Live rooms are never swept.
+6. **Delete / PIN change / new recovery code / hand-over** need the recovery code (rate limited like the PIN).
+   Handing a room over = issuing a new recovery code and giving it to the new manager. The recovery code never grants
+   entry. Export of the room file is allowed for the live host without it.
+
+### Sessions (attendance)
+
+A session starts with the first join into a room without an open session and ends after about 30 minutes without
+activity or when the live room closes. The file stores per session: start, duration, number of rounds, number of
+participants and their names, nothing else; names are never linked to rounds or votes. At most the last 200 sessions
+are kept. The open session is written like the rest, so a crash loses at most the last debounce window. The room state
+carries `persistence.attendanceRecorded = true` so every client can show the notice.
+
+### Storage and failure behaviour
+
+- File: `<baseDir>/<code>.json` (+ `.bak`, transient `.tmp`). Writing: store `.tmp`, move the old file to `.bak`, rename
+  `.tmp` into place, all on one FTP connection. Before anything old is touched the `.tmp` is read back and compared;
+  every FTP reply is evaluated (only 550 means "not found", anything else is an error, a failed listing is
+  `STORE_UNAVAILABLE`, never an empty index); an unreadable main file is an error and not "damaged"; a damaged main file
+  without a `.bak` is kept as `.bak` until the new file is in place. After a PIN change, a new recovery code or a name
+  purge the old `.bak` is removed (`RoomStore.saveDroppingBackup`), so a restore cannot bring back old secrets or
+  names. Order: write the new main file atomically (the last readable version, main file or `.bak`, is never touched
+  before the new file is stored and read back, so a failure up to there returns an error, keeps the old state, and the
+  room still loads). The commit point is the successful rename of the verified temporary file into place: from then on
+  a restart loads the new state, so the method reports success whatever happens next (a recovery-code rotation must
+  never answer "failed" while the new code already counts). Afterwards the main file is read back and, only if that
+  confirms the new bytes, the `.bak` is removed; if the read-back fails or differs, or the removal fails, the `.bak`
+  simply stays. Such a leftover is only read if the main file is lost and is replaced by the next write
+  (accepted residual risk). A 550 reply is only taken as "not found" after a fresh directory listing confirms it
+  (550 can also mean "permission denied"); a damaged main file is only discarded when the `.bak` parses, otherwise it
+  becomes the `.bak`. Ordinary writes keep the rotation. Reading falls back to `.bak` when the main file is missing or
+  unreadable; a damaged file without a usable backup is an error, never "room does not exist". Files from a newer
+  `schemaVersion` are refused instead of being overwritten.
+- Races: the WebSocket join gate classifies a code three times: `gateNewJoin`, then `recheckNewJoin` when the identity is
+  issued and again at `identityAck` (activation), both under the room monitor. `promote` publishes the persistent entry
+  under that same monitor, so every join sees one state. A promoted room keeps the people who were already in it.
+  Management requests (PIN change, new recovery code, delete) re-check under `Entry.io` that the entry is still the
+  registered one and that the recovery code they verified is still valid, so a waiting request cannot act on a
+  rotated credential, resurrect a deleted room or delete a room re-created under the same code. A success clears only
+  completed failures in the limiter, never attempts that are still being checked. Accepted residual risk: a
+  quick-room participant who joined before the promotion stays in the room (by design).
+- Status per room: `saved | saving | error` in the room state. On failure the live room keeps working in memory, the
+  write is retried with backoff (5 s doubling to 5 min) and the host can export the file at any time.
+- Concurrency: one lock per room for I/O (`Entry.io`), a second monitor for the in-memory fields, never held during
+  I/O; lock order is room monitor, then entry. A deleted room cannot be resurrected by a pending write.
+- The `version` counter increases with every write. It is not used for compare-and-swap (the FTP backend has none);
+  overlapping deployments are therefore still last-writer-wins (see BACKLOG).
+
+### Security notes
+
+PIN and recovery code are never logged; the brute-force limiter reports remaining lock seconds (PIN: 5 failures ->
+1 min, doubling to 1 h; independent counters for recovery attempts). IPs are only used as in-memory limiter keys.
+A per-room lock can be triggered by anyone who knows the code (denial of service for that room's PIN entry); that is
+accepted for a 6-digit PIN and shown to users as a wait time.
+
+### Frontend
+
+Everything below renders only while `features.persistentRooms.enabled=true`: the templates read the flag
+(`${@environment.getProperty('features.persistentRooms.enabled', 'false') == 'true'}`, variable `persist`) and omit the
+markup and scripts otherwise, so a disabled server sends exactly the old pages.
+
+| Piece | Role |
+|-------|------|
+| `templates/fragments/persistent.html` | All new markup in one place: landing tabs and permanent card, invite PIN block, shared `<template>`s (state view, recovery step, PIN prompt, make-permanent, recovery-code prompt), dialog shell, room banners, menu groups `menuInvite` and `menuPermanent`. |
+| `static/js/persistent-rooms.js` | `window.PPPersist`: REST client for `/api/persistent-rooms` (join polls `202 loading`), join-grant and PIN stores, error texts, lock countdown, recovery step. Also runs the landing flow (Quick \| Permanent, open, create) and the invite page flow. Loaded on index, invite and room. |
+| `static/js/persistent-room.js` | Room page only: chip (lock, status pill), banners, menu rows, dialogs (make permanent, change PIN, new recovery code, delete, PIN prompt, waking up). Driven by the `persistence` object of each `voteUpdate`. |
+| `room.js` (small hooks) | Adds `joinGrant` to `newJoin`, turns `identityError` `pinRequired` / `storeUnavailable` into the DOM event `pp:join-blocked`, dispatches `pp:room-state` after each `voteUpdate`, and exposes the narrow `window.PPRoom` bridge (`code`, `isHost`, `credential`, `toast`, `reconnect`). |
+
+Data handling:
+
+- The PIN is only ever sent in POST bodies. An invite link with PIN carries it in the URL **fragment** (`#pin=123456`);
+  the invite page reads it once and removes it with `history.replaceState`, so it reaches neither the server nor the history.
+- After a successful `join` the client keeps the **join grant** (not the PIN) in `sessionStorage` (`pp-join-grant:<code>`,
+  about 5 minutes). The landing/invite page leaves it, `room.js` sends it in `newJoin`. A room that was closed and woken
+  again has new identities; the proof then fails with `invalid`, the invite page opens and joins again with a remembered PIN.
+- "Remember on this device" stores the PIN in `localStorage` (`pp-pin:<code>`), opt-in per join and removable
+  (a wrong remembered PIN is dropped). The PIN of a room created or promoted in this tab is kept in `sessionStorage`
+  (`pp-pin-session:<code>`) so the host can copy "invite with PIN" without typing it again.
+- The recovery code is shown once. Until the host ticks "I saved it" it sits in `sessionStorage`
+  (`pp-recovery-pending:<code>`): the menu then shows "Save your recovery code" and keeps Change PIN, New recovery code and
+  Delete disabled. Export needs no recovery code and stays open. Closing the tab with a pending code loses it.
+- Analytics only runs on the public pages (home, About, imprint); the invite and room pages, which carry room codes and the PIN fragment, have none.
+
+Phones (up to 600 px): the copy-link button leaves the room chip (CSS, `body.pp-persist`) and the menu shows the
+self-contained **Invite** group (`#ppMenuInvite`) at the top: copy link, and for the host of a permanent room copy link
+with PIN (asks for the PIN once when this browser does not know it). Desktop keeps the button; the group is hidden
+there. To move the group, move the one `th:replace` line for `menuInvite` in `fragments/menu.html`.
+
+---
+
+### Product decisions (persistent rooms, 2026-12-26)
+
+Recorded so that reviews and later changes have a yardstick. Rationale in brackets.
+
+- **Who decides:** the host of a live room makes it persistent; everybody else joins with the PIN. [No accounts exist; the host role is the existing trust anchor.]
+- **Retention:** at least 180 days after the last use; a successful join is a use, wrong PIN attempts are not. There is deliberately no "about to expire" notice on entering: a visit renews the period anyway, and without any contact address nobody who stopped visiting could be reached. The menu only states the rule and the date.
+- **PIN:** six digits, may be part of the invite link (URL fragment only). It keeps out guessers and the curious; it is not meant to protect secrets and the FAQ says so ("a lock on the door, not a safe"). The join grant (5 minutes, bound to the room code, not to a client) is accepted on purpose to keep retries simple.
+- **Recovery code:** always generated, shown once, only a peppered hash is stored. It manages the room (new PIN, new code, delete) and never grants entry. Export is a host action in the live room and needs no code.
+- **What is stored:** settings, round history (max 100, no names, no votes) and a session list (start, duration, rounds, participant count, participant names). Names appear only as attendance, are visible only in the host export, are removed after 12 months, and at most 200 sessions are kept. Individual votes are never stored. All clients see a note that attendance is recorded.
+- **Storage stays replaceable:** `RoomStore` plus a versioned JSON schema; FTPS is the first implementation.
+- **History in quick rooms** stays available during the meeting and is lost when the room closes (hint in the history drawer).
+- **Seamless UX:** one switch in the room menu, a short dialog that does not interrupt the round, a quiet status pill. On phones the copy-invite button moves from the chip into an "Invite" menu group at the top (placement to be reviewed by the owner later).
+- **Rollout:** the feature flag stays off in production until FTP credentials and the pepper are configured (see DEPLOYMENT.md).
+- **Still open:** a limit on permanent rooms per owner (only the global cap exists); whether to confirm recovery-code actions with a device token (P2).
+
 ## Key Design Decisions
 
 ### 1. No Database (Default)
@@ -554,8 +715,9 @@ Decided with the Product Owner (2026-12): the result computed at the moment of "
 Decided with the Product Owner (concept round "History", 2026-12):
 
 - `Room` keeps a list of `HistoryEntry` results (max 100, oldest dropped). It is part of the
-  broadcast state so late joiners see it; it is **not** part of the stored room snapshot, so a
-  restart or deployment clears it. There is deliberately no persistence.
+  broadcast state so late joiners see it. In a quick room it is not stored, so closing the room, a
+  restart or a deployment clears it; in a persistent room the same list is written to the room file
+  (see "Persistent rooms").
 - An entry is written when cards are revealed (manual reveal, auto-reveal, enabling auto-reveal) and
   holds topic, link, average, median, range, distribution, voted/eligible, consensus and the number of
   estimation rounds. No names and no individual votes are ever stored.
@@ -576,14 +738,36 @@ Decided with the Product Owner (concept round "History", 2026-12):
   connection generation with a 45-second challenge-renewed lease.
 - Refresh, Back and reconnect preserve participant state through the proof. Names
   remain labels and cannot authenticate or reclaim transferred host rights.
-- Proofs and ownership are live instance state. Room snapshots persist game state,
-  not credentials; restart/deployment requires deliberate re-entry.
+- Proofs and ownership are live instance state. Room files persist settings, history and attendance,
+  never credentials; restart/deployment requires deliberate re-entry (a persistent room is woken with its PIN).
 
-### 6. Debounced Snapshots
-- Prevents excessive storage writes
-- Configurable delay
-- Non-blocking
-- Opt-in feature
+#### Host watchdog
+
+- The regular path hands the host role over when a connection closes or its lease expires
+  (`scheduleDisconnect`, 5 s grace for unexpected, 2 s for intentional leaves).
+- `GameService.ensureHostRoles()` is the safety net behind it: a fixed-delay task on the presence scheduler
+  (every `app.presence.host-watchdog.interval-ms`, default 10 s; a value of 0 or less disables it) checks each live
+  room. The grace (`app.presence.host-watchdog.grace-ms`, default 15 s, never below the regular 5 s grace) applies
+  in two situations:
+  1. The host is inactive: it has been inactive for at least the grace, measured from `Participant.inactiveSince`
+     (kept across a rename), or the room has no host.
+  2. The host is still flagged active but its server-issued identity has had no live connection owner for at least
+     the grace (`RoomIdentityRegistry.ownerlessParticipantIds`, measured from the release or fencing of its last owner). The regular
+     path never flipped it (for example a resume race), so the watchdog marks it inactive like the regular path
+     and hands over in the same run. A host with a live owner is never touched.
+  Participants without a registry entry (legacy or test cids) follow case 1 only.
+- The role goes to an **active** participant (participating before spectators); the decision is the pure method
+  `Room.hostHandoverCandidate(now, graceMs)`. A room without an active candidate is left alone.
+- It never demotes a host that is active and connected. It skips a host whose regular transfer is still tracked in
+  `pendingHostTransfers` (legacy name-based path only); the owner-based path is not tracked there but needs 5 s
+  against the watchdog's 15 s, and the hand-over re-checks the host role under the room lock, so both paths are
+  idempotent. A run never throws out of the scheduled task (failures are logged per room, everything else at error
+  level). The e2e profile shortens interval and grace (2 s / 6 s).
+
+### 6. Debounced Writes (persistent rooms)
+- Only durable changes write (never per vote); a burst becomes one write after `app.persistence.debounce-ms`
+- Non-blocking: the live room never waits for storage
+- Opt-in feature (`features.persistentRooms.enabled`)
 
 ### 7. Spectator Mode
 - Allow observers without skewing votes
@@ -600,11 +784,11 @@ Decided with the Product Owner (concept round "History", 2026-12):
 
 ## Security Considerations
 
-### Password Protection (Planned)
-- BCrypt hashing with configurable cost
-- Optional pepper for additional security
-- Room-level passwords
-- Hashed storage
+### Persistent-room PIN and recovery code
+- PIN (6 digits) and recovery code are stored only as `BCrypt(base64(HMAC-SHA256(pepper, secret)))`; the pepper
+  comes from the environment (`ROOM_PW_PEPPER`), so a leaked room file alone cannot be brute-forced offline
+- Brute-force limiter in memory per room and per IP; details under "Persistent rooms"
+- The feature refuses to start without a pepper and a store
 
 ### WebSocket Origin Validation
 - Allowed origins configured in `application.properties`
@@ -651,9 +835,11 @@ See [BRIEFING.md](BRIEFING.md) for detailed configuration options.
 **Key Properties:**
 ```properties
 # Feature flags
-features.persistentRooms.enabled=false
-features.persistentRooms.snapshot.enabled=true
-features.persistentRooms.snapshot.debounceMs=1500
+features.persistentRooms.enabled=false      # true needs app.storage.mode=ftps|memory and a pepper
+app.persistence.retention-days=180
+app.persistence.max-rooms=500
+app.persistence.debounce-ms=2000
+app.security.password.pepper=${ROOM_PW_PEPPER:}
 
 # WebSocket
 app.websocket.allowed-origins=http://localhost:*,http://127.0.0.1:*,https://planning-poker.at

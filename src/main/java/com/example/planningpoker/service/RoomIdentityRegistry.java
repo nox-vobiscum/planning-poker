@@ -104,6 +104,7 @@ public final class RoomIdentityRegistry {
             Entry entry = matching(owner);
             if (entry == null) return false;
             entry.owner = null;
+            entry.ownerlessSinceNanos = nanoTime.getAsLong();
             return true;
         }
     }
@@ -117,9 +118,26 @@ public final class RoomIdentityRegistry {
                 if (entry.owner != null && expired(entry, now)) {
                     expired.add(entry.owner);
                     entry.owner = null;
+                    entry.ownerlessSinceNanos = now;
                 }
             }
             return List.copyOf(expired);
+        }
+    }
+
+    /**
+     * Participant ids that were claimed once but have had no live owner for at least
+     * {@code minNanos}, measured from the release or fencing of the last owner. Used by the host watchdog to detect an "active" participant without any connection.
+     */
+    public List<UUID> ownerlessParticipantIds(long minNanos) {
+        synchronized (monitor) {
+            long now = nanoTime.getAsLong();
+            List<UUID> ids = new ArrayList<>();
+            for (Map.Entry<UUID, Entry> e : entries.entrySet()) {
+                Entry entry = e.getValue();
+                if (entry.owner == null && entry.generation > 0 && now - entry.ownerlessSinceNanos >= minNanos) ids.add(e.getKey());
+            }
+            return List.copyOf(ids);
         }
     }
 
@@ -186,6 +204,7 @@ public final class RoomIdentityRegistry {
         private final byte[] tokenHash;
         private long generation;
         private long lastSeenNanos;
+        private long ownerlessSinceNanos; // when the owner was released or fenced
         private Ownership owner;
         private Entry(byte[] tokenHash) { this.tokenHash = tokenHash; }
     }

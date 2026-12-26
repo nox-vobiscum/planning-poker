@@ -13,7 +13,13 @@ for (const width of [320, 768, 1280]) {
     await expect(page.locator('#menuRoomHeading .pp-status-icon use')).toHaveAttribute('href', '#pp-icon-host');
     await expect(page.locator('#rowParticipation .pp-status-icon use')).toHaveAttribute('href', '#pp-icon-person');
 
+    // Permanent rooms add the Permanent room group, and on phones the Invite group at the top.
+    const permanent = (await page.request.get('/api/persistent-rooms/config')).status() === 200;
     const sectionIds = ['menuLanguageHeading', 'menuThemeHeading', 'menuSequenceHeading', 'menuRoomHeading', 'menuPersonalHeading', 'menuSecondaryHeading'];
+    if (permanent) {
+      sectionIds.splice(4, 0, 'ppMenuPermHeading');
+      if (width <= 600) sectionIds.unshift('ppMenuInviteHeading');
+    }
     const headings = page.locator('.menu-panel .menu-section > .section-title:visible');
     await expect(headings).toHaveCount(sectionIds.length);
     expect(await headings.evaluateAll(els => els.map(el => el.id))).toEqual(sectionIds);
@@ -62,7 +68,7 @@ for (const width of [320, 768, 1280]) {
       if (id) focusOrder.push(id);
       if (id === 'closeRoomBtn') break;
     }
-    const expected = ['menuLangDE', 'themeLight', 'menuAutoRevealToggle', 'menuParticipationToggle', 'closeRoomBtn'];
+    const expected = [...(permanent && width <= 600 ? ['ppMenuCopyInvite'] : []), 'menuLangDE', 'themeLight', 'menuAutoRevealToggle', 'menuParticipationToggle', 'closeRoomBtn'];
     let previous = -1;
     for (const id of expected) {
       const index = focusOrder.indexOf(id);
@@ -144,7 +150,9 @@ test('popover aligns with the menu button and keeps focused rows below the stick
   await expect(page.locator('body')).toHaveClass(/is-host/);
   await page.locator('#menuButton').click();
   await page.locator('#closeRoomBtn').focus();
-  for (const id of ['menuParticipationToggle', 'menuHardModeToggle', 'menuSpecialsToggle', 'menuHistoryToggle', 'menuAutoRevealToggle']) {
+  const permanent = (await page.request.get('/api/persistent-rooms/config')).status() === 200;
+  // The Permanent room group sits between the room functions and the personal functions.
+  for (const id of ['menuParticipationToggle', ...(permanent ? ['ppMenuMake'] : []), 'menuHardModeToggle', 'menuSpecialsToggle', 'menuHistoryToggle', 'menuAutoRevealToggle']) {
     await page.keyboard.press('Shift+Tab');
     const focused = page.locator('#' + id);
     await expect(focused).toBeFocused();

@@ -1,11 +1,13 @@
 package com.example.planningpoker.handler;
 
 import com.example.planningpoker.model.Room;
+import com.example.planningpoker.persistence.PersistenceHook;
 import com.example.planningpoker.service.GameService;
 import com.example.planningpoker.service.RoomIdentityRegistry;
 import com.example.planningpoker.service.RoomIdentityRegistry.*;
 import jakarta.annotation.PreDestroy;
 import org.jspecify.annotations.NonNull;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.*;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
@@ -42,6 +44,12 @@ public class IdentityWebSocketHandler extends TextWebSocketHandler {
         });
         if (schedule) sweeper.scheduleAtFixedRate(this::sweep, 5, 5, TimeUnit.SECONDS);
     }
+
+    private ObjectProvider<PersistenceHook> persistence;
+
+    /** Optional: present only when persistent rooms are enabled. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setPersistence(ObjectProvider<PersistenceHook> persistence) { this.persistence = persistence; }
 
     @PreDestroy public void shutdown() { sweeper.shutdownNow(); }
 
@@ -109,7 +117,15 @@ public class IdentityWebSocketHandler extends TextWebSocketHandler {
             if (code.isEmpty() || code.length() > 200) { reject(c, "invalid", 4401); return; }
             boolean resume = "resume".equals(type);
             if (!resume && !"newJoin".equals(type)) { reject(c, "reloadRequired", 4406); return; }
-            Room room = resume ? service.getRoom(code) : service.getOrCreateRoom(code);
+            PersistenceHook hook = persistence == null ? null : persistence.getIfAvailable();
+            if (hook != null && !resume) {
+                // A persistent code admits only with a join grant (correct PIN); quick codes pass unchanged.
+                PersistenceHook.JoinDecision gate = hook.gateNewJoin(code, string(request, "joinGrant"));
+                if (!gate.allowed()) { reject(c, gate.reason(), 4403); return; }
+                code = gate.code();
+            }
+            final String roomCode = code;
+            Room room = resume ? service.getRoom(roomCode) : service.getOrCreateRoom(roomCode);
             if (room == null) { reject(c, "invalid", 4401); return; }
             synchronized (c) {
                 if (c.room != null || connections.get(c.session.getId()) != c) return;
@@ -117,8 +133,13 @@ public class IdentityWebSocketHandler extends TextWebSocketHandler {
             }
             service.roomTransaction(room, () -> {
                 if (connections.get(c.session.getId()) != c || !c.session.isOpen()) return;
-                if (service.getRoom(code) != room || clock.getAsLong() - c.created >= 10 * SECOND) {
+                if (service.getRoom(roomCode) != room || clock.getAsLong() - c.created >= 10 * SECOND) {
                     reject(c, "expired", 4401); return;
+                }
+                if (hook != null && !resume) {
+                    // The code may have become persistent since the first gate: classify again under the room's lock.
+                    PersistenceHook.JoinDecision again = hook.recheckNewJoin(room, string(request, "joinGrant"));
+                    if (!again.allowed()) { reject(c, again.reason(), 4403); return; }
                 }
                 Credential credential;
                 if (resume) {
@@ -130,6 +151,7 @@ public class IdentityWebSocketHandler extends TextWebSocketHandler {
                     if (participant == null) { reject(c, "invalid", 4401); return; }
                     c.name = participant.getName();
                 } else {
+                    c.joinGrant = string(request, "joinGrant");
                     c.name = string(request, "participantName").trim();
                     if (c.name.isEmpty() || c.name.length() > 80) { reject(c, "invalid", 4401); return; }
                     if (!room.reserveName(c.name, c.session.getId())) {
@@ -165,6 +187,12 @@ public class IdentityWebSocketHandler extends TextWebSocketHandler {
             reject(c, "invalid", 4401); return;
         }
         if (c.fresh && c.room.nameInUse(c.name)) { reject(c, "nameTaken", 4005); return; }
+        PersistenceHook hook = persistence == null ? null : persistence.getIfAvailable();
+        if (c.fresh && hook != null) {
+            // The room may have been promoted between issuing the identity and this acknowledgement.
+            PersistenceHook.JoinDecision again = hook.recheckNewJoin(c.room, c.joinGrant);
+            if (!again.allowed()) { reject(c, again.reason(), 4403); return; }
+        }
         service.join(c.room.getCode(), c.owner.participantId().toString(), c.name);
         c.confirmed = true;
         releaseReservation(c);
@@ -255,6 +283,7 @@ public class IdentityWebSocketHandler extends TextWebSocketHandler {
         String name;
         boolean fresh;
         boolean confirmed;
+        String joinGrant; // join grant of a new join, re-checked at activation
         String challenge;
         long lastChallenge;
         Connection(WebSocketSession session, long created) { this.session = session; this.created = created; }

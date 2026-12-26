@@ -3,6 +3,7 @@ package com.example.planningpoker.storage;
 import com.example.planningpoker.config.AppStorageProperties;
 import org.apache.commons.net.ftp.FTP;
 import org.apache.commons.net.ftp.FTPFile;
+import org.apache.commons.net.ftp.FTPReply;
 import org.apache.commons.net.ftp.FTPSClient;
 
 import java.io.ByteArrayInputStream;
@@ -56,6 +57,11 @@ public class FtpsFileStorage implements FileStorage {
   private FTPSClient open() throws IOException {
     FTPSClient c = clientSupplier.get();
     try {
+      int soTimeout = cfg.getSoTimeoutMs() == null ? 15_000 : cfg.getSoTimeoutMs();
+      int dataTimeout = cfg.getDataTimeoutMs() == null ? 20_000 : cfg.getDataTimeoutMs();
+      c.setConnectTimeout(soTimeout);
+      c.setDefaultTimeout(soTimeout);
+      c.setDataTimeout(java.time.Duration.ofMillis(dataTimeout));
       c.connect(cfg.getHost(), cfg.getPort());
       if (!c.login(cfg.getUser(), cfg.getPass())) {
         throw new IOException("FTPS login failed for user " + cfg.getUser());
@@ -136,6 +142,39 @@ public class FtpsFileStorage implements FileStorage {
     }
   }
 
+  /** One connection: tmp file, then rename sequence. A failure leaves either the old file or the backup readable. */
+  @Override
+  public void writeAtomically(String remotePath, byte[] bytes, java.util.function.Predicate<byte[]> currentIsGood)
+      throws IOException {
+    Objects.requireNonNull(remotePath, "remotePath");
+    FTPSClient c = open();
+    try {
+      ensureParentDirs(remotePath, c);
+      AtomicWrite.run(new AtomicWrite.Ops() {
+        @Override public boolean store(String path, byte[] data) throws IOException {
+          try (var in = new ByteArrayInputStream(data)) { return c.storeFile(path, in); }
+        }
+        @Override public boolean exists(String path) throws IOException {
+          return read(path) != null;
+        }
+        @Override public byte[] read(String path) throws IOException {
+          var out = new ByteArrayOutputStream();
+          if (c.retrieveFile(path, out)) return out.toByteArray();
+          if (c.getReplyCode() == 550 && absent(c, path)) return null; // not found
+          throw new IOException("retrieveFile failed for " + path + " - reply: " + c.getReplyCode());
+        }
+        @Override public boolean rename(String from, String to) throws IOException { return c.rename(from, to); }
+        @Override public boolean delete(String path) throws IOException {
+          if (c.deleteFile(path)) return true;
+          if (c.getReplyCode() == 550 && absent(c, path)) return false;
+          throw new IOException("deleteFile failed for " + path + " - reply: " + c.getReplyCode());
+        }
+      }, remotePath, bytes == null ? new byte[0] : bytes, currentIsGood);
+    } finally {
+      safeClose(c);
+    }
+  }
+
   @Override
   public byte[] getBytes(String remotePath) throws IOException {
     Objects.requireNonNull(remotePath, "remotePath");
@@ -143,9 +182,9 @@ public class FtpsFileStorage implements FileStorage {
     try (var out = new ByteArrayOutputStream(4096)) {
       var is = c.retrieveFileStream(remotePath);
       if (is == null) {
-        // Either not found or another reply; try to drain reply.
-        c.completePendingCommand();
-        return null;
+        // No transfer started, so there is no pending command to complete (that would block until the timeout).
+        if (c.getReplyCode() == 550 && absent(c, remotePath)) return null; // not found
+        throw new IOException("retrieveFileStream failed for " + remotePath + " - reply: " + c.getReplyCode());
       }
       is.transferTo(out);
       is.close();
@@ -163,10 +202,31 @@ public class FtpsFileStorage implements FileStorage {
     Objects.requireNonNull(remotePath, "remotePath");
     FTPSClient c = open();
     try {
-      return c.deleteFile(remotePath);
+      if (c.deleteFile(remotePath)) return true;
+      if (c.getReplyCode() == 550 && absent(c, remotePath)) return false; // not found: nothing to delete
+      throw new IOException("deleteFile failed for " + remotePath + " - reply: " + c.getReplyCode());
     } finally {
       safeClose(c);
     }
+  }
+
+  /**
+   * 550 means "not found" but also "permission denied". Only a fresh, successful listing of the directory that does
+   * not contain the file confirms that it is really absent; anything else counts as an error, never as "not found".
+   */
+  private static boolean absent(FTPSClient c, String path) throws IOException {
+    String norm = path.replace('\\', '/');
+    int slash = norm.lastIndexOf('/');
+    String dir = slash < 0 ? "." : (slash == 0 ? "/" : norm.substring(0, slash));
+    String name = slash < 0 ? norm : norm.substring(slash + 1);
+    FTPFile[] files = c.listFiles(dir);
+    if (!FTPReply.isPositiveCompletion(c.getReplyCode())) {
+      throw new IOException("listing failed for " + dir + " - reply: " + c.getReplyCode());
+    }
+    if (files != null) {
+      for (FTPFile f : files) if (f != null && name.equals(f.getName())) return false;
+    }
+    return true;
   }
 
   @Override
@@ -175,6 +235,10 @@ public class FtpsFileStorage implements FileStorage {
     FTPSClient c = open();
     try {
       FTPFile[] files = c.listFiles(d);
+      // An empty array is only an empty directory when the server said so; a failed listing must not look empty.
+      if (!FTPReply.isPositiveCompletion(c.getReplyCode())) {
+        throw new IOException("listing failed for " + d + " - reply: " + c.getReplyCode());
+      }
       List<String> out = new ArrayList<>();
       if (files != null) {
         for (FTPFile f : files) {

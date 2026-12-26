@@ -4,21 +4,9 @@
       "name": "features.persistentRooms.enabled",
       "type": "java.lang.Boolean",
       "defaultValue": false,
-      "description": "Enable persistent rooms via storage backend (e.g., FTPS JSON snapshots). When false, a No-Op adapter is used and no persistence happens."
+      "description": "Enable persistent rooms (PIN-protected rooms stored via app.storage.mode). When false the API answers 404 and the game behaves as before. Requires a store and app.security.password.pepper."
     },
 
-    {
-      "name": "features.persistentRooms.snapshot.enabled",
-      "type": "java.lang.Boolean",
-      "defaultValue": true,
-      "description": "Enable debounced live→stored snapshots."
-    },
-    {
-      "name": "features.persistentRooms.snapshot.debounceMs",
-      "type": "java.lang.Long",
-      "defaultValue": 1500,
-      "description": "Debounce window in milliseconds for snapshots."
-    },
 
     {
       "name": "app.websocket.allowed-origins",
@@ -27,7 +15,7 @@
       "sourceType": "com.example.planningpoker.config.WebSocketConfig"
     },
 
-    { "name": "app.storage.mode",                 "type": "java.lang.String",  "description": "Storage backend mode (ftps)." },
+    { "name": "app.storage.mode",                 "type": "java.lang.String",  "description": "Storage backend mode: ftps (room files on the FTPS space), memory (volatile, tests and e2e) or none." },
     { "name": "app.storage.ftps.host",            "type": "java.lang.String",  "description": "FTPS host." },
     { "name": "app.storage.ftps.port",            "type": "java.lang.Integer", "description": "FTPS port." },
     { "name": "app.storage.ftps.user",            "type": "java.lang.String",  "description": "FTPS username." },

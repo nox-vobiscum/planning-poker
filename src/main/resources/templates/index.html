@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale}" lang="en">
 <head th:replace="~{fragments/head :: head(page='home')}"></head>
-<body class="page-landing">
+<body class="page-landing" th:with="persist=${@environment.getProperty('features.persistentRooms.enabled', 'false') == 'true'}">
 
   <!-- App menu (index: no seq/room controls) -->
   <div th:replace="~{fragments/app-header :: appHeader}"></div>
@@ -11,6 +11,9 @@
 
   <main>
   <div class="container home-container">
+    <!-- Permanent rooms: Quick | Permanent switch (renders only with the feature flag) -->
+    <div th:replace="~{fragments/persistent :: landingTabs}"></div>
+
     <!-- Join form (posts to /join like invite.html) -->
     <form id="joinForm" class="join-form" th:action="@{/join}" method="post" novalidate>
       <div class="form-row">
@@ -40,6 +43,7 @@
                 data-i18n-attr="title:button.join;aria-label:button.join">Join</button>
       </div>
     </form>
+    <template th:replace="~{fragments/persistent :: landingPanel}"></template>
 
     <!-- CTA for new users -->
     <p class="landing-cta">
@@ -60,7 +64,9 @@
   </section>
   </main>
 
+  <div th:replace="~{fragments/persistent :: templates}"></div>
   <script src="/js/identity.js?v=2"></script>
+  <script th:if="${persist}" defer src="/js/persistent-rooms.js?v=1"></script>
   <script>
   (function(){
     const form  = document.getElementById('joinForm');

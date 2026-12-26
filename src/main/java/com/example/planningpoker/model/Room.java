@@ -120,6 +120,8 @@ public class Room {
     /** Sequence number of the history entry written at the current reveal; 0 = none this round. */
     private int currentHistorySeq = 0;
     private int historySeq = 0;
+    /** Revealed rounds with at least one vote since this live room was created (feeds the session log). */
+    private int roundsPlayed = 0;
 
     // ---------------------------------------------------------------------
     // Construction
@@ -275,6 +277,23 @@ public class Room {
         currentHistorySeq = e.seq;
     }
 
+    /** Counts a revealed round that had votes (also while history recording is off). */
+    public void countRound() { roundsPlayed++; }
+
+    public int getRoundsPlayed() { return roundsPlayed; }
+
+    /** Replaces the history with a stored one (room wake-up); continues the sequence after the highest entry. */
+    public void restoreHistory(List<HistoryEntry> entries) {
+        history.clear();
+        int max = 0;
+        for (HistoryEntry e : entries) {
+            history.add(e);
+            max = Math.max(max, e.seq);
+        }
+        while (history.size() > HISTORY_LIMIT) history.remove(0);
+        historySeq = max;
+    }
+
     // ---------------------------------------------------------------------
     // Participants API (used by GameService/GameWebSocketHandler)
     // ---------------------------------------------------------------------
@@ -386,6 +405,33 @@ public class Room {
         return null;
     }
 
+    /**
+     * Host watchdog decision (pure, no mutation): the name of the active participant that should take over the host
+     * role, or empty. A present host is only replaced when it has been inactive for at least {@code graceMs}; an
+     * active host is never replaced. The candidate is always active (prefer participating over spectators), so a
+     * room without any active candidate is left untouched.
+     */
+    public Optional<String> hostHandoverCandidate(long now, long graceMs) {
+        return hostHandoverCandidate(now, graceMs, p -> false);
+    }
+
+    /** As above, but participants matching {@code excluded} (e.g. "active" without any connection) are skipped. */
+    public Optional<String> hostHandoverCandidate(long now, long graceMs, java.util.function.Predicate<Participant> excluded) {
+        Participant host = getHost();
+        if (host != null) {
+            if (host.isActive()) return Optional.empty();
+            long since = host.getInactiveSince();
+            if (since <= 0 || Math.max(0, now - since) < graceMs) return Optional.empty(); // clamp: the clock may tick between the caller capturing now and setActive(false)
+        }
+        Participant spectator = null;
+        for (Participant p : participants.values()) {
+            if (p == null || p == host || !p.isActive() || excluded.test(p)) continue;
+            if (p.isParticipating()) return Optional.of(p.getName());
+            if (spectator == null) spectator = p;
+        }
+        return Optional.ofNullable(spectator).map(Participant::getName);
+    }
+
     // ---------------------------------------------------------------------
     // Deck helpers
     // ---------------------------------------------------------------------
@@ -476,7 +522,7 @@ public class Room {
         Participant repl = new Participant(finalName);
         repl.inheritUid(cur);
         renameFrozen(cur.getUid(), finalName);
-        repl.setActive(cur.isActive());
+        repl.inheritPresence(cur);
         repl.setParticipating(cur.isParticipating());
         repl.setHost(cur.isHost());
         repl.setVote(cur.getVote());

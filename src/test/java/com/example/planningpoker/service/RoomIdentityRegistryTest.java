@@ -223,4 +223,33 @@ class RoomIdentityRegistryTest {
         assertThrows(IllegalArgumentException.class, () -> registry.claim(credential, null));
         assertEquals(ClaimStatus.ACQUIRED, registry.claim(credential, "valid").status());
     }
+
+    @Test void ownerlessParticipantIds_onlyReleasedClaimsOlderThanTheMinimum() {
+        Credential never = registry.issue();            // never claimed: not reported
+        Credential live = registry.issue();
+        Credential released = registry.issue();
+        registry.claim(live, "c1");
+        Claim claim = registry.claim(released, "c2");
+        advance(10);
+        registry.renew(claim.owner());
+        advance(5);
+        registry.release(claim.owner());
+        advance(20);
+        long thirty = Duration.ofSeconds(30).toNanos();
+        long fifteen = Duration.ofSeconds(15).toNanos();
+        assertEquals(List.of(released.participantId()), registry.ownerlessParticipantIds(fifteen));
+        assertEquals(List.of(), registry.ownerlessParticipantIds(thirty + Duration.ofSeconds(1).toNanos()));
+        assertFalse(registry.ownerlessParticipantIds(0).contains(never.participantId()));
+        assertFalse(registry.ownerlessParticipantIds(0).contains(live.participantId())); // live owner
+    }
+
+    @Test void ownerlessTimeStartsAtTheReleaseNotAtTheLastRenewal() {
+        Credential idle = registry.issue();
+        Claim claim = registry.claim(idle, "c1");
+        advance(40);                                   // silent, but the lease (45 s) still holds
+        registry.release(claim.owner());
+        assertEquals(List.of(), registry.ownerlessParticipantIds(Duration.ofSeconds(1).toNanos()));
+        advance(2);
+        assertEquals(List.of(idle.participantId()), registry.ownerlessParticipantIds(Duration.ofSeconds(1).toNanos()));
+    }
 }

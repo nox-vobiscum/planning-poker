@@ -219,3 +219,27 @@ These are **guaranteed by `room.js`** and safe to use in specs:
 ---
 
 **Last updated:** 2026-10-18
+
+---
+## 11) Permanent rooms (`tests/persistent-rooms.spec.ts`)
+
+Needs the e2e profile (`features.persistentRooms.enabled=true`, in-memory store; `application-e2e.properties` sets it).
+The spec covers landing create/open, recovery step, "Later", PIN errors, invite `#pin` fragment, quick-form hand-off,
+waking/expired/storage-down views (routes mocked with `page.route`), PIN prompt on the room page, promote a live room,
+host actions (export, change PIN, new recovery code, delete), status pill/banners (driven by a synthetic
+`pp:room-state` event), phone Invite group and chip, history hint, About FAQ and DE/EN.
+
+- Tests enter rooms with a **join grant**: create via `POST /api/persistent-rooms`, put the returned `joinGrant` into
+  `sessionStorage['pp-join-grant:<code lower case>']` (`{grant, at}`) before navigating to `/room`.
+- The brute-force limiter counts per room (strict, a successful join clears it) and per IP (lenient, 30 failures, decays by time) in memory. The PIN lock test waits
+  the 60 s lock out and is therefore the slowest test (about 70 s); it joins successfully at the end so later specs are not blocked.
+- **Flag off.** The e2e profile has the flag on, so run the suite a second time against a server with the flag off:
+  `./mvnw -o -DskipTests spring-boot:run -Dspring-boot.run.profiles=e2e -Dspring-boot.run.arguments=--features.persistentRooms.enabled=false`
+  (the environment variable `FEATURES_PERSISTENTROOMS_ENABLED=false` works too), then
+  `npx playwright test --grep-invert "Permanent rooms"`. This spec is skipped there (the feature is absent), everything
+  else must pass unchanged. Check the mode first: `/api/persistent-rooms/config` answers 404 with the flag off.
+- Specs whose layout depends on the flag (`mobile-content-visibility`, `ios-mobile-layout`, `room-metadata`,
+  `about-content`) ask `persistentRoomsEnabled()` from `tests/utils/env.ts` and assert the expected state explicitly:
+  flag off = the copy-link button is visible in the room chip (at least 40 px, usable, named); flag on up to 600 px =
+  hidden in the chip and present as `#ppMenuCopyInvite` in the menu; flag on above 600 px = visible in the chip. A
+  button that is hidden by accident therefore fails in both modes.

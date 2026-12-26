@@ -43,7 +43,10 @@ test.describe('Round history', () => {
       await host.locator('#historyTab').click();
       await expect(host.locator('#historyDrawer')).toBeVisible();
       await expect(host.locator('#historyEmpty')).toBeVisible();
-      await expect(host.locator('.history-foot')).toContainText('no permanent storage');
+      // Permanent rooms enabled: quick rooms say the history is lost on close; otherwise the classic footer.
+      const permanent = (await host.request.get('/api/persistent-rooms/config')).status() === 200;
+      if (permanent) await expect(host.locator('#historyQuickHint')).toContainText('lost when the room closes');
+      else await expect(host.locator('.history-foot')).toContainText('no permanent storage');
       await expect(host.locator('#historyExportBtn')).toBeHidden();
       await host.keyboard.press('Escape');
       await expect(host.locator('#historyDrawer')).toBeHidden();

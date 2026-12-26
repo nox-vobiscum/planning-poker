@@ -3,17 +3,20 @@ package com.example.planningpoker.service;
 import com.example.planningpoker.model.CardSequences;
 import com.example.planningpoker.model.Participant;
 import com.example.planningpoker.model.Room;
-import com.example.planningpoker.rooms.service.RoomSnapshotter;
+import com.example.planningpoker.persistence.PersistenceHook;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.core.JacksonException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
+
+import jakarta.annotation.PostConstruct;
 
 import java.io.IOException;
 import java.util.*;
@@ -27,8 +30,8 @@ public class GameService {
 
     private static final Logger log = LoggerFactory.getLogger(GameService.class);
 
-    // --- optional snapshot hook (non-fatal, may be null) ---
-    private final RoomSnapshotter snapshotter;
+    // --- optional persistence hook (only present when persistent rooms are enabled) ---
+    private final ObjectProvider<PersistenceHook> hookProvider;
     private java.util.function.LongSupplier identityClock = System::nanoTime;
 
     /** Monotonic clock seam for deterministic identity/lifecycle tests. */
@@ -43,21 +46,36 @@ public class GameService {
         this.scheduler = Objects.requireNonNull(scheduler);
     }
 
-    /** Default ctor for tests (no Spring context): snapshotter stays null. */
+    /** Default ctor for tests (no Spring context): no persistence hook. */
     public GameService() {
-        this.snapshotter = null;
+        this.hookProvider = null;
     }
 
-    /** Spring-injected provider (preferred at runtime). */
+    /** Spring-injected provider (resolved lazily: the hook itself depends on this service). */
     @Autowired
-    public GameService(ObjectProvider<RoomSnapshotter> snapshotterProvider) {
-        this.snapshotter = (snapshotterProvider != null ? snapshotterProvider.getIfAvailable() : null);
+    public GameService(ObjectProvider<PersistenceHook> hookProvider) {
+        this.hookProvider = hookProvider;
     }
 
+    /** Test seam: a hook supplied late, because the hook itself needs the service (no Spring). */
+    public static GameService withHook(java.util.function.Supplier<PersistenceHook> hook) {
+        return new GameService(new ObjectProvider<PersistenceHook>() {
+            @Override public PersistenceHook getObject() { return hook.get(); }
+            @Override public PersistenceHook getObject(Object... args) { return hook.get(); }
+            @Override public PersistenceHook getIfAvailable() { return hook.get(); }
+            @Override public PersistenceHook getIfUnique() { return hook.get(); }
+        });
+    }
+
+    private PersistenceHook hook() {
+        return hookProvider == null ? null : hookProvider.getIfAvailable();
+    }
+
+    /** A failing hook must never break the game; the room keeps running in memory. */
     private void snapshot(Room room, String actor) {
-        if (snapshotter != null && room != null) {
-            snapshotter.onChange(room, (actor != null && !actor.isBlank()) ? actor : "system");
-        }
+        PersistenceHook h = hook();
+        if (h == null || room == null) return;
+        try { h.onChange(room); } catch (RuntimeException e) { log.warn("persistence hook failed: {}", e.toString()); }
     }
 
     // --- in-memory state ---
@@ -111,6 +129,11 @@ public class GameService {
     private static final long HOST_GRACE_UNEXPECTED_MS = 5_000L;
     private static final long HOST_GRACE_INTENTIONAL_MS = 2_000L;
 
+    @Value("${app.presence.host-watchdog.interval-ms:10000}")
+    private long hostWatchdogIntervalMs = 10_000L;
+    @Value("${app.presence.host-watchdog.grace-ms:15000}")
+    private long hostWatchdogGraceMs = 15_000L;
+
     private ScheduledExecutorService scheduler =
             Executors.newSingleThreadScheduledExecutor(r -> {
                 Thread t = new Thread(r, "presence-grace");
@@ -127,6 +150,21 @@ public class GameService {
     public Room getOrCreateRoom(String roomCode) { return rooms.computeIfAbsent(roomCode, code -> new Room(code, identityClock)); }
     public Room getRoom(String roomCode) { return rooms.get(roomCode); }
     public Room room(String roomCode) { return getRoom(roomCode); }
+
+    /** The code of a live room that equals the given one ignoring case, or null. */
+    public String findLiveCodeIgnoreCase(String roomCode) {
+        if (roomCode == null) return null;
+        for (String code : rooms.keySet()) if (code.equalsIgnoreCase(roomCode)) return code;
+        return null;
+    }
+
+    /** Selected specials of a room (empty when specials are off); used to persist the room settings. */
+    public List<String> selectedSpecials(Room room) { return List.copyOf(getSelectedSpecials(room)); }
+
+    /** Restores a stored specials selection on a freshly created room (no broadcast). */
+    public void restoreSpecials(Room room, List<String> specials) {
+        roomSpecialsSelected.put(room.getCode(), List.copyOf(specials));
+    }
 
     public record NameAvailability(boolean available, String suggestion) {}
 
@@ -214,6 +252,10 @@ public class GameService {
             broadcastParticipantJoined(room, actor);
         }
 
+        PersistenceHook h = hook();
+        if (h != null && actor != null) {
+            try { h.onJoin(room, actor); } catch (RuntimeException e) { log.warn("persistence hook failed: {}", e.toString()); }
+        }
         snapshot(room, actor);
         return room;
     }
@@ -252,7 +294,7 @@ public class GameService {
                     Participant repl = new Participant(unique);
                     repl.inheritUid(cur);
                     room.renameFrozen(cur.getUid(), unique);
-                    repl.setActive(cur.isActive());
+                    repl.inheritPresence(cur);
                     repl.setParticipating(cur.isParticipating());
                     repl.setHost(cur.isHost());
                     repl.setVote(cur.getVote());
@@ -270,6 +312,10 @@ public class GameService {
 
         if (oldName != null && !Objects.equals(oldName, finalName)) {
             broadcastParticipantRenamed(room, oldName, finalName);
+            PersistenceHook h = hook();
+            if (h != null) {
+                try { h.onRename(room, oldName, finalName); } catch (RuntimeException e) { log.warn("persistence hook failed: {}", e.toString()); }
+            }
         }
         broadcastRoomState(room);
         snapshot(room, finalName);
@@ -559,33 +605,77 @@ public class GameService {
         }
     }
 
-    public void ensureHost(String roomCode, long softMs, long hardMs) {
-        Room room = getRoom(roomCode);
-        if (room == null) return;
-
-        String oldHost = null;
-        String newHost = null;
-
-        synchronized (room) {
-            Participant host = room.getHost();
-            long now = System.currentTimeMillis();
-
-            if (host == null) {
-                newHost = room.assignNewHostIfNecessary(null);
-            } else {
-                long idle = now - host.getLastSeenAt();
-                if (!host.isActive() || idle >= hardMs) {
-                    oldHost = host.getName();
-                    host.setHost(false);
-                    newHost = room.assignNewHostIfNecessary(oldHost);
+    /**
+     * Safety net behind the regular disconnect path: hands the host role to an active participant when the host has
+     * been inactive longer than the grace (or is missing). Never demotes an active host; idempotent with the regular
+     * transfer (a pending transfer for the same participant is left to that path).
+     */
+    void ensureHostRoles() {
+        try {
+            for (Room room : rooms.values()) {
+                try {
+                    roomTransaction(room, () -> ensureHost(room, System.currentTimeMillis()));
+                } catch (RuntimeException e) {
+                    log.warn("host watchdog failed for room {}", room.getCode(), e);
                 }
             }
+        } catch (Throwable t) {
+            // A thrown exception would cancel all further runs of the fixed-delay task.
+            log.error("host watchdog run failed", t);
         }
+    }
 
-        if (newHost != null) {
-            broadcastHostChange(room, oldHost, newHost);
+    private void ensureHost(Room room, long now) {
+        if (getRoom(room.getCode()) != room) return;
+        Participant host = room.getHost();
+        if (host != null && pendingHostTransfers.containsKey(key(room, host.getName()))) return;
+        long graceMs = hostWatchdogGraceMs;
+        boolean ghost = host != null && host.isActive() && isOwnerless(room, host, graceMs);
+        if (ghost) {
+            // "Active" host without any live connection for the whole grace: the regular disconnect path never
+            // flipped it (e.g. a resume race). Mark it inactive like the regular path and hand over right away.
+            host.setActive(false);
+            broadcastParticipantLeft(room, host.getName());
             broadcastRoomState(room);
-            snapshot(room, newHost);
+            graceMs = 0;
+        }
+        // A candidate must really be connected: "active" alone may be stale. Participants without a registry
+        // entry (never claimed) keep the plain rule.
+        // The host grace applies to the old host only; a successor must be connected right now (no grace).
+        Set<Participant> ownerless = ownerlessParticipants(room, 0);
+        String next = room.hostHandoverCandidate(now, graceMs, ownerless::contains).orElse(null);
+        if (next == null) return;
+        String old = host == null ? null : host.getName();
+        if (host != null) host.setHost(false);
+        Participant target = room.getParticipant(next);
+        target.setHost(true);
+        target.bumpLastSeen();
+        log.info("host watchdog: room={} host {} -> {}{}", room.getCode(), old, next, ghost ? " (ownerless host)" : "");
+        broadcastHostChange(room, old, next);
+        broadcastRoomState(room);
+        snapshot(room, next);
+    }
+
+    /** True when the participant's server-issued identity has had no live connection owner for at least graceMs. */
+    private boolean isOwnerless(Room room, Participant p, long graceMs) {
+        return ownerlessParticipants(room, graceMs).contains(p);
+    }
+
+    private Set<Participant> ownerlessParticipants(Room room, long graceMs) {
+        Set<Participant> out = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (UUID id : room.identities().ownerlessParticipantIds(TimeUnit.MILLISECONDS.toNanos(graceMs))) {
+            room.getParticipantByCid(id.toString()).ifPresent(out::add);
+        }
+        return out;
+    }
+
+    @PostConstruct
+    void startHostWatchdog() {
+        // Never faster than the regular hand-over, so a reconnecting host is not dropped by the safety net.
+        hostWatchdogGraceMs = Math.max(hostWatchdogGraceMs, HOST_GRACE_UNEXPECTED_MS);
+        if (hostWatchdogIntervalMs > 0) {
+            scheduler.scheduleWithFixedDelay(this::ensureHostRoles,
+                    hostWatchdogIntervalMs, hostWatchdogIntervalMs, TimeUnit.MILLISECONDS);
         }
     }
 
@@ -602,6 +692,7 @@ public class GameService {
             if (v != null) { e.voted++; votes.add(v); }
         }
         if (e.voted == 0) return;
+        room.countRound();
         Map<String, Double> numeric = collectNumericVotes(room);
         if (!numeric.isEmpty()) {
             e.average = round2(calculateAverageVote(room).orElse(Double.NaN));
@@ -864,6 +955,9 @@ public class GameService {
         payload.put("history", hist);
 
         payload.put("specialsEnabled", room.isAllowSpecials()); // legacy alias
+
+        PersistenceHook h = hook();
+        if (h != null) payload.put("persistence", h.roomState(room));
 
         return objectMapper.writeValueAsString(payload);
     }
@@ -1196,6 +1290,10 @@ public class GameService {
 
     public void closeRoom(Room room) {
         if (room == null) return;
+        PersistenceHook h = hook();
+        if (h != null) {
+            try { h.onClosed(room); } catch (RuntimeException e) { log.warn("persistence hook failed: {}", e.toString()); }
+        }
         room.identities().close();
         clientToName.keySet().removeIf(key -> key.startsWith(mapKey(room.getCode(), "")));
 

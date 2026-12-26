@@ -162,6 +162,13 @@
 
   let identityCredential = window.PPIdentity.read(state.roomCode);
   let identityBlocked = false;
+  // Join grant of a permanent room, left by the landing/invite page (sessionStorage; the PIN itself is never kept here).
+  function readJoinGrant() {
+    try {
+      const v = JSON.parse(sessionStorage.getItem('pp-join-grant:' + String(state.roomCode).toLowerCase()) || 'null');
+      return v && v.grant ? v.grant : null;
+    } catch { return null; }
+  }
   let exitRequested = window.PPIdentity.exitPending(state.roomCode, identityCredential);
   // Canonicalize URL params (no reload) for shareable links
   function canonicalizeRoomUrl() {
@@ -449,6 +456,9 @@
       const request = identityCredential
         ? { version: 2, type: 'resume', roomCode: state.roomCode, ...identityCredential }
         : { version: 2, type: 'newJoin', roomCode: state.roomCode, participantName: state.youName };
+      // Permanent rooms: a join grant (from the PIN check) is required for a new join; quick rooms ignore it.
+      const grant = identityCredential ? null : readJoinGrant();
+      if (grant) request.joinGrant = grant;
       s.send(JSON.stringify(request));
     };
     s.onclose = function (ev) {
@@ -523,6 +533,11 @@
           if (exitRequested && identity.reason === 'invalid') { completeExit(); return; }
           identityBlocked = true;
           stopHeartbeat(); stopWatchdog();
+          if (identity.reason === 'pinRequired' || identity.reason === 'storeUnavailable') {
+            // Permanent room: persistent-room.js asks for the PIN (or reports the storage problem) and calls PPRoom.reconnect().
+            document.dispatchEvent(new CustomEvent('pp:join-blocked', { detail: { reason: identity.reason } }));
+            return;
+          }
           if (identity.reason === 'invalid' || identity.reason === 'nameTaken') {
             if (identity.reason === 'invalid') {
               window.PPIdentity.clearExit(state.roomCode, identityCredential);
@@ -650,6 +665,7 @@
       }
       case 'voteUpdate': {
         applyVoteUpdate(m);
+        try { document.dispatchEvent(new CustomEvent('pp:room-state', { detail: m })); } catch {}
         break;
       }
       case 'specialsChanged': {
@@ -1401,6 +1417,7 @@
       document.body.classList.toggle('has-dock', !dock.hidden);
     }
     renderVoteMeta();
+    updateCardScroller();
   } // end renderCards()
 
   // Keep the result announcement localized and outside the hidden visual row.
@@ -2579,6 +2596,23 @@
     return out.join('\n');
   }
 
+  // Small screens: edge fades, chevron and track that make the sideways scroll of the card row visible.
+  function updateCardScroller() {
+    const wrap = document.getElementById('cardScroller');
+    const grid = document.getElementById('cardGrid');
+    if (!wrap || !grid) return;
+    const max = grid.scrollWidth - grid.clientWidth;
+    const overflowing = max > 4 && grid.clientWidth > 0;
+    wrap.classList.toggle('is-overflowing', overflowing);
+    wrap.classList.toggle('can-scroll-left', overflowing && grid.scrollLeft > 4);
+    wrap.classList.toggle('can-scroll-right', overflowing && grid.scrollLeft < max - 4);
+    if (overflowing && grid.scrollLeft > 8) wrap.classList.add('has-scrolled');
+    if (!overflowing) { wrap.classList.remove('has-scrolled'); return; }
+    const ratio = grid.clientWidth / grid.scrollWidth;
+    wrap.style.setProperty('--thumb-w', (ratio * 100).toFixed(1) + '%');
+    wrap.style.setProperty('--thumb-x', ((grid.scrollLeft / grid.scrollWidth) * 100).toFixed(1) + '%');
+  }
+
   // Event-delegation (robust, no global capture)
   let _cardGridBound = false;
 
@@ -2598,7 +2632,8 @@
       };
 
       grid.addEventListener('pointerdown', function (e) {
-        if (e.button !== 0) return;
+        // Touch: wait for the click so that swiping the row sideways does not cast a vote.
+        if (e.button !== 0 || e.pointerType === 'touch') return;
         const btn = (e.target && e.target.closest) ? e.target.closest('#cardGrid button') : null;
         if (btn) onPick(btn);
       }, false);
@@ -2608,6 +2643,16 @@
         if (btn) onPick(btn);
       }, false);
 
+      grid.addEventListener('scroll', updateCardScroller, { passive: true });
+      window.addEventListener('resize', updateCardScroller, { passive: true });
+      if (window.ResizeObserver) new ResizeObserver(updateCardScroller).observe(grid);
+      // The dock height drives the bottom padding of the page (the taller cards would otherwise cover content).
+      const dock = document.querySelector('.vote-dock');
+      if (dock && window.ResizeObserver) {
+        new ResizeObserver(function () {
+          document.documentElement.style.setProperty('--dock-h', Math.ceil(dock.getBoundingClientRect().height) + 'px');
+        }).observe(dock);
+      }
       _cardGridBound = true;
     }
 
@@ -2778,6 +2823,22 @@
     }];
     try { renderParticipants(); } catch {}
   }
+
+  // Narrow bridge for persistent-room.js (permanent rooms UI); no game state is exposed for writing.
+  window.PPRoom = Object.freeze({
+    code: function () { return state.roomCode; },
+    isHost: function () { return !!state.isHost; },
+    hostKnown: function () { return !!state._hostKnown; },
+    credential: function () { return identityCredential; },
+    toast: showToast,
+    // Retry the blocked join once the PIN was verified (or the storage is back).
+    reconnect: function () {
+      if (!identityBlocked || state.hardRedirect) return;
+      identityBlocked = false;
+      resetReconnectBackoff();
+      connectWS();
+    }
+  });
 
   async function boot() {
     placeHistoryButton();

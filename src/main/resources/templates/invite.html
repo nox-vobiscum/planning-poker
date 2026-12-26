@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale}" lang="en">
 <head th:replace="~{fragments/head :: head(page=${roomCode != null and !#strings.isEmpty(roomCode) ? 'room' : 'invite'})}"></head>
-<body class="page-landing">
+<body class="page-landing" th:with="persist=${@environment.getProperty('features.persistentRooms.enabled', 'false') == 'true'}">
 
   <!-- App menu (minimal on invite) -->
   <div th:replace="~{fragments/app-header :: appHeader}"></div>
@@ -16,7 +16,7 @@
     <!-- Safe heading without MessageFormat to avoid 500s -->
     <p class="hint" id="inviteHeading"
        th:if="${rc != null and !#strings.isEmpty(rc)}"
-       th:utext="${'You’ve been invited to room <strong>' + rc + '</strong>.'}">
+       th:utext="${'You’ve been invited to room <strong>' + #strings.escapeXml(rc) + '</strong>.'}">
       You've been invited to room <strong>demo</strong>.
     </p>
     <p class="hint" th:if="${rc == null or #strings.isEmpty(rc)}"
@@ -33,6 +33,7 @@
                  th:value="${param.participantName != null ? param.participantName : participantName}">
         </div>
       </div>
+      <div th:replace="~{fragments/persistent :: invitePin}"></div>
       <div class="form-actions">
         <button type="submit" class="button"
                 th:text="#{button.join}"
@@ -41,9 +42,12 @@
                 data-i18n-attr="title:button.join;aria-label:button.join">Join</button>
       </div>
     </form>
+    <div th:replace="~{fragments/persistent :: inviteState}"></div>
   </div>
 
+  <div th:replace="~{fragments/persistent :: templates}"></div>
   <script defer src="/js/identity.js?v=2"></script>
+  <script th:if="${persist}" defer src="/js/persistent-rooms.js?v=1"></script>
   <script defer src="/js/invite-name-check.js?v=6"></script>
 
   <div th:replace="~{fragments/footer :: footer}"></div>

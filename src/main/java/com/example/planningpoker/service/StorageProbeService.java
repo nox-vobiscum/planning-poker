@@ -3,6 +3,7 @@ package com.example.planningpoker.service;
 import com.example.planningpoker.config.AppStorageProperties;
 import org.apache.commons.net.ftp.FTP;
 import org.apache.commons.net.ftp.FTPSClient;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
@@ -12,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.function.Supplier;
 
 @Service
+@ConditionalOnProperty(name = "app.storage.mode", havingValue = "ftps")
 public class StorageProbeService {
 
   private final AppStorageProperties props;

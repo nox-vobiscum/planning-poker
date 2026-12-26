@@ -7,9 +7,10 @@ Complete reference for all HTTP and WebSocket APIs in RBS' Planning Poker.
 ## Table of Contents
 
 1. [HTTP REST API](#http-rest-api)
-2. [WebSocket Protocol](#websocket-protocol)
-3. [Data Models](#data-models)
-4. [Error Handling](#error-handling)
+2. [Persistent rooms](#persistent-rooms)
+3. [WebSocket Protocol](#websocket-protocol)
+4. [Data Models](#data-models)
+5. [Error Handling](#error-handling)
 
 ---
 
@@ -42,7 +43,7 @@ GET /room?roomCode=demo&participantName=Alice
 
 #### GET `/invite`
 **Description:** Join/Create room form  
-**Controller:** Likely `RoomsController` or similar  
+**Controller:** `GameController`  
 **Response:** HTML form
 
 ---
@@ -171,6 +172,204 @@ GET /room?roomCode=demo&participantName=Alice
 
 ---
 
+## Persistent rooms
+
+A persistent ("permanent") room keeps its code, settings and round history between meetings and is protected by a
+6-digit PIN. Everything here exists only while `features.persistentRooms.enabled=true`. With the flag off every
+`/api/persistent-rooms/**` call answers `404 {"error":"FEATURE_DISABLED"}`, the room state has no `persistence` field and
+WebSocket joins behave as before. Concept and decisions: see [ARCHITECTURE.md](ARCHITECTURE.md), "Persistent rooms".
+
+**Detecting the feature (frontend):** `GET /api/persistent-rooms/config` is `200` when enabled, `404` when not. Alternatively
+the first `voteUpdate` of any room contains `persistence` (enabled) or not (disabled).
+
+### Conventions
+
+- Base path `/api/persistent-rooms`, JSON in and out, `Content-Type: application/json` for bodies. Secrets (PIN,
+  recovery code, identity token) are only ever sent in POST bodies, never in URLs or query strings.
+- Room codes in persistent rooms: `[A-Za-z0-9_-]`, 3 to 40 characters, unique ignoring case. Responses carry the
+  **canonical `code`** (as created). Use it for the room URL and for the WebSocket `roomCode`.
+- Errors: HTTP status plus `{"error": "<CODE>", ...extra}`. `error` is stable and machine-readable; localise it in the
+  UI. Errors and every response that carries a recovery code, a join grant or the exported file are
+  `Cache-Control: no-store`.
+- A client IP is only used for the in-memory brute-force limiter.
+
+### Error codes
+
+| `error` | HTTP | Extra fields | Meaning |
+|---------|------|--------------|---------|
+| `FEATURE_DISABLED` | 404 | | Feature flag is off. |
+| `BAD_REQUEST` | 400 | | Body is not valid JSON. |
+| `CODE_INVALID` | 400 | | Code is not `[A-Za-z0-9_-]{3,40}` (a quick room with other characters cannot become permanent). |
+| `PIN_INVALID` | 400 | | PIN is not exactly 6 digits. |
+| `PIN_WEAK` | 400 | | Format fine but on the denylist (all equal digits, runs like 123456/654321/567890, repeating patterns like 121212/123123, a few common PINs). |
+| `PIN_REQUIRED` | 401 | | `pin` missing/blank (REST), or see the WebSocket reason `pinRequired`. |
+| `PIN_WRONG` | 401 | `attemptsLeft` (int) | Wrong PIN. Counts toward the lock. |
+| `PIN_LOCKED` | 429 | `lockSeconds` (int) | Too many failures for this room or from this IP; also sent as `Retry-After`. Even the right PIN is refused until the lock is over. |
+| `RATE_LIMITED` | 429 | `lockSeconds` (int) | Too many permanent rooms created from this IP (default 10 per hour); also sent as `Retry-After`. |
+| `RECOVERY_INVALID` | 403 | `attemptsLeft` (int) | Wrong or malformed recovery code. |
+| `RECOVERY_LOCKED` | 429 | `lockSeconds` | Same limiter for recovery code attempts (separate counters from the PIN). |
+| `NOT_HOST` | 403 | | Credential invalid or its owner is not the current host. |
+| `ROOM_NOT_FOUND` | 404 | | No such persistent room (or, for promote/export, no such live room). |
+| `ROOM_EXPIRED` | 410 | | Detected as expired (180 days unused) while loading; the file has just been deleted. Afterwards the code simply is free (`ROOM_NOT_FOUND` / available). |
+| `CODE_TAKEN` | 409 | | A persistent or live room already uses this code (ignoring case). |
+| `ROOM_LIMIT` | 409 | | `app.persistence.max-rooms` reached. |
+| `STORE_UNAVAILABLE` | 503 | | The storage backend cannot be reached. Nothing was changed; the client may retry. A live room keeps working without storage. |
+
+Lock rules (per room): 5 wrong attempts lock for 60 s, every further wrong attempt doubles the lock up to 1 h; a success clears the
+counters. A second, much more lenient limit applies per client IP (back-off starts after 30 failures; it is not reset by a success, it decays after an hour without failures), so one address cannot lock the whole service. Counters are in memory only (a restart clears them). The client IP is taken from `X-Forwarded-For` (entry `app.security.trusted-proxy-hops` from the right, default 1), see DEPLOYMENT.md. Failed attempts never count as
+"use" of the room (retention is not extended).
+
+### GET `/api/persistent-rooms/config`
+
+```json
+{"enabled":true,"pinLength":6,"retentionDays":180,"maxRooms":500,"sessionIdleMinutes":30,
+ "historyMax":100,"sessionsMax":200,"nameRetentionDays":365,"grantTtlSeconds":300}
+```
+
+### GET `/api/persistent-rooms/{code}` (status of a code)
+
+Read-only. Also starts loading a stored room in the background so the PIN prompt does not wait for it.
+
+```json
+{"code":"Team-Alpha","exists":true,"available":false,"state":"ready","live":true,"lockSeconds":0}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `code` | Canonical code if the room exists, else the code as sent. |
+| `exists` | A persistent room with this code exists. |
+| `available` | The code can be used to create a permanent room (valid, not persistent, not a live quick room, limit not reached). Use it for form validation while typing. |
+| `state` | `none` (no such persistent room), `loading` (file is being read; poll again or just call `join`), `ready`, `expired` (just detected, see `ROOM_EXPIRED`). |
+| `live` | The room is currently running in memory. |
+| `lockSeconds` | Remaining PIN lock for this room/IP (0 = none). Show it before the user types. |
+
+Errors: `STORE_UNAVAILABLE` (index of stored rooms not loaded yet).
+
+### POST `/api/persistent-rooms` (create from the landing page)
+
+Request `{"code":"Team-Alpha","pin":"482915"}`. Creates the stored room and an empty live room.
+Response `201`:
+
+```json
+{"code":"Team-Alpha","recoveryCode":"RK7M-4QXD-93TA-WZ6P-HC2N","joinGrant":"<opaque>"}
+```
+
+- `recoveryCode` is shown exactly once; the server keeps only a peppered hash. Display it with a "copy" action and a
+  confirmation step ("Later" is allowed: the server does not block anything until it is confirmed; the UI owns that).
+- `joinGrant` lets this client enter immediately: put it into the WebSocket `newJoin` (below). Valid for `grantTtlSeconds`.
+- Errors: `CODE_INVALID`, `PIN_INVALID`, `PIN_WEAK`, `CODE_TAKEN`, `ROOM_LIMIT`, `STORE_UNAVAILABLE`.
+
+### POST `/api/persistent-rooms/{code}/promote` (host makes the live room permanent)
+
+Request:
+
+```json
+{"pin":"482915","credential":{"roomInstanceId":"<uuid>","participantId":"<uuid>","token":"<43 chars>"}}
+```
+
+`credential` is exactly what the client received in the WebSocket `identityGrant` (the same proof it uses for `resume`).
+This is how the server authenticates the host: the credential must be valid for the live room **and** its participant
+must currently be the host. `{code}` is the live room code. Settings and the history collected so far are carried over; the
+current participants' names start the first session. Everyone in the room receives a new `voteUpdate` with
+`persistence.persistent = true` (and `attendanceRecorded = true`).
+
+Response `200`: `{"code":"Team-Alpha","recoveryCode":"RK7M-..."}` (no grant needed: the participants are already inside;
+they will need the PIN when they join again later).
+Errors: `NOT_HOST`, `ROOM_NOT_FOUND` (room is not live), `CODE_INVALID`, `PIN_INVALID`, `PIN_WEAK`, `CODE_TAKEN`,
+`ROOM_LIMIT`, `STORE_UNAVAILABLE`.
+
+### POST `/api/persistent-rooms/{code}/join` (PIN check)
+
+Request `{"pin":"482915"}`.
+
+| Status | Body | Meaning |
+|--------|------|---------|
+| 200 | `{"state":"ready","code":"Team-Alpha","joinGrant":"<opaque>"}` | PIN correct; the room is live (woken from the store if needed). The visit counts as "use" and renews the 180 days. |
+| 202 | `{"state":"loading","code":"Team-Alpha"}` | The file is still being read (slow FTP). Show "Waking the room ...", then call again (about every 500 ms to 1 s); the load continues in the background and no attempt was counted. |
+| 4xx/5xx | see error table | `PIN_REQUIRED`, `PIN_WRONG` (+`attemptsLeft`), `PIN_LOCKED` (+`lockSeconds`), `ROOM_NOT_FOUND`, `ROOM_EXPIRED`, `STORE_UNAVAILABLE` |
+
+**How a verified join is represented / where the PIN is checked.** The PIN is checked only here. A correct PIN yields a
+*join grant*: a random server-side token bound to the canonical room code, valid for `grantTtlSeconds` (default 300) and
+reusable within that time (so a retry after `nameTaken` or a reconnect needs no second PIN entry). The WebSocket admission
+gate requires it for every new join into a persistent code:
+
+```json
+{"version":2,"type":"newJoin","roomCode":"Team-Alpha","participantName":"Alice","joinGrant":"<opaque>"}
+```
+
+Without a valid grant: `{"type":"identityError","reason":"pinRequired"}`, close code 4403. If the room could not be loaded
+meanwhile: reason `storeUnavailable`, 4403. Quick-room codes need no grant; a `resume` (identity proof) needs none either,
+but note that a room that was closed or evicted and woken again has new identities, so the client gets `invalid` on
+`resume` and must show the PIN prompt again. The PIN may be part of the invitation link; the frontend puts it into the
+URL **fragment** (`#pin=...`) so it never reaches the server, and posts it to this endpoint.
+
+### POST `/api/persistent-rooms/{code}/pin` (change PIN) - recovery code required
+
+Request `{"recoveryCode":"RK7M-4QXD-93TA-WZ6P-HC2N","newPin":"730194"}` (case, dashes and blanks of the code are ignored).
+Response `200 {"ok":true}`. The old PIN stops working immediately; people already inside stay. Errors: `PIN_INVALID`,
+`PIN_WEAK`, `RECOVERY_INVALID`, `RECOVERY_LOCKED`, `ROOM_NOT_FOUND`, `STORE_UNAVAILABLE`.
+
+### POST `/api/persistent-rooms/{code}/recovery` (new recovery code; hand over management) - recovery code required
+
+Request `{"recoveryCode":"<current>"}`. Response `200 {"recoveryCode":"<new>"}`; the old code is invalid from now on and the
+new one is shown exactly once. Handing the management of a room to someone else is exactly this call followed by giving
+them the new code. Errors as for `pin`.
+
+### POST `/api/persistent-rooms/{code}/delete` - recovery code required
+
+Request `{"recoveryCode":"<current>"}`. Deletes the stored room and closes the live room (everyone receives `roomClosed`);
+the code is free again. Response `200 {"ok":true}`. Errors as for `pin`.
+
+### POST `/api/persistent-rooms/{code}/export` (host)
+
+Request `{"credential":{...}}` as for `promote`. Allowed for the host of the live room **without** the recovery code.
+Response `200`, `Content-Disposition: attachment; filename="planning-poker-<code>.json"`, the room file; the `pinHash` and
+`recoveryHash` keys are omitted entirely:
+
+```json
+{"schemaVersion":1,"code":"Team-Alpha","version":12,"createdAt":"2026-12-26T10:00:00Z","lastUsedAt":"...","expiresAt":"...",
+ "settings":{"sequenceId":"fib.scrum","allowSpecials":true,"specials":["☕"],"autoReveal":false,"historyEnabled":true},
+ "history":[{"seq":1,"label":"PROJ-7","url":null,"avg":3.5,"median":3.0,"min":2.0,"max":5.0,"dist":{"3":2,"5":1},
+             "voted":3,"eligible":3,"consensus":false,"rounds":1,"at":"2026-12-26T10:12:00Z"}],
+ "sessions":[{"start":"2026-12-26T10:00:00Z","durationSeconds":1800,"rounds":4,"participants":3,"names":["Ada","Bob","Cy"]}]}
+```
+
+Reflects the live state at this moment, including the open session. Errors: `NOT_HOST`, `ROOM_NOT_FOUND`.
+
+### Room-state additions
+
+While the feature is enabled every `voteUpdate` has a `persistence` object; otherwise the field is absent.
+
+```typescript
+interface PersistenceInfo {
+  persistent: boolean;              // false in a quick room: nothing else below is present
+  status?: "saved" | "saving" | "error";  // "error" = "Not saved": the room works, the host should export; retried automatically
+  keptUntil?: string;               // ISO-8601: last use + 180 days ("Kept until ...", display only)
+  lastUsedDaysAgo?: number;         // only after a pause of 30 days or more, for the "Welcome back" hint
+  attendanceRecorded?: boolean;     // always true for persistent rooms: show "Attendance is recorded"
+  session?: { active: boolean; startedAt?: string; rounds?: number; participants?: number }; // current meeting
+  limits?: { historyMax: number; sessionsMax: number; nameRetentionDays: number; retentionDays: number };
+}
+```
+
+The status changes are broadcast (`saving` right after a durable change, `saved` after the write, `error` after a failed
+attempt). Votes and presence changes do not write and do not change the status.
+
+### Behaviour the UI should know
+
+- **Host rights** stay a runtime matter (hand-over, watchdog); persistent rooms add no new host role. The host's existing
+  "close room" now means "close, but keep": the meeting ends, the final state is written and the live room is released.
+  An idle persistent room with nobody present is released automatically after its meeting ended.
+- **History** is also available in quick rooms; there it is lost when the room closes (show the hint in the drawer).
+- **Retention:** 180 days after the last successful join; every join renews it. No warning on entering.
+- **Attendance:** names of participants are stored per meeting (not linked to rounds or votes) for at most 12 months;
+  only the host sees them, in the export.
+- **Typing an existing persistent code on the landing page:** joining it as a quick room is not possible (no shadow rooms);
+  the WebSocket gate demands the PIN. The join form should call `status` for the typed code and show the PIN step when
+  `exists` is true, then continue with `join` and the returned canonical `code`.
+
+---
+
 ## WebSocket Protocol
 
 ### Connection
@@ -231,6 +430,11 @@ supported and no client-generated CID is accepted as authentication.
 After `identityGrant`, the client sends plain text `identityAck`. A grant expires
 if it is not acknowledged within 30 seconds. Room commands are accepted only after
 `identityReady` and only from the current connection owner.
+
+A persistent room code additionally needs `"joinGrant":"<grant>"` in `newJoin` (see
+[Persistent rooms](#persistent-rooms)); without a valid grant the server answers
+`identityError` with reason `pinRequired` and closes with 4403. Quick-room codes need no grant.
+`resume` never needs one.
 
 Before same-tab app navigation, the authenticated current owner may send
 `releaseForNavigation`. The server releases only that connection's current
@@ -546,7 +750,9 @@ renewing or issuing commands.
 - `identityReady`: confirms authenticated admission and `yourName`.
 - `identityChallenge`: nonce for lease renewal.
 - `identityError`: admission/ownership failure with a reason such as `invalid`,
-  `expired`, `nameTaken`, `activeElsewhere`, `ackRequired` or `reloadRequired`.
+  `expired`, `nameTaken`, `activeElsewhere`, `ackRequired`, `reloadRequired`,
+  `pinRequired` (persistent room, missing/expired/foreign join grant, close code 4403) or
+  `storeUnavailable` (persistent room could not be loaded, close code 4403).
 - `navigationReleased`: confirms that the current owner's connection generation
   was released for same-tab navigation without removing the participant.
 - `exited`: confirms completed intentional exit.
@@ -760,6 +966,7 @@ interface RoomState {
   range: string | null;             // Range (when revealed, e.g. "3-8")
   consensus: boolean;               // At least two eligible participants, all the same number
   outliers: string[];               // Participants with outlier votes
+  persistence?: PersistenceInfo;    // Only present while features.persistentRooms.enabled; see "Persistent rooms"
 }
 
 interface HistoryEntry {

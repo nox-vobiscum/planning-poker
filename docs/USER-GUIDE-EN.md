@@ -19,7 +19,7 @@ The room view contains room information, the current topic, the participant list
 - **Desktop:** language and appearance controls are in the header.
 - **Phone:** language and appearance controls are in the menu.
 - **Appearance:** Light, Dark or System.
-- **Voting:** the card hand is compact; a small “x / y voted” hint next to “Reveal cards” shows the progress without names. After the reveal the cards give way to the result: average, median and range, the distribution of the votes (with the number of participants who did not vote) and, for a consensus, a highlighted “Consensus” block. On phones the cards and the host buttons sit in a bar at the bottom of the screen.
+- **Voting:** the card hand is compact; a small “x / y voted” hint next to “Reveal cards” shows the progress without names. After the reveal the cards give way to the result: average, median and range, the distribution of the votes (with the number of participants who did not vote) and, for a consensus, a highlighted “Consensus” block. On phones the cards and the host buttons sit in a bar at the bottom of the screen; swipe the card row sideways to see all cards (the next card always peeks in and a thin bar shows your position).
 - **Estimation topic:** always shown; the host can edit or remove a title and optional ticket link.
 - **History:** the History tab (desktop) or header icon (phone) lists every revealed round, see [Round history](#round-history). The host can turn recording off under “Remember history”.
 - **Automatic reveal:** cards are revealed once every active participant eligible to vote has selected a regular estimate. Spectators and inactive participants are excluded; special cards do not trigger automatic reveal.

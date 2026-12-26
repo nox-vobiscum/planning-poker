@@ -11,6 +11,7 @@ public class Participant {
     private String uid = UUID.randomUUID().toString();
     private String vote;                 // current vote token
     private boolean active = true;       // considered connected/active by server
+    private volatile long inactiveSince; // epoch ms of the last active->inactive change, 0 while active
     private boolean participating = true;// false => Spectator
     private boolean host = false;        // host flag
     private volatile long lastSeenAt = System.currentTimeMillis(); // heartbeat
@@ -31,7 +32,18 @@ public class Participant {
 
     // presence
     public boolean isActive() { return active; }
-    public void setActive(boolean active) { this.active = active; }
+    public void setActive(boolean active) {
+        if (this.active && !active) inactiveSince = System.currentTimeMillis();
+        else if (active) inactiveSince = 0L;
+        this.active = active;
+    }
+    /** Used by a rename: the replacement keeps presence state and the original inactive timestamp. */
+    public void inheritPresence(Participant from) {
+        this.active = from.active;
+        this.inactiveSince = from.inactiveSince;
+    }
+    /** Epoch ms when this participant became inactive; 0 while active. */
+    public long getInactiveSince() { return inactiveSince; }
 
     public long getLastSeenAt() { return lastSeenAt; }
     public void bumpLastSeen() { this.lastSeenAt = System.currentTimeMillis(); }

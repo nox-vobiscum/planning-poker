@@ -94,7 +94,14 @@
     <!-- Voting dock: card hand plus the action row. Sticky at the bottom on small screens. -->
     <div class="vote-dock">
       <!-- Card grid (disabled after reveal via JS; hidden while the result is shown) -->
-      <div class="card-grid" id="cardGrid"></div>
+      <div class="card-scroller" id="cardScroller">
+        <div class="card-grid" id="cardGrid" role="group"
+             th:attr="aria-label=#{room.cards.scroll}" aria-label="Cards – swipe sideways for more"
+             data-i18n-attr="aria-label:room.cards.scroll"></div>
+        <!-- Small screens only: visible hint that the card row scrolls sideways (iOS hides scrollbars). -->
+        <svg class="card-scroll-hint" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7"/></svg>
+        <div class="card-scroll-track" aria-hidden="true"><span class="card-scroll-thumb"></span></div>
+      </div>
 
       <!-- Actions (host): we toggle only buttons, never the container -->
       <div class="vote-actions">
@@ -214,7 +221,7 @@
 
   <script defer th:src="@{/js/identity.js?v=2}"></script>
   <!-- Room connector (bump v-param if clients cache JS) -->
-  <script defer th:src="@{/js/room.js?v=75}"
+  <script defer th:src="@{/js/room.js?v=76}"
           th:attr="data-participant=${participantName},data-room=${roomCode}"></script>
 
   <div th:replace="~{fragments/footer :: footer}"></div>

@@ -4,6 +4,8 @@ This file summarizes completed product changes.
 
 ## Unreleased
 
+- Phones (up to 600 px, room page only): the content now uses about 92 % of the screen width
+  (16 px side margin, iOS safe area respected) instead of 76 % by dropping the extra 2 rem page gutter.
 - Added a round history: every reveal records topic, link and result (no names, no individual
   votes) in an in-memory list of up to 100 rounds, readable by everyone in the room through an edge tab
   (desktop) or header icon (phone). The same topic and link revealed again overwrites its entry and counts
@@ -18,6 +20,7 @@ This file summarizes completed product changes.
 - Review fixes: more space between the cards and the "Reveal cards" row, the participant list sits on its own
   panel surface, the average in the result block is slightly larger than median and range, and all voting
   cards (numbers, "½", "∞", "?", special cards) now share one size (44 px high, eight per row; phones: one size in the dock).
+- Phones: the voting cards in the bottom dock are much larger (80 px high), the next card always peeks in, edge fades, a chevron and a thin scroll track show that the row scrolls sideways, the first cards are no longer cut off (the row used to be centred and therefore unreachable on the left), and a swipe over the cards no longer casts a vote (touch picks on tap).
 - History drawer: floating flap on desktop, double-chevron collapse button (chevron down on phones) and Export and collapse controls of the same height.
 - The result of a round is final at the "Reveal": votes counted at that moment stay in average, median, range, distribution, consensus and the history entry even if the participant sleeps, leaves or is removed afterwards; late votes after the reveal are ignored.
 - About page: the "Return to room" link is repeated above the closing call-to-action.

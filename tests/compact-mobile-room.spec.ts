@@ -91,3 +91,32 @@ test('consensus, statistics, topic and alternate deck keep compact mobile flow',
     await guestContext.close();
   }
 });
+
+for (const width of [320, 360, 393, 430]) {
+  test(`room content uses the phone width at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 852 });
+    await page.goto(roomUrlFor('Wide Host', newRoomCode('WIDE')));
+    await expect(page.locator('body')).toHaveClass(/is-host/);
+
+    const edges = await page.evaluate(() => {
+      const box = (selector: string) => {
+        const rect = document.querySelector(selector)!.getBoundingClientRect();
+        return { left: rect.left, right: innerWidth - rect.right };
+      };
+      return {
+        topic: box('#topicRow'),
+        info: box('.main-info'),
+        brand: box('.app-brand'),
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      };
+    });
+    // The global 2rem body gutter is gone on phones: panels sit 16px from the screen edge, the header logo on the same edge.
+    for (const side of ['left', 'right'] as const) {
+      expect(edges.topic[side]).toBeCloseTo(16, 0);
+      expect(edges.info[side]).toBeCloseTo(16, 0);
+    }
+    expect(edges.brand.left).toBeCloseTo(16, 0);
+    expect((width - edges.topic.left - edges.topic.right) / width).toBeGreaterThanOrEqual(width === 320 ? 0.89 : 0.9);
+    expect(edges.overflow).toBeLessThanOrEqual(0);
+  });
+}

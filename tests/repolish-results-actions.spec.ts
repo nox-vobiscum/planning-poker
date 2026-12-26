@@ -164,10 +164,10 @@ test('all voting cards share one size, the average outweighs median and range, t
     await p.host.locator('#menuSpecialsToggle').check({ force: true });
     await p.host.keyboard.press('Escape');
     await expect(p.host.locator('#cardGrid button[data-value="100"]')).toBeVisible();
-    const sizes = await p.host.locator('#cardGrid button').evaluateAll(btns =>
-      [...new Set(btns.map(b => { const r = b.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; }))]);
-    expect(sizes).toHaveLength(1);
-    expect(sizes[0]).toMatch(/x44$/);
+    // Poll: the deck re-renders while the settings dialog closes, so wait for a laid-out hand.
+    await expect.poll(() => p.host.locator('#cardGrid button').evaluateAll(btns =>
+      [...new Set(btns.map(b => { const r = b.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; }))].join('|')
+    )).toMatch(/^\d+x44$/);
 
     const grid = (await p.host.locator('#cardGrid').boundingBox())!;
     const actions = (await p.host.locator('.vote-actions').boundingBox())!;

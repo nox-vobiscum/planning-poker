@@ -1596,6 +1596,10 @@ body.votes-revealed #cardGrid{display:none !important}
 }
 :root body.page-room #liveParticipantList .participant-action-menu.opens-up{top:auto;bottom:calc(100% - 4px)}
 
+/* Card scroller wrapper: the sideways-scroll hint and track exist on small screens only */
+.card-scroller{position:relative;min-width:0}
+.card-scroll-hint,.card-scroll-track{display:none}
+
 /* Small screens: stacked content, two-column participants, bottom dock, sheet menu */
 @media (max-width:768px){
   .room-layout{grid-template-columns:minmax(0,1fr)}
@@ -1637,13 +1641,62 @@ body.votes-revealed #cardGrid{display:none !important}
   :root .page-room #revealButton,:root .page-room #resetButton{width:auto;box-shadow:none}
   :root .page-room #resetButton{flex:1;justify-content:center}
   .your-vote{flex-direction:column;align-items:flex-end;gap:0;font-size:.74rem;line-height:1.15}
+  /* Card row: large tappable cards; the card width is derived so that about half of the next card peeks in
+     at the right edge (n full cards + half a card fit into the row), which signals the sideways scroll. */
+  .vote-dock{--card-peek-n:5}
+  @media (max-width:359.98px){.vote-dock{--card-peek-n:4}}
+  @media (min-width:480px){.vote-dock{--card-peek-n:7}}
+  @media (min-width:621px){.vote-dock{--card-peek-n:9}}
+  :root .page-room .vote-dock{--card-w:clamp(52px,calc((100vw - 28px - 8px * var(--card-peek-n)) / (var(--card-peek-n) + .5)),76px)}
   :root .page-room #cardGrid.card-grid{
-    display:flex;gap:8px;overflow-x:auto;padding:4px 2px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+    display:flex;gap:8px;overflow-x:auto;padding:6px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain;
+    /* start-aligned: centring a flex row that overflows makes the first cards unreachable */
+    justify-content:flex-start !important;margin-inline:0 !important;justify-items:normal !important;
   }
   :root .page-room #cardGrid.card-grid::-webkit-scrollbar{display:none}
   :root .page-room #cardGrid.card-grid button,
-  :root .page-room #cardGrid.card-grid button.card-special{flex:none;width:50px;height:58px;font-size:1.1rem}
-  :root .page-room #cardGrid.card-grid .grid-break{flex:none;width:1px;height:34px;align-self:center;background:var(--ui-surface-border)}
+  :root .page-room #cardGrid.card-grid button.card-special{
+    flex:none;width:var(--card-w);height:80px;font-size:1.5rem;font-weight:700;border-radius:14px;
+    border:1.5px solid color-mix(in srgb,var(--text) 22%,var(--ui-surface-border));
+    background:var(--ui-surface-raised);box-shadow:var(--ui-shadow-sm);
+  }
+  :root .page-room #cardGrid.card-grid button.selected{border-color:var(--accent)}
+  :root .page-room #cardGrid.card-grid button.card-special,
+  :root .page-room #cardGrid.card-grid button .pp-special-icon{--special-icon-size:30px}
+  :root .page-room #cardGrid.card-grid .grid-break{flex:none;width:1px;height:48px;align-self:center;background:var(--ui-surface-border)}
+  /* Edge fades (state classes are set by room.js), chevron and a custom scroll track */
+  .card-scroller::before,.card-scroller::after{
+    content:"";position:absolute;top:0;bottom:12px;width:34px;z-index:2;pointer-events:none;opacity:0;transition:opacity .15s;
+  }
+  .card-scroller::before{left:0;background:linear-gradient(to right,var(--panel),transparent)}
+  .card-scroller::after{right:0;background:linear-gradient(to left,var(--panel) 25%,transparent)}
+  .card-scroller.can-scroll-left::before,.card-scroller.can-scroll-right::after{opacity:1}
+  .card-scroll-hint{
+    display:block;position:absolute;right:4px;top:calc(50% - 6px);width:22px;height:22px;transform:translateY(-50%);z-index:3;
+    pointer-events:none;fill:none;stroke:var(--text-strong);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;
+    opacity:0;transition:opacity .15s;
+  }
+  .card-scroller.can-scroll-right:not(.has-scrolled) .card-scroll-hint{opacity:.9}
+  .card-scroll-track{display:none;position:relative;height:4px;margin:2px 4px 0;border-radius:2px;background:color-mix(in srgb,var(--text) 14%,transparent)}
+  .card-scroller.is-overflowing .card-scroll-track{display:block}
+  .card-scroll-thumb{
+    position:absolute;top:0;bottom:0;left:var(--thumb-x,0%);width:var(--thumb-w,100%);border-radius:2px;
+    background:color-mix(in srgb,var(--text) 55%,transparent);
+  }
+  @media (max-height:500px) and (orientation:landscape){
+    :root .page-room #cardGrid.card-grid button,
+    :root .page-room #cardGrid.card-grid button.card-special{height:52px;font-size:1.2rem}
+    .card-scroll-track{display:none !important}
+  }
   :root .page-room .app-footer{position:static;margin-top:1.5rem}
   .page-room .app-footer{position:static}
+}
+
+/* Narrow phones, room page only: drop the global 2rem body gutter so the content uses the width.
+   The header bled out of that gutter with negative margins, so it returns to the plain viewport width. */
+@media (max-width:600px){
+  body.page-room{padding-inline:0}
+  body.page-room .app-header{width:100%;margin-inline:0;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+  body.page-room .container{padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
 }

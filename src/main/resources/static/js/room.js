@@ -1401,6 +1401,7 @@
       document.body.classList.toggle('has-dock', !dock.hidden);
     }
     renderVoteMeta();
+    updateCardScroller();
   } // end renderCards()
 
   // Keep the result announcement localized and outside the hidden visual row.
@@ -2579,6 +2580,23 @@
     return out.join('\n');
   }
 
+  // Small screens: edge fades, chevron and track that make the sideways scroll of the card row visible.
+  function updateCardScroller() {
+    const wrap = document.getElementById('cardScroller');
+    const grid = document.getElementById('cardGrid');
+    if (!wrap || !grid) return;
+    const max = grid.scrollWidth - grid.clientWidth;
+    const overflowing = max > 4 && grid.clientWidth > 0;
+    wrap.classList.toggle('is-overflowing', overflowing);
+    wrap.classList.toggle('can-scroll-left', overflowing && grid.scrollLeft > 4);
+    wrap.classList.toggle('can-scroll-right', overflowing && grid.scrollLeft < max - 4);
+    if (overflowing && grid.scrollLeft > 8) wrap.classList.add('has-scrolled');
+    if (!overflowing) { wrap.classList.remove('has-scrolled'); return; }
+    const ratio = grid.clientWidth / grid.scrollWidth;
+    wrap.style.setProperty('--thumb-w', (ratio * 100).toFixed(1) + '%');
+    wrap.style.setProperty('--thumb-x', ((grid.scrollLeft / grid.scrollWidth) * 100).toFixed(1) + '%');
+  }
+
   // Event-delegation (robust, no global capture)
   let _cardGridBound = false;
 
@@ -2598,7 +2616,8 @@
       };
 
       grid.addEventListener('pointerdown', function (e) {
-        if (e.button !== 0) return;
+        // Touch: wait for the click so that swiping the row sideways does not cast a vote.
+        if (e.button !== 0 || e.pointerType === 'touch') return;
         const btn = (e.target && e.target.closest) ? e.target.closest('#cardGrid button') : null;
         if (btn) onPick(btn);
       }, false);
@@ -2608,6 +2627,16 @@
         if (btn) onPick(btn);
       }, false);
 
+      grid.addEventListener('scroll', updateCardScroller, { passive: true });
+      window.addEventListener('resize', updateCardScroller, { passive: true });
+      if (window.ResizeObserver) new ResizeObserver(updateCardScroller).observe(grid);
+      // The dock height drives the bottom padding of the page (the taller cards would otherwise cover content).
+      const dock = document.querySelector('.vote-dock');
+      if (dock && window.ResizeObserver) {
+        new ResizeObserver(function () {
+          document.documentElement.style.setProperty('--dock-h', Math.ceil(dock.getBoundingClientRect().height) + 'px');
+        }).observe(dock);
+      }
       _cardGridBound = true;
     }
 

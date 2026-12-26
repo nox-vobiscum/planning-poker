@@ -69,9 +69,10 @@ test('special cards follow the menu order in the card grid', async ({ page }) =>
 
 test('the result is fixed at the reveal: a sleeping or leaving voter stays counted, late votes are ignored, next round skips them', async ({ browser }) => {
   const room = newRoomCode('CR020');
-  const contexts = await Promise.all([browser.newContext(), browser.newContext(), browser.newContext()]);
-  const [host, anna, ben] = await Promise.all(contexts.map(c => c.newPage()));
+  const contexts = await Promise.all([browser.newContext(), browser.newContext(), browser.newContext()] as const);
+  const [hostContext, annaContext, benContext] = contexts;
   try {
+    const [host, anna, ben] = await Promise.all([hostContext.newPage(), annaContext.newPage(), benContext.newPage()]);
     await host.goto(roomUrlFor('Host', room) + '&lang=en');
     await expect(host.locator('body')).toHaveClass(/is-host/);
     await anna.addInitScript(() => {
@@ -90,7 +91,7 @@ test('the result is fixed at the reveal: a sleeping or leaving voter stays count
     await expect(host.locator('.dist-head')).toContainText('3 / 3');
 
     // Ben's device drops after the reveal and stays away longer than the 2 s grace period.
-    await contexts[2].close();
+    await benContext.close();
     await expect(host.locator('#liveParticipantList .participant-row.disconnected')).toHaveCount(1, { timeout: 10_000 });
     await host.waitForTimeout(1500);
     await expect(host.locator('#averageVote')).toHaveText(/^5[.,]33$/);

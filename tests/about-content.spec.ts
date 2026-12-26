@@ -8,8 +8,10 @@ for (const language of ['en', 'de'] as const) {
     expect(response?.status()).toBe(200);
 
     await expect(page.locator('h1')).toHaveCount(1);
-    await expect(page.locator('.about-section')).toHaveCount(5);
-    await expect(page.locator('[data-i18n="about.features.title"] + .feature-list li')).toHaveCount(10);
+    // With permanent rooms enabled the page has one more section and one more feature bullet.
+    const permanent = (await page.request.get('/api/persistent-rooms/config')).status() === 200;
+    await expect(page.locator('.about-section')).toHaveCount(permanent ? 6 : 5);
+    await expect(page.locator('[data-i18n="about.features.title"] + .feature-list li')).toHaveCount(permanent ? 11 : 10);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${canonicalOrigin}/about`);
     await expect(page.locator('meta[name="description"]')).toHaveCount(1);
     await expect(page.locator('.about-container')).not.toContainText(/about\.[a-z]/);

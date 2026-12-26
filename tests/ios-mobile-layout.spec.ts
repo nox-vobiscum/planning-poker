@@ -16,13 +16,16 @@ for (const width of widths) {
       const room = document.querySelector('.main-info-group--room')!.getBoundingClientRect();
       const name = document.querySelector('#youName')!;
       const code = document.querySelector('#roomCodeVal')!;
-      const copy = document.querySelector('#copyRoomLink')!.getBoundingClientRect();
+      const copyButton = document.querySelector('#copyRoomLink')!;
+      const copy = copyButton.getBoundingClientRect();
+      // With permanent rooms enabled the button moves into the menu on phones (hidden in the chip).
+      const copyShown = getComputedStyle(copyButton).display !== 'none';
       const codeRect = code.getBoundingClientRect();
       return {
         stacked: room.top >= participant.bottom - 1,
         nameFits: name.scrollWidth <= name.clientWidth,
         codeFits: code.scrollWidth <= code.clientWidth,
-        copyClear: codeRect.right <= copy.left - 7,
+        copyClear: !copyShown || codeRect.right <= copy.left - 7,
         overflow: document.documentElement.scrollWidth - innerWidth,
       };
     });

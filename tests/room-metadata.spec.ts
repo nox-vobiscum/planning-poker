@@ -18,7 +18,9 @@ for (const width of widths) {
     await expect(metadata.locator('.main-info-group')).toHaveCount(2);
     await expect(page.locator('#youName')).toHaveText(participantName);
     await expect(page.locator('#roomCodeVal')).toHaveText(roomCode);
-    await expect(page.locator('#copyRoomLink')).toHaveAccessibleName(/copy.*room/i);
+    // On phones with permanent rooms enabled the button moves into the menu.
+    const copyShown = await page.locator('#copyRoomLink').isVisible();
+    if (copyShown) await expect(page.locator('#copyRoomLink')).toHaveAccessibleName(/copy.*room/i);
     await expect(page.locator('#copyRoomLink')).toHaveCSS('border-radius', '10px');
     await expect(metadata.locator('.mi-label').first()).toHaveCSS('text-transform', 'uppercase');
     const labelStyles = await page.locator('.main-info .mi-label:first-of-type, .participant-heading, .topic-heading').evaluateAll(elements =>
@@ -54,7 +56,7 @@ for (const width of widths) {
     } else {
       expect(Math.abs(geometry.roomTop - geometry.participantTop)).toBeLessThanOrEqual(1);
     }
-    if (width <= 768) {
+    if (width <= 768 && copyShown) {
       expect(geometry.copyWidth).toBeGreaterThanOrEqual(40);
       expect(geometry.copyHeight).toBeGreaterThanOrEqual(40);
     }

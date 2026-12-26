@@ -1,0 +1,326 @@
+<!-- Permanent rooms: markup used by index, invite and room pages.
+     Every fragment renders only when the page defines persist=true (features.persistentRooms.enabled);
+     with the flag off none of this reaches the browser. Static text is the English fallback of messages.properties. -->
+
+<!-- Landing: Quick room | Permanent room switch (above the existing quick-room form) -->
+<div th:fragment="landingTabs" th:if="${persist}" id="ppTabs" class="pp-tabs" role="group"
+     th:attr="aria-label=#{pr.tab.group}" data-i18n-attr="aria-label:pr.tab.group" aria-label="Room type">
+  <button type="button" id="ppTabQuick" class="pp-tab" aria-pressed="true" data-i18n="pr.tab.quick" th:text="#{pr.tab.quick}">Quick room</button>
+  <button type="button" id="ppTabPerm" class="pp-tab" aria-pressed="false">
+    <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-lock"/></svg>
+    <span data-i18n="pr.tab.permanent" th:text="#{pr.tab.permanent}">Permanent room</span>
+  </button>
+</div>
+
+<!-- Landing: permanent room card (open an existing room / create a new one). Kept in a template and built on first use,
+     so the quick form is the only form (and the only name/room fields) in the page until "Permanent room" is chosen. -->
+<template th:fragment="landingPanel" th:if="${persist}" id="ppTplLanding"><form id="permForm" class="join-form pp-perm" action="/join" method="post" novalidate hidden>
+  <div class="pp-subtabs" role="group" th:attr="aria-label=#{pr.tab.permanent}" data-i18n-attr="aria-label:pr.tab.permanent" aria-label="Permanent room">
+    <button type="button" id="ppSubOpen" class="pp-subtab" aria-pressed="true" data-i18n="pr.sub.open" th:text="#{pr.sub.open}">Open</button>
+    <button type="button" id="ppSubCreate" class="pp-subtab" aria-pressed="false" data-i18n="pr.sub.create" th:text="#{pr.sub.create}">Create new</button>
+  </div>
+
+  <div class="pp-view" data-view="form">
+    <div class="form-row">
+      <label for="ppName">
+        <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-person"/></svg></span>
+        <span th:text="#{label.yourName}" data-i18n="label.yourName">Your name</span>
+      </label>
+      <input id="ppName" name="participantName" type="text" maxlength="40" autocomplete="name" required placeholder="Jane Doe">
+    </div>
+    <div class="form-row">
+      <label for="ppCode">
+        <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-room"/></svg></span>
+        <span th:text="#{label.roomCode}" data-i18n="label.roomCode">Room code</span>
+      </label>
+      <input id="ppCode" name="roomCode" type="text" maxlength="40" autocapitalize="none" spellcheck="false" autocomplete="off" required placeholder="team-alpha" aria-describedby="ppCodeStatus">
+      <p id="ppCodeStatus" class="pp-hint pp-code-status" role="status" aria-live="polite"></p>
+    </div>
+    <div class="form-row">
+      <label for="ppPin">
+        <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-lock"/></svg></span>
+        <span data-pp-open th:text="#{pr.label.pin}" data-i18n="pr.label.pin">PIN</span>
+        <span data-pp-create hidden th:text="#{pr.label.pin6}" data-i18n="pr.label.pin6">PIN (6 digits)</span>
+      </label>
+      <input id="ppPin" class="pp-pin-input pp-pin-mask" type="text" inputmode="numeric" autocomplete="one-time-code"
+             maxlength="6" pattern="[0-9]{6}" aria-describedby="ppPinMsg ppPinHelp" placeholder="••••••">
+      <p id="ppPinHelp" class="pp-hint" data-pp-create hidden th:text="#{pr.pin.help}" data-i18n="pr.pin.help">Everyone who joins needs this PIN. Share it with your team separately from the link.</p>
+      <label class="pp-check" data-pp-open>
+        <input id="ppRemember" type="checkbox">
+        <span th:text="#{pr.pin.remember}" data-i18n="pr.pin.remember">Remember on this device</span>
+      </label>
+      <p id="ppPinMsg" class="pp-msg" role="status" aria-live="polite" hidden></p>
+    </div>
+    <ul class="pp-facts" data-pp-create hidden>
+      <li><svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-calendar"/></svg>
+        <span th:text="#{pr.facts.keep}" data-i18n="pr.facts.keep">Kept 180 days after last use – every visit starts the clock again.</span></li>
+      <li><svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-person"/></svg>
+        <span><span th:text="#{pr.facts.store}" data-i18n="pr.facts.store">Stored: settings, round results and who took part in which meeting. Never: individual votes.</span>
+          <a href="/about#permanent-rooms" target="_blank" rel="noopener" th:text="#{pr.learnmore}" data-i18n="pr.learnmore">Learn more</a></span></li>
+    </ul>
+    <div class="form-actions">
+      <button id="ppSubmit" class="button" type="submit">
+        <span data-pp-open th:text="#{pr.open.button}" data-i18n="pr.open.button">Open room</span>
+        <span data-pp-create hidden th:text="#{pr.create.button}" data-i18n="pr.create.button">Create room</span>
+      </button>
+    </div>
+    <p class="pp-hint" data-pp-open th:text="#{pr.open.forgot}" data-i18n="pr.open.forgot">Forgot the PIN? Ask your host or use the recovery code.</p>
+    <p class="pp-hint" data-pp-create hidden th:text="#{pr.create.hint}" data-i18n="pr.create.hint">A permanent room keeps its code, settings and round history between meetings.</p>
+  </div>
+
+  <div class="pp-view" data-view="recovery" hidden></div>
+  <div class="pp-view" data-view="state" hidden></div>
+</form></template>
+
+<!-- Invite page: PIN block, shown by JS only when the invited code is a permanent room -->
+<div th:fragment="invitePin" th:if="${persist}" id="ppInvitePin" class="form-row pp-invite-pin" hidden>
+  <div class="form-field">
+    <label for="ppInvitePinInput">
+      <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-lock"/></svg></span>
+      <span th:text="#{pr.label.pin}" data-i18n="pr.label.pin">PIN</span>
+    </label>
+    <input id="ppInvitePinInput" class="pp-pin-input pp-pin-mask" type="text" inputmode="numeric" autocomplete="one-time-code"
+           maxlength="6" pattern="[0-9]{6}" aria-describedby="ppInvitePinMsg" placeholder="••••••">
+    <label class="pp-check">
+      <input id="ppInviteRemember" type="checkbox">
+      <span th:text="#{pr.pin.remember}" data-i18n="pr.pin.remember">Remember on this device</span>
+    </label>
+    <p id="ppInvitePinMsg" class="pp-msg" role="status" aria-live="polite" hidden></p>
+    <p class="pp-hint" th:text="#{pr.open.forgot}" data-i18n="pr.open.forgot">Forgot the PIN? Ask your host or use the recovery code.</p>
+  </div>
+</div>
+<div th:fragment="inviteState" th:if="${persist}" id="ppInviteState" class="pp-invite-state" hidden></div>
+
+<!-- Shared building blocks, cloned by persistent-rooms.js / persistent-room.js -->
+<div th:fragment="templates" th:if="${persist}" id="ppTemplates" hidden>
+
+  <template id="ppTplState">
+    <div class="pp-state">
+      <div class="pp-state-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-lock"/></svg></div>
+      <h2 class="pp-title" tabindex="-1" data-pp="title"></h2>
+      <p class="pp-text" data-pp="body"></p>
+      <div class="pp-skeleton" aria-hidden="true" hidden><i></i><i></i><i></i></div>
+      <button type="button" class="button pp-state-btn" data-pp="button" hidden></button>
+    </div>
+  </template>
+
+  <!-- Step 2 of creating / promoting: the recovery code, shown exactly once -->
+  <template id="ppTplRecovery">
+    <div class="pp-recovery">
+      <h2 class="pp-title" tabindex="-1">
+        <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-confirm"/></svg>
+        <span th:text="#{pr.created.title}" data-i18n="pr.created.title">Room created</span>
+      </h2>
+      <p class="pp-text" th:text="#{pr.created.text}" data-i18n="pr.created.text">Save this recovery code now. It is shown only once and lets you reset the PIN or delete the room.</p>
+      <div class="pp-rcode" role="group" th:attr="aria-label=#{pr.recovery.label}" data-i18n-attr="aria-label:pr.recovery.label" aria-label="Recovery code">
+        <code id="ppRecoveryCode" data-pp="code"></code>
+        <div class="pp-rcode-actions">
+          <button type="button" class="icon-button pp-icon-btn" data-pp="copy" th:attr="title=#{pr.recovery.copy},aria-label=#{pr.recovery.copy}"
+                  data-i18n-attr="title:pr.recovery.copy;aria-label:pr.recovery.copy" title="Copy recovery code" aria-label="Copy recovery code">
+            <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-copy"/></svg></button>
+          <button type="button" class="icon-button pp-icon-btn" data-pp="download" th:attr="title=#{pr.recovery.download},aria-label=#{pr.recovery.download}"
+                  data-i18n-attr="title:pr.recovery.download;aria-label:pr.recovery.download" title="Download recovery code" aria-label="Download recovery code">
+            <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-download"/></svg></button>
+        </div>
+      </div>
+      <label class="pp-check">
+        <input type="checkbox" data-pp="saved">
+        <span th:text="#{pr.recovery.saved}" data-i18n="pr.recovery.saved">I saved the recovery code</span>
+      </label>
+      <div class="pp-invite">
+        <small th:text="#{pr.invite.title}" data-i18n="pr.invite.title">Invitation for your team</small>
+        <div class="pp-invite-btns">
+          <button type="button" class="button pp-ghost" data-pp="copyWithPin">
+            <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-copy"/></svg>
+            <span th:text="#{pr.invite.withPin}" data-i18n="pr.invite.withPin">Copy invite with PIN</span></button>
+          <button type="button" class="button pp-ghost" data-pp="copyWithoutPin">
+            <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-copy"/></svg>
+            <span th:text="#{pr.invite.withoutPin}" data-i18n="pr.invite.withoutPin">Copy invite without PIN</span></button>
+        </div>
+      </div>
+      <div class="pp-actions">
+        <button type="button" class="button" data-pp="enter" disabled>
+          <span data-pp-landing th:text="#{pr.created.enter}" data-i18n="pr.created.enter">Enter room</span>
+          <span data-pp-room hidden th:text="#{pr.close}" data-i18n="pr.close">Close</span>
+        </button>
+        <button type="button" class="pp-link" data-pp="later" th:text="#{pr.created.later}" data-i18n="pr.created.later">Later – I will save the code in a moment</button>
+      </div>
+      <p class="pp-hint" th:text="#{pr.created.locked}" data-i18n="pr.created.locked">Management actions stay locked until you confirm that the recovery code is saved.</p>
+      <p class="pp-hint"><a href="/about#permanent-rooms" target="_blank" rel="noopener" th:text="#{pr.learnmore}" data-i18n="pr.learnmore">Learn more</a></p>
+    </div>
+  </template>
+
+  <!-- PIN prompt: room page after a wake-up or without a grant; also used to build a link with the PIN -->
+  <template id="ppTplPinPrompt">
+    <form class="pp-form" novalidate>
+      <div class="pp-state-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-lock"/></svg></div>
+      <h2 class="pp-title" tabindex="-1" data-pp="title" th:text="#{pr.prompt.title}" data-i18n="pr.prompt.title">This room is protected</h2>
+      <p class="pp-text"><span data-pp="text" th:text="#{pr.prompt.text}" data-i18n="pr.prompt.text">Enter the 6-digit PIN for room</span> <b data-pp="code"></b></p>
+      <label class="pp-sr" for="ppPromptPin" th:text="#{pr.label.pin}" data-i18n="pr.label.pin">PIN</label>
+      <input id="ppPromptPin" class="pp-pin-input pp-pin-mask" type="text" inputmode="numeric" autocomplete="one-time-code"
+             maxlength="6" pattern="[0-9]{6}" aria-describedby="ppPromptMsg" placeholder="••••••">
+      <p id="ppPromptMsg" class="pp-msg" role="status" aria-live="polite" hidden></p>
+      <label class="pp-check" data-pp="rememberRow">
+        <input type="checkbox" data-pp="remember">
+        <span th:text="#{pr.pin.remember}" data-i18n="pr.pin.remember">Remember on this device</span>
+      </label>
+      <div class="pp-actions">
+        <button type="submit" class="button" data-pp="submit" th:text="#{pr.open.button}" data-i18n="pr.open.button">Open room</button>
+        <button type="button" class="pp-link" data-pp="forgot" aria-expanded="false" th:text="#{pr.prompt.forgot}" data-i18n="pr.prompt.forgot">Forgot PIN? Use recovery code</button>
+        <button type="button" class="pp-link" data-pp="cancel" hidden th:text="#{pr.cancel}" data-i18n="pr.cancel">Cancel</button>
+      </div>
+      <p class="pp-hint" data-pp="forgotText" hidden th:text="#{pr.prompt.forgot.text}" data-i18n="pr.prompt.forgot.text">Ask the person who set up the room. If nobody knows the PIN any more, the host can set a new one with the recovery code (menu, Permanent room, Change PIN).</p>
+    </form>
+  </template>
+
+  <!-- Quick room becomes permanent -->
+  <template id="ppTplMake">
+    <form class="pp-form" novalidate>
+      <h2 class="pp-title" tabindex="-1" th:text="#{pr.make.title}" data-i18n="pr.make.title">Make this room permanent</h2>
+      <p class="pp-text" th:text="#{pr.make.text}" data-i18n="pr.make.text">Pick a PIN for the room. The current round is not interrupted and everyone stays in.</p>
+      <label class="pp-label" for="ppMakePin" th:text="#{pr.label.pin6}" data-i18n="pr.label.pin6">PIN (6 digits)</label>
+      <input id="ppMakePin" class="pp-pin-input" type="text" inputmode="numeric" autocomplete="off"
+             maxlength="6" pattern="[0-9]{6}" aria-describedby="ppMakeMsg ppMakeHelp" placeholder="••••••">
+      <p id="ppMakeHelp" class="pp-hint" th:text="#{pr.pin.help}" data-i18n="pr.pin.help">Everyone who joins needs this PIN. Share it with your team separately from the link.</p>
+      <p id="ppMakeMsg" class="pp-msg" role="status" aria-live="polite" hidden></p>
+      <ul class="pp-facts">
+        <li><svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-calendar"/></svg>
+          <span th:text="#{pr.facts.keep}" data-i18n="pr.facts.keep">Kept 180 days after last use – every visit starts the clock again.</span></li>
+        <li><svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-person"/></svg>
+          <span><span th:text="#{pr.facts.store}" data-i18n="pr.facts.store">Stored: settings, round results and who took part in which meeting. Never: individual votes.</span>
+            <a href="/about#permanent-rooms" target="_blank" rel="noopener" th:text="#{pr.learnmore}" data-i18n="pr.learnmore">Learn more</a></span></li>
+      </ul>
+      <div class="pp-actions">
+        <button type="submit" class="button" data-pp="submit" th:text="#{pr.make.button}" data-i18n="pr.make.button">Make permanent</button>
+        <button type="button" class="pp-link" data-pp="cancel" th:text="#{pr.cancel}" data-i18n="pr.cancel">Cancel</button>
+      </div>
+    </form>
+  </template>
+
+  <!-- Actions that need the recovery code: change PIN, new recovery code, delete -->
+  <template id="ppTplSecret">
+    <form class="pp-form" novalidate>
+      <h2 class="pp-title" tabindex="-1" data-pp="title"></h2>
+      <p class="pp-text" data-pp="text"></p>
+      <label class="pp-label" for="ppSecretCode" th:text="#{pr.dlg.recoveryLabel}" data-i18n="pr.dlg.recoveryLabel">Recovery code</label>
+      <input id="ppSecretCode" class="pp-code-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+             maxlength="40" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" aria-describedby="ppSecretMsg">
+      <div data-pp="newPinRow" hidden>
+        <label class="pp-label" for="ppSecretPin" th:text="#{pr.dlg.newPin}" data-i18n="pr.dlg.newPin">New PIN (6 digits)</label>
+        <input id="ppSecretPin" class="pp-pin-input" type="text" inputmode="numeric" autocomplete="off"
+               maxlength="6" pattern="[0-9]{6}" placeholder="••••••">
+      </div>
+      <p id="ppSecretMsg" class="pp-msg" role="status" aria-live="polite" hidden></p>
+      <div class="pp-actions">
+        <button type="submit" class="button" data-pp="submit"></button>
+        <button type="button" class="pp-link" data-pp="cancel" th:text="#{pr.cancel}" data-i18n="pr.cancel">Cancel</button>
+      </div>
+    </form>
+  </template>
+</div>
+
+<!-- Room page: dialog shell (content cloned from the templates above) -->
+<div th:fragment="dialogShell" th:if="${persist}" id="ppDialog" class="pp-dialog-overlay" hidden>
+  <div class="pp-dialog-backdrop"></div>
+  <div class="pp-dialog" role="dialog" aria-modal="true" tabindex="-1"></div>
+</div>
+
+<!-- Room page: banners above the topic row -->
+<div th:fragment="roomBanners" th:if="${persist}" id="ppBanners" class="pp-banners">
+  <div id="ppWelcome" class="pp-banner" role="status" hidden>
+    <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-history"/></svg>
+    <div class="pp-banner-text"><b th:text="#{pr.banner.welcome}" data-i18n="pr.banner.welcome">Welcome back!</b>
+      <span id="ppWelcomeText"></span></div>
+    <button type="button" id="ppWelcomeClose" class="icon-button pp-icon-btn" th:attr="title=#{pr.banner.dismiss},aria-label=#{pr.banner.dismiss}"
+            data-i18n-attr="title:pr.banner.dismiss;aria-label:pr.banner.dismiss" title="Dismiss" aria-label="Dismiss">
+      <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-cancel"/></svg></button>
+  </div>
+  <div id="ppSaveError" class="pp-banner pp-banner--warn" role="alert" hidden>
+    <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-warn"/></svg>
+    <div class="pp-banner-text"><b th:text="#{pr.banner.error.title}" data-i18n="pr.banner.error.title">Could not save.</b>
+      <span th:text="#{pr.banner.error.text}" data-i18n="pr.banner.error.text">The room keeps working in memory. Export the room file to be safe.</span></div>
+    <button type="button" id="ppSaveErrorExport" class="button pp-banner-btn" hidden>
+      <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-download"/></svg>
+      <span th:text="#{pr.banner.export}" data-i18n="pr.banner.export">Export</span></button>
+  </div>
+  <p id="ppAttendance" class="pp-attendance" hidden>
+    <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-info"/></svg>
+    <span th:text="#{pr.attendance}" data-i18n="pr.attendance">Attendance is recorded: names only, never votes.</span></p>
+</div>
+
+<!-- Menu: Invite group. One self-contained block (phones only) so it can be moved without changes elsewhere. -->
+<div th:fragment="menuInvite" th:if="${persist}" id="ppMenuInvite" class="menu-section menu-section--invite" role="group" aria-labelledby="ppMenuInviteHeading">
+  <h4 id="ppMenuInviteHeading" class="section-title menu-label" th:text="#{menu.invite.title}" data-i18n="menu.invite.title">Invite</h4>
+  <button type="button" id="ppMenuCopyInvite" class="menu-item pp-menu-row">
+    <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-link"/></svg></span>
+    <span class="pp-menu-text"><strong th:text="#{menu.invite.copy}" data-i18n="menu.invite.copy">Copy invite link</strong>
+      <small th:text="#{menu.invite.copy.sub}" data-i18n="menu.invite.copy.sub">Share it with your team</small></span>
+  </button>
+  <button type="button" id="ppMenuCopyInvitePin" class="menu-item pp-menu-row" hidden>
+    <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-lock"/></svg></span>
+    <span class="pp-menu-text"><strong th:text="#{menu.invite.copyPin}" data-i18n="menu.invite.copyPin">Copy invite link with PIN</strong>
+      <small th:text="#{menu.invite.copyPin.sub}" data-i18n="menu.invite.copyPin.sub">One click for your team – share it only inside the team</small></span>
+  </button>
+</div>
+
+<!-- Menu: Permanent room group -->
+<div th:fragment="menuPermanent" th:if="${persist}" id="ppMenuPerm" class="menu-section menu-section--permanent" role="group" aria-labelledby="ppMenuPermHeading" hidden>
+  <h4 id="ppMenuPermHeading" class="section-title section-title-with-icon menu-label">
+    <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-lock"/></svg>
+    <span th:text="#{menu.perm.title}" data-i18n="menu.perm.title">Permanent room</span>
+  </h4>
+
+  <!-- quick room, host -->
+  <button type="button" id="ppMenuMake" class="menu-item pp-menu-row" data-pp-show="quick-host" hidden aria-haspopup="dialog">
+    <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-lock"/></svg></span>
+    <span class="pp-menu-text"><strong th:text="#{menu.perm.make}" data-i18n="menu.perm.make">Make this room permanent…</strong>
+      <small th:text="#{menu.perm.make.sub}" data-i18n="menu.perm.make.sub">Keep code, settings and history with a PIN</small></span>
+    <svg class="pp-chevron pp-status-icon" aria-hidden="true"><use href="#pp-icon-chevron-right"/></svg>
+  </button>
+  <!-- quick room, guest -->
+  <div class="menu-item pp-menu-row pp-menu-info" data-pp-show="quick-guest" hidden>
+    <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-info"/></svg></span>
+    <span class="pp-menu-text"><small th:text="#{menu.perm.quickInfo}" data-i18n="menu.perm.quickInfo">Quick room – the history is kept until everyone leaves. Export it to keep it.</small></span>
+  </div>
+
+  <!-- permanent room, everyone -->
+  <div class="menu-item pp-menu-row pp-menu-info" data-pp-show="perm-guest" hidden>
+    <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-cloud"/></svg></span>
+    <span class="pp-menu-text"><strong th:text="#{menu.perm.guest}" data-i18n="menu.perm.guest">Saved for the next meeting</strong>
+      <small th:text="#{menu.perm.guest.sub}" data-i18n="menu.perm.guest.sub">PIN protected · attendance (names, never votes) is recorded</small></span>
+  </div>
+  <!-- permanent room, host -->
+  <div class="menu-item pp-menu-row pp-menu-info" id="ppMenuKept" data-pp-show="perm-host" hidden>
+    <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-calendar"/></svg></span>
+    <span class="pp-menu-text"><strong id="ppMenuKeptText">Kept until …</strong>
+      <small th:text="#{menu.perm.kept.sub}" data-i18n="menu.perm.kept.sub">180 days after last use – every visit renews it.</small></span>
+  </div>
+  <button type="button" id="ppMenuPending" class="menu-item pp-menu-row" data-pp-show="perm-host-pending" hidden aria-haspopup="dialog">
+    <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-key"/></svg></span>
+    <span class="pp-menu-text"><strong th:text="#{menu.perm.pending}" data-i18n="menu.perm.pending">Save your recovery code</strong>
+      <small th:text="#{menu.perm.pending.sub}" data-i18n="menu.perm.pending.sub">Management actions are locked until you confirm it.</small></span>
+    <svg class="pp-chevron pp-status-icon" aria-hidden="true"><use href="#pp-icon-chevron-right"/></svg>
+  </button>
+  <button type="button" id="ppMenuPin" class="menu-item pp-menu-row" data-pp-show="perm-host" hidden aria-haspopup="dialog">
+    <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-lock"/></svg></span>
+    <span class="pp-menu-text"><strong th:text="#{menu.perm.pin}" data-i18n="menu.perm.pin">Change PIN</strong>
+      <small th:text="#{menu.perm.pin.sub}" data-i18n="menu.perm.pin.sub">Needs the recovery code</small></span>
+    <svg class="pp-chevron pp-status-icon" aria-hidden="true"><use href="#pp-icon-chevron-right"/></svg>
+  </button>
+  <button type="button" id="ppMenuRecovery" class="menu-item pp-menu-row" data-pp-show="perm-host" hidden aria-haspopup="dialog">
+    <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-key"/></svg></span>
+    <span class="pp-menu-text"><strong th:text="#{menu.perm.recovery}" data-i18n="menu.perm.recovery">New recovery code</strong>
+      <small th:text="#{menu.perm.recovery.sub}" data-i18n="menu.perm.recovery.sub">Invalidates the old one</small></span>
+    <svg class="pp-chevron pp-status-icon" aria-hidden="true"><use href="#pp-icon-chevron-right"/></svg>
+  </button>
+  <button type="button" id="ppMenuExport" class="menu-item pp-menu-row" data-pp-show="perm-host" hidden>
+    <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-download"/></svg></span>
+    <span class="pp-menu-text"><strong th:text="#{menu.perm.export}" data-i18n="menu.perm.export">Export room file</strong>
+      <small th:text="#{menu.perm.export.sub}" data-i18n="menu.perm.export.sub">JSON · settings, history, meetings</small></span>
+  </button>
+  <button type="button" id="ppMenuDelete" class="menu-item pp-menu-row pp-danger" data-pp-show="perm-host" hidden aria-haspopup="dialog">
+    <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-delete"/></svg></span>
+    <span class="pp-menu-text"><strong th:text="#{menu.perm.delete}" data-i18n="menu.perm.delete">Delete room permanently</strong>
+      <small th:text="#{menu.perm.delete.sub}" data-i18n="menu.perm.delete.sub">Removes history and PIN</small></span>
+  </button>
+</div>

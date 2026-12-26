@@ -9,7 +9,8 @@
   <div th:replace="~{fragments/menu :: appMenu(showSeq=${false}, showAuto=${false}, showRoom=${false})}"></div>
   <th:block th:replace="~{fragments/app-header :: headerScripts}"></th:block>
 
-  <main class="container about-container">
+  <main class="container about-container"
+        th:with="persist=${@environment.getProperty('features.persistentRooms.enabled', 'false') == 'true'}">
     <h1 class="app-title">
       <span th:text="#{about.heading}" data-i18n="about.heading">Free Online Planning Poker for Agile Teams</span>
     </h1>
@@ -88,10 +89,72 @@
         <li th:text="#{about.features.outliers}" data-i18n="about.features.outliers">Highlights for notably different estimates as a discussion aid</li>
         <li th:text="#{about.features.spectator}" data-i18n="about.features.spectator">Host controls and spectator mode</li>
         <li th:text="#{about.features.topic}" data-i18n="about.features.topic">Estimation topics with an optional ticket link</li>
-        <li th:text="#{about.features.history}" data-i18n="about.features.history">Round history with optional CSV/JSON export (kept only while the room is active)</li>
+        <li th:unless="${persist}" th:text="#{about.features.history}" data-i18n="about.features.history">Round history with optional CSV/JSON export (kept while the room is open)</li>
+        <li th:if="${persist}" th:text="#{about.features.history.persistent}" data-i18n="about.features.history.persistent">Round history with optional CSV/JSON export (kept while the room is open, or permanently in permanent rooms)</li>
+        <li th:if="${persist}" th:text="#{about.features.persistent}" data-i18n="about.features.persistent">Permanent rooms with a PIN: code, settings and round history stay for the next meeting</li>
         <li th:text="#{about.features.themes}" data-i18n="about.features.themes">English and German with Light, Dark and System appearance</li>
         <li th:text="#{about.features.responsive}" data-i18n="about.features.responsive">Designed for desktop, tablet and smartphone</li>
       </ul>
+      <p class="about-teaser" th:if="${persist}"><a href="#permanent-rooms" th:text="#{about.perm.teaser}" data-i18n="about.perm.teaser">Permanent rooms: keep your room code, settings and round history between meetings, protected by a PIN. See the questions below.</a></p>
+    </section>
+
+    <!-- Permanent rooms (only while the feature flag is on) -->
+    <section id="permanent-rooms" class="about-section about-permanent" th:if="${persist}" aria-labelledby="permanentRoomsTitle">
+      <h2 id="permanentRoomsTitle" th:text="#{about.perm.title}" data-i18n="about.perm.title">Permanent rooms</h2>
+      <p class="lead" th:text="#{about.perm.intro}" data-i18n="about.perm.intro">Normally a Planning Poker room disappears as soon as the last person leaves. A permanent room does not: it keeps its code, its settings and the history of your rounds, so your team can come back to the same room next week or next month and simply carry on.</p>
+      <div class="faq-list">
+        <details class="faq-item" id="faq-what">
+          <summary th:text="#{about.perm.q.what}" data-i18n="about.perm.q.what">What is a permanent room?</summary>
+          <p th:text="#{about.perm.a.what.1}" data-i18n="about.perm.a.what.1">A permanent room is your team's own room that is still there next time. It keeps the room code, your settings (card deck, special cards, auto-reveal) and the history of your rounds.</p>
+          <p th:text="#{about.perm.a.what.2}" data-i18n="about.perm.a.what.2">There is no account and no sign-up. A quick room works exactly as before.</p>
+        </details>
+        <details class="faq-item" id="faq-make">
+          <summary th:text="#{about.perm.q.make}" data-i18n="about.perm.q.make">How do I make my room permanent?</summary>
+          <p th:text="#{about.perm.a.make.1}" data-i18n="about.perm.a.make.1">Only the host can do this. Open the menu in your room and choose "Make this room permanent". You pick a PIN and save a recovery code. That takes about half a minute, and the current round is not interrupted.</p>
+        </details>
+        <details class="faq-item" id="faq-pin">
+          <summary th:text="#{about.perm.q.pin}" data-i18n="about.perm.q.pin">What is the PIN for?</summary>
+          <p th:text="#{about.perm.a.pin.1}" data-i18n="about.perm.a.pin.1">The PIN has six digits. Everyone who joins a permanent room needs it, because the room code alone is not enough. This keeps people out who just guess a code.</p>
+          <p th:text="#{about.perm.a.pin.2}" data-i18n="about.perm.a.pin.2">You can copy the invitation with or without the PIN. A link with the PIN lets your team in with one click, so treat it like a key and share it only inside your team.</p>
+          <p th:text="#{about.perm.a.pin.3}" data-i18n="about.perm.a.pin.3">Be realistic about it: the PIN is a lock on the door, not a safe. It keeps out the curious. It is not meant for secrets. After several wrong tries, the room asks to wait for a while.</p>
+        </details>
+        <details class="faq-item" id="faq-recovery">
+          <summary th:text="#{about.perm.q.recovery}" data-i18n="about.perm.q.recovery">What is the recovery code?</summary>
+          <p th:text="#{about.perm.a.recovery.1}" data-i18n="about.perm.a.recovery.1">Think of it as the spare key for running the room. It looks like this: RK7M-4QXD-93TA. You see it exactly once, right after you make the room permanent. Please keep it in a password manager or somewhere safe.</p>
+          <p th:text="#{about.perm.a.recovery.2}" data-i18n="about.perm.a.recovery.2">With the recovery code you can set a new PIN, delete the room or hand the room over to someone else, for example when the Scrum Master changes. It does not let you into the room; that is what the PIN does. So the team can meet without anyone being able to change or delete the room.</p>
+          <p th:text="#{about.perm.a.recovery.3}" data-i18n="about.perm.a.recovery.3">If you lose it, nothing breaks. The room keeps working and the PIN keeps working. You just cannot change the PIN or delete the room yourself anymore, and the room is removed automatically once it has been unused for 180 days. If it is urgent, use the contact in the imprint.</p>
+          <p th:text="#{about.perm.a.recovery.4}" data-i18n="about.perm.a.recovery.4">We only store a fingerprint of the code, not the code itself, so we cannot show it to you again.</p>
+        </details>
+        <details class="faq-item" id="faq-stored">
+          <summary th:text="#{about.perm.q.stored}" data-i18n="about.perm.q.stored">What exactly is stored?</summary>
+          <p th:text="#{about.perm.a.stored.1}" data-i18n="about.perm.a.stored.1">Stored: the room code, your settings, the round history (topic, link, result and distribution of up to 100 rounds), and a list of your meetings. For each meeting we note the date, the duration, the number of rounds, the number of participants and their names.</p>
+          <p th:text="#{about.perm.a.stored.2}" data-i18n="about.perm.a.stored.2">Never stored: individual votes. Nobody can tell afterwards who voted what, not even we.</p>
+          <p th:text="#{about.perm.a.stored.3}" data-i18n="about.perm.a.stored.3">PIN and recovery code are stored only as fingerprints that cannot be turned back into the original.</p>
+          <p th:text="#{about.perm.a.stored.4}" data-i18n="about.perm.a.stored.4">The names appear only as "took part". Only the host sees them, in the export of the room file. We keep the last 200 meetings, and names are removed after 12 months while dates and numbers stay. A note in the room tells everyone that attendance is recorded.</p>
+          <p th:text="#{about.perm.a.stored.5}" data-i18n="about.perm.a.stored.5">Topics and links are saved as you typed them. Please do not put confidential or personal data into them.</p>
+        </details>
+        <details class="faq-item" id="faq-howlong">
+          <summary th:text="#{about.perm.q.howlong}" data-i18n="about.perm.q.howlong">How long is the room kept?</summary>
+          <p th:text="#{about.perm.a.howlong.1}" data-i18n="about.perm.a.howlong.1">For 180 days after the last time someone used it. Every visit starts the 180 days again, so a room that meets every two weeks never expires.</p>
+          <p th:text="#{about.perm.a.howlong.2}" data-i18n="about.perm.a.howlong.2">A room that nobody has opened for 180 days is deleted automatically. After that, the room code is free again. The host can also delete the room at any time.</p>
+        </details>
+        <details class="faq-item" id="faq-quick">
+          <summary th:text="#{about.perm.q.quick}" data-i18n="about.perm.q.quick">What about history in a quick room?</summary>
+          <p th:text="#{about.perm.a.quick.1}" data-i18n="about.perm.a.quick.1">It works as before. Everyone can see the history during the meeting, and the host can export it. When the room closes, the history is gone. If you want to keep it, export it before you leave or make the room permanent.</p>
+        </details>
+        <details class="faq-item" id="faq-forgot">
+          <summary th:text="#{about.perm.q.forgot}" data-i18n="about.perm.q.forgot">We forgot the PIN. What now?</summary>
+          <p th:text="#{about.perm.a.forgot.1}" data-i18n="about.perm.a.forgot.1">First ask the person who set the room up. If nobody knows it anymore, use the recovery code to set a new PIN.</p>
+        </details>
+        <details class="faq-item" id="faq-fail">
+          <summary th:text="#{about.perm.q.fail}" data-i18n="about.perm.q.fail">What happens if saving does not work?</summary>
+          <p th:text="#{about.perm.a.fail.1}" data-i18n="about.perm.a.fail.1">Your meeting is not affected. The room keeps running, and a small "Not saved" label appears next to the room code. The host can export the history right away to be safe. As soon as saving works again, the label disappears.</p>
+        </details>
+        <details class="faq-item" id="faq-slow">
+          <summary th:text="#{about.perm.q.slow}" data-i18n="about.perm.q.slow">Why did opening the room take a moment?</summary>
+          <p th:text="#{about.perm.a.slow.1}" data-i18n="about.perm.a.slow.1">After a longer break, your room has to be loaded first. That can take a few seconds, then settings and history are back. Quick rooms are not affected.</p>
+        </details>
+      </div>
     </section>
 
     <!-- Technology -->

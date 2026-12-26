@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale}" lang="en">
 <head th:replace="~{fragments/head :: head(page='room')}"></head>
-<body class="page-room">
+<body class="page-room" th:with="persist=${@environment.getProperty('features.persistentRooms.enabled', 'false') == 'true'}" th:classappend="${persist} ? 'pp-persist'">
 
   <!-- App menu (fragment) -->
   <div th:replace="~{fragments/app-header :: appHeader}"></div>
@@ -21,7 +21,17 @@
         <dt><span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-room"/></svg></span><span class="mi-label" th:text="#{label.room}" data-i18n="label.room">Room:</span></dt>
         <dd>
           <div class="room-with-actions">
+            <span id="ppLock" class="pp-lock" th:if="${persist}" hidden th:attr="title=#{pr.lock.title}" data-i18n-attr="title:pr.lock.title" title="Permanent room, protected by a PIN">
+              <svg class="pp-chip-icon" aria-hidden="true"><use href="#pp-icon-lock"/></svg><span class="pp-sr" th:text="#{pr.lock.title}" data-i18n="pr.lock.title">Permanent room, protected by a PIN</span></span>
             <strong id="roomCodeVal" th:text="${roomCode}">demo</strong>
+            <span id="ppStatus" class="pp-status" th:if="${persist}" data-state="saved" role="status" hidden>
+              <svg class="pp-chip-icon pp-st-saved" aria-hidden="true"><use href="#pp-icon-cloud"/></svg>
+              <svg class="pp-chip-icon pp-st-saving" aria-hidden="true"><use href="#pp-icon-spin"/></svg>
+              <svg class="pp-chip-icon pp-st-error" aria-hidden="true"><use href="#pp-icon-cloud-off"/></svg>
+              <em class="pp-st-saved" th:text="#{pr.status.saved}" data-i18n="pr.status.saved">Saved</em>
+              <em class="pp-st-saving" th:text="#{pr.status.saving}" data-i18n="pr.status.saving">Saving…</em>
+              <em class="pp-st-error" th:text="#{pr.status.error}" data-i18n="pr.status.error">Not saved</em>
+            </span>
             <button id="copyRoomLink"
                     class="icon-button"
                     type="button"
@@ -35,6 +45,7 @@
 
     <div class="room-layout">
       <div class="room-main">
+    <div th:replace="~{fragments/persistent :: roomBanners}"></div>
     <!-- Active estimation topic panel (inline edit for hosts) -->
     <div id="topicRow" class="topic-row" aria-labelledby="topicPanelHeading">
       <svg class="topic-panel-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -211,7 +222,8 @@
           <span th:text="#{history.empty.body}" data-i18n="history.empty.body">Every reveal adds an entry here – topic, link and result. No names, no individual votes.</span>
         </div>
         <ol id="historyList" class="history-list"></ol>
-        <p class="history-foot" th:text="#{history.footer}" data-i18n="history.footer">Kept only while the room is active – no permanent storage. The host can export CSV or JSON.</p>
+        <p id="historyFoot" class="history-foot" th:text="#{history.footer}" data-i18n="history.footer">Kept only while the room is active – no permanent storage. The host can export CSV or JSON.</p>
+        <p id="historyQuickHint" class="history-quick-hint" th:if="${persist}" hidden th:text="#{pr.history.quickHint}" data-i18n="pr.history.quickHint">The history is lost when the room closes. Export it, or make the room permanent.</p>
       </section>
     </div>
 
@@ -219,10 +231,14 @@
 
   </div>
 
+  <div th:replace="~{fragments/persistent :: dialogShell}"></div>
+  <div th:replace="~{fragments/persistent :: templates}"></div>
   <script defer th:src="@{/js/identity.js?v=2}"></script>
   <!-- Room connector (bump v-param if clients cache JS) -->
-  <script defer th:src="@{/js/room.js?v=76}"
+  <script defer th:src="@{/js/room.js?v=77}"
           th:attr="data-participant=${participantName},data-room=${roomCode}"></script>
+  <script th:if="${persist}" defer th:src="@{/js/persistent-rooms.js?v=1}"></script>
+  <script th:if="${persist}" defer th:src="@{/js/persistent-room.js?v=1}"></script>
 
   <div th:replace="~{fragments/footer :: footer}"></div>
 </body>

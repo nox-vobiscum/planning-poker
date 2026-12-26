@@ -36,7 +36,9 @@ for (const width of [375, 768, 769, 1280]) {
     await expect(lastMenuLink).toBeFocused();
     await expect(lastMenuLink).toBeInViewport();
     await page.keyboard.press('Tab');
-    await expect(page.locator('#menuLangDE')).toBeFocused();
+    // Phones with permanent rooms enabled start with the Invite group.
+    const permanent = (await page.request.get('/api/persistent-rooms/config')).status() === 200;
+    await expect(page.locator(permanent && width <= 600 ? '#ppMenuCopyInvite' : '#menuLangDE')).toBeFocused();
     const specialsToggle = page.locator('#menuSpecialsToggle');
     if (!await specialsToggle.isChecked()) await specialsToggle.click();
     const special = page.locator('#rowSpecialsPick .spc').first();

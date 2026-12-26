@@ -39,15 +39,18 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, heig
           const dockBox = await dock.boundingBox();
           expect(footerBox!.y + footerBox!.height).toBeLessThanOrEqual(dockBox!.y + 1);
         }
-        await page.locator('#copyRoomLink').scrollIntoViewIfNeeded();
-        const copyBox = await page.locator('#copyRoomLink').boundingBox();
-        expect(copyBox!.width).toBeGreaterThanOrEqual(40);
-        expect(copyBox!.height).toBeGreaterThanOrEqual(40);
-        expect(await page.locator('#copyRoomLink').evaluate(button => {
-          const rect = button.getBoundingClientRect();
-          const painted = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-          return painted === button || button.contains(painted);
-        })).toBe(true);
+        // With permanent rooms enabled the button lives in the menu on phones (see persistent-rooms.spec.ts).
+        if (await page.locator('#copyRoomLink').isVisible()) {
+          await page.locator('#copyRoomLink').scrollIntoViewIfNeeded();
+          const copyBox = await page.locator('#copyRoomLink').boundingBox();
+          expect(copyBox!.width).toBeGreaterThanOrEqual(40);
+          expect(copyBox!.height).toBeGreaterThanOrEqual(40);
+          expect(await page.locator('#copyRoomLink').evaluate(button => {
+            const rect = button.getBoundingClientRect();
+            const painted = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+            return painted === button || button.contains(painted);
+          })).toBe(true);
+        }
       }
 
       await trigger.click();

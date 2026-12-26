@@ -22,6 +22,15 @@ for (const mode of ['light', 'dark', 'system-light', 'system-dark']) {
         await expect(link).toHaveAccessibleName(`${lang === 'de' ? 'Zurück zu Raum' : 'Return to room'} ${room}`);
         await expect(name).toHaveText(room);
         await expect(link).toHaveAttribute('href', `/room?roomCode=${room}&participantName=Returner`);
+        if (path === '/about') {
+          // The long about page repeats the way back next to the bottom call-to-action.
+          const bottom = page.locator('#roomReturnLinkBottom');
+          await bottom.scrollIntoViewIfNeeded();
+          await expect(bottom).toBeVisible();
+          await expect(bottom).toHaveAttribute('href', `/room?roomCode=${room}&participantName=Returner`);
+          await expect(page.locator('#roomReturnNameBottom')).toHaveText(room);
+          await page.evaluate(() => window.scrollTo(0, 0));
+        }
         await expect(link).toBeInViewport();
         await expect(link).toHaveCSS('text-decoration-line', 'none');
         await expect(name).toHaveCSS('text-overflow', 'ellipsis');

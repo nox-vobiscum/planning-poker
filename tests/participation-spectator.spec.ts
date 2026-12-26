@@ -30,7 +30,7 @@ async function ensureMenuOpen(page) {
 async function ensureMenuClosed(page) {
   const overlay = page.locator('#appMenuOverlay');
   if (await overlay.isVisible().catch(()=>false)) {
-    await page.locator('#menuCloseButton').click();
+    await page.keyboard.press('Escape');
     await expect(overlay).toBeHidden();
   }
 }

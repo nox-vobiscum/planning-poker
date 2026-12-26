@@ -143,7 +143,7 @@ test('guest/spectator and forged self targets cannot invoke the action UI', asyn
     // Participation state does not remove host permissions.
     await host.locator('#menuButton').click();
     await host.locator('#menuParticipationToggle').uncheck({ force: true });
-    await host.locator('#menuCloseButton').click();
+    await host.keyboard.press('Escape');
     await expect(row(host, 'Host')).toHaveClass(/spectator/);
     await expect(row(host, 'Host')).toHaveClass(/is-host/);
     await expect(row(host, 'Guest').locator('.participant-more')).toBeVisible();
@@ -164,7 +164,7 @@ test('guest/spectator and forged self targets cannot invoke the action UI', asyn
     // Re-enabling estimation leaves the same host permissions in place.
     await host.locator('#menuButton').click();
     await host.locator('#menuParticipationToggle').check({ force: true });
-    await host.locator('#menuCloseButton').click();
+    await host.keyboard.press('Escape');
     await expect(row(host, 'Host')).not.toHaveClass(/spectator/);
     await expect(row(host, 'Guest').locator('.participant-more')).toBeVisible();
   } finally { await p.close(); }

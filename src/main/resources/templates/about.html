@@ -5,7 +5,7 @@
 
   <!-- App menu -->
   <div th:replace="~{fragments/app-header :: appHeader}"></div>
-  <div th:replace="~{fragments/room-return :: roomReturn}"></div>
+  <div th:replace="~{fragments/room-return :: roomReturn('')}"></div>
   <div th:replace="~{fragments/menu :: appMenu(showSeq=${false}, showAuto=${false}, showRoom=${false})}"></div>
   <th:block th:replace="~{fragments/app-header :: headerScripts}"></th:block>
 
@@ -104,6 +104,7 @@
 
     <!-- CTA -->
     <section class="about-cta">
+      <div th:replace="~{fragments/room-return :: roomReturn('Bottom')}"></div>
       <a th:href="@{/}" class="button button-primary">
         <span th:text="#{about.cta.start}" data-i18n="about.cta.start">Start Estimating Now</span>
       </a>

@@ -6,16 +6,8 @@
     <div class="menu-backdrop" data-close></div>
 
     <div class="menu-panel" role="dialog" aria-modal="true"
-         aria-labelledby="menuTitle" tabindex="-1">
-
-      <!-- Header / title -->
-      <div class="menu-header">
-        <h3 id="menuTitle" data-i18n="menu.settings">Settings</h3>
-        <button id="menuCloseButton" class="icon-button" type="button"
-                th:attr="aria-label=#{menu.close},title=#{menu.close}"
-                data-i18n-attr="aria-label:menu.close;title:menu.close"
-                aria-label="Close menu" title="Close menu">&#x2715;</button>
-      </div>
+         th:attr="aria-label=#{menu.settings}" data-i18n-attr="aria-label:menu.settings"
+         aria-label="Settings" tabindex="-1">
 
       <div class="menu-preferences">
         <!-- Reuse the language adapter in the menu. -->
@@ -47,9 +39,6 @@
           </div>
         </div>
       </div>
-
-      <a th:if="${showSeq}" href="#menuSequenceHeading" id="roomSettingsEntry"
-         class="menu-label" data-i18n="menu.roomSettings">Room settings</a>
 
       <!-- Card sequence -->
       <div class="menu-section menu-section--sequence" role="group" aria-labelledby="menuSequenceHeading" th:if="${showSeq}">
@@ -223,7 +212,7 @@
 
 
     <!-- Load JS -->
-  <script defer src="/js/menu.js?v=53"></script>
+  <script defer src="/js/menu.js?v=54"></script>
   <script defer src="/js/specials-bridge.js?v=3"></script>
 
 </th:block>

@@ -10,10 +10,9 @@ for (const width of [375, 768, 769, 1280]) {
       document.addEventListener('pp:menu-open', () => (window as any).__opens++);
     });
     const trigger = page.locator('#menuButton');
-    const close = page.locator('#menuCloseButton');
     const panel = page.getByRole('dialog');
     await trigger.click();
-    await expect(close).toBeFocused();
+    await expect(panel).toBeFocused();
     await expect(panel).toHaveAccessibleName(/Settings|Einstellungen/);
     await expect(page.locator('.app-header')).toHaveAttribute('inert', '');
     await expect(page.locator('html')).toHaveClass(/menu-scroll-locked/);
@@ -37,7 +36,7 @@ for (const width of [375, 768, 769, 1280]) {
     await expect(lastMenuLink).toBeFocused();
     await expect(lastMenuLink).toBeInViewport();
     await page.keyboard.press('Tab');
-    await expect(close).toBeFocused();
+    await expect(page.locator('#menuLangDE')).toBeFocused();
     const specialsToggle = page.locator('#menuSpecialsToggle');
     if (!await specialsToggle.isChecked()) await specialsToggle.click();
     const special = page.locator('#rowSpecialsPick .spc').first();
@@ -50,10 +49,10 @@ for (const width of [375, 768, 769, 1280]) {
     await expect(page.locator('html')).not.toHaveClass(/menu-scroll-locked/);
     await trigger.click();
     await page.setViewportSize({ width: width <= 768 ? 1280 : 375, height: 600 });
-    await expect(close).toBeFocused();
+    await expect(panel).toBeFocused();
     expect(await page.evaluate(() => (window as any).__opens)).toBe(2);
     await page.screenshot({ path: testInfo.outputPath('settings.png') });
-    await close.click();
+    await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
     await expect(trigger).toBeFocused();
     await trigger.click();
@@ -70,7 +69,7 @@ test('settings restores existing locks and page scroll', async ({ page }) => {
     document.documentElement.classList.add('menu-scroll-locked');
   });
   await page.locator('#menuButton').click();
-  await page.locator('#menuCloseButton').click();
+  await page.keyboard.press('Escape');
   await expect(page.locator('footer')).toHaveAttribute('inert', '');
   await expect(page.locator('html')).toHaveClass(/menu-scroll-locked/);
   await page.evaluate(() => document.documentElement.classList.remove('menu-scroll-locked'));

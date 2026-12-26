@@ -66,3 +66,53 @@ test('special cards follow the menu order in the card grid', async ({ page }) =>
   const specials = values.filter(v => ['☕', '💬', '🔭', '🎯', '⏳', '🔗', '⚠️'].includes(v!));
   expect(specials).toEqual(['☕', '💬', '🔭', '🎯', '⏳', '🔗', '⚠️']);
 });
+
+test('the result is fixed at the reveal: a sleeping or leaving voter stays counted, late votes are ignored, next round skips them', async ({ browser }) => {
+  const room = newRoomCode('CR020');
+  const contexts = await Promise.all([browser.newContext(), browser.newContext(), browser.newContext()]);
+  const [host, anna, ben] = await Promise.all(contexts.map(c => c.newPage()));
+  try {
+    await host.goto(roomUrlFor('Host', room) + '&lang=en');
+    await expect(host.locator('body')).toHaveClass(/is-host/);
+    await anna.addInitScript(() => {
+      const send = WebSocket.prototype.send;
+      WebSocket.prototype.send = function (data) { (window as any).__ws = this; return send.call(this, data); };
+    });
+    await anna.goto(roomUrlFor('Anna', room) + '&lang=en');
+    await ben.goto(roomUrlFor('Ben', room) + '&lang=en');
+    await expect(host.locator('#liveParticipantList .participant-row')).toHaveCount(3);
+
+    await host.locator('#cardGrid button[data-value="3"]').click();
+    await anna.locator('#cardGrid button[data-value="5"]').click();
+    await ben.locator('#cardGrid button[data-value="8"]').click();
+    await reveal(host);
+    await expect(host.locator('#averageVote')).toHaveText(/^5[.,]33$/);
+    await expect(host.locator('.dist-head')).toContainText('3 / 3');
+
+    // Ben's device drops after the reveal and stays away longer than the 2 s grace period.
+    await contexts[2].close();
+    await expect(host.locator('#liveParticipantList .participant-row.disconnected')).toHaveCount(1, { timeout: 10_000 });
+    await host.waitForTimeout(1500);
+    await expect(host.locator('#averageVote')).toHaveText(/^5[.,]33$/);
+    await expect(host.locator('.dist-head')).toContainText('3 / 3');
+    await expect(host.locator('.dist-chips .vote-chip')).toHaveCount(3);
+    const benRow = host.locator('#liveParticipantList .participant-row', { hasText: 'Ben' });
+    await expect(benRow.locator('.vote-chip')).toHaveText('8');
+
+    // A late vote after the reveal does not change the result.
+    await anna.evaluate(() => (window as any).__ws.send('vote:Anna:13'));
+    await host.waitForTimeout(700);
+    await expect(host.locator('#averageVote')).toHaveText(/^5[.,]33$/);
+
+    // Next round: Ben is inactive and neither counted nor waited for.
+    await host.locator('#resetButton').click();
+    await host.locator('#cardGrid button[data-value="3"]').click();
+    await anna.locator('#cardGrid button[data-value="5"]').click();
+    await expect(host.locator('#votedHint')).toHaveText(/^2 \/ 2/);
+    await reveal(host);
+    await expect(host.locator('#averageVote')).toHaveText('4');
+    await expect(host.locator('.dist-head')).toContainText('2 / 2');
+  } finally {
+    await Promise.allSettled(contexts.map(c => c.close()));
+  }
+});

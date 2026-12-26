@@ -32,7 +32,7 @@ for (const width of [375, 768, 1280]) {
           for (const size of cardSizes) {
             expect(size.width).toBeGreaterThan(35);
             expect(Math.abs(size.width - cardSizes[0]!.width)).toBeLessThan(1);
-            expect(size.height).toBeGreaterThanOrEqual(38); // compact hand: 44px numbers, 38px special cards
+            expect(size.height).toBeGreaterThanOrEqual(38); // compact hand: all cards 44px high
           }
           await page.screenshot({ path: testInfo.outputPath(`${browserName}-room.png`), fullPage: true });
           await page.locator('#menuButton').click();

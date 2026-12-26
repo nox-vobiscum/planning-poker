@@ -19,7 +19,7 @@ for (const width of [375, 768, 1280]) {
         await page.locator('#menuButton').click();
         await expect(page.locator('#menuTheme')).toBeVisible();
         await expect(page.locator('.app-header .theme-control')).toBeHidden();
-        await page.locator('#menuCloseButton').click();
+        await page.keyboard.press('Escape');
       }
       if (theme === 'system') {
         await page.emulateMedia({ colorScheme: 'dark' });

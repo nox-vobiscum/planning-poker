@@ -45,18 +45,17 @@
   }
 
   function render() {
-    const row = document.getElementById('roomReturn');
-    if (!row) return;
     const context = read();
-    if (!context || (location.pathname === '/invite' && new URLSearchParams(location.search).has('nameTaken') &&
-        new URLSearchParams(location.search).get('roomCode') === context.roomCode &&
-        new URLSearchParams(location.search).get('participantName') === context.participantName)) {
-      row.hidden = true;
-      return;
-    }
-    document.getElementById('roomReturnLink').href = context.url;
-    document.getElementById('roomReturnName').textContent = context.roomCode;
-    row.hidden = false;
+    const onNameTaken = location.pathname === '/invite' && context &&
+      new URLSearchParams(location.search).has('nameTaken') &&
+      new URLSearchParams(location.search).get('roomCode') === context.roomCode &&
+      new URLSearchParams(location.search).get('participantName') === context.participantName;
+    document.querySelectorAll('.room-return').forEach(row => {
+      if (!context || onNameTaken) { row.hidden = true; return; }
+      row.querySelector('a').href = context.url;
+      row.querySelector('.room-return-name').textContent = context.roomCode;
+      row.hidden = false;
+    });
   }
 
   window.PPRoomReturn = Object.freeze({ remember, clear });

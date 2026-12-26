@@ -77,7 +77,7 @@ public class Room {
     /** Maximum number of remembered rounds; the oldest entry is dropped beyond this. */
     public static final int HISTORY_LIMIT = 100;
 
-    /** Result of one revealed round. Immutable except for the in-place updates done by {@link #recordRound}. */
+    /** Result of one revealed round. Written once at the reveal (an identical repeated topic overwrites it, see {@link #recordRound}). */
     public static final class HistoryEntry {
         public int seq;
         public String topicLabel;
@@ -115,8 +115,10 @@ public class Room {
 
     private final List<HistoryEntry> history = new ArrayList<>();
     private boolean historyEnabled = true;
-    /** True while the last entry belongs to the currently revealed round (votes may still change). */
-    private boolean historyLive = false;
+    /** Result of the revealed round: eligible name -> vote (null = no vote); fixed at reveal, null otherwise. */
+    private volatile Map<String, Counted> frozenResult;
+    /** Sequence number of the history entry written at the current reveal; 0 = none this round. */
+    private int currentHistorySeq = 0;
     private int historySeq = 0;
 
     // ---------------------------------------------------------------------
@@ -152,7 +154,47 @@ public class Room {
     }
 
     public void setCardsRevealed(boolean revealed) {
+        if (revealed && !cardsRevealed) freezeResult();
+        else if (!revealed) { frozenResult = null; currentHistorySeq = 0; }
         this.cardsRevealed = revealed;
+    }
+
+    /** A member whose vote is part of the revealed result (identified by the stable participant uid). */
+    public static final class Counted {
+        public String name;
+        public final String vote;
+        Counted(String name, String vote) { this.name = name; this.vote = vote; }
+    }
+
+    /** History entry written at the current reveal, 0 if none (recording off, no votes or no round revealed). */
+    public int getCurrentHistorySeq() { return currentHistorySeq; }
+
+    /**
+     * The result of a revealed round is fixed at the moment of the reveal: it contains every active, participating
+     * member (with their vote or none) and is not changed by later sleep, leave, kick or vote changes.
+     * Returns {@code null} while no round is revealed.
+     */
+    public Map<String, Counted> getFrozenResult() {
+        Map<String, Counted> f = frozenResult; // read once: non-null exactly while a round is revealed
+        return f == null ? null : Collections.unmodifiableMap(f);
+    }
+
+    /** Keeps the frozen entry of a renamed member (looked up by uid) and updates the displayed name. */
+    public void renameFrozen(String uid, String newName) {
+        Map<String, Counted> f = frozenResult;
+        Counted c = (f == null) ? null : f.get(uid);
+        if (c != null) c.name = newName;
+    }
+
+    private void freezeResult() {
+        Map<String, Counted> m = new LinkedHashMap<>();
+        Set<String> names = new HashSet<>();
+        for (Participant p : participants.values()) {
+            if (p != null && p.isActive() && p.isParticipating() && names.add(p.getName())) {
+                m.put(p.getUid(), new Counted(p.getName(), p.getVote()));
+            }
+        }
+        frozenResult = m;
     }
 
     public boolean isAutoRevealEnabled() {
@@ -208,24 +250,14 @@ public class Room {
     /**
      * Records a revealed round.
      * <ul>
-     *   <li>{@code newRound=false}: refreshes the live entry (a vote changed after the reveal); no-op otherwise.</li>
-     *   <li>{@code newRound=true}: overwrites the previous entry (rounds+1) when topic label and url are identical
-     *       and the label is not empty; otherwise appends a new entry. Does nothing while recording is off.</li>
+     *   <li>Overwrites the previous entry (rounds+1) when topic label and url are identical and the label is not
+     *       empty; otherwise appends a new entry. Does nothing while recording is off.</li>
+     *   <li>Written once at the reveal; the result is final for the round.</li>
      * </ul>
      * The topic is taken from the room at reveal time; {@code e} carries only the computed result.
      */
-    public void recordRound(HistoryEntry e, boolean newRound) {
+    public void recordRound(HistoryEntry e) {
         if (e == null) return;
-        if (!newRound) {
-            if (!historyLive || history.isEmpty()) return;
-            HistoryEntry last = history.get(history.size() - 1);
-            e.seq = last.seq;
-            e.topicLabel = last.topicLabel;
-            e.topicUrl = last.topicUrl;
-            e.rounds = last.rounds;
-            history.set(history.size() - 1, e);
-            return;
-        }
         if (!historyEnabled) return;
         e.topicLabel = topicLabel;
         e.topicUrl = topicUrl;
@@ -240,7 +272,7 @@ public class Room {
             history.add(e);
             if (history.size() > HISTORY_LIMIT) history.remove(0);
         }
-        historyLive = true;
+        currentHistorySeq = e.seq;
     }
 
     // ---------------------------------------------------------------------
@@ -378,7 +410,6 @@ public class Room {
             // Do not change participating/active/host flags here.
         }
         setCardsRevealed(false);
-        historyLive = false;
     }
 
     // ---------------------------------------------------------------------
@@ -443,6 +474,8 @@ public class Room {
 
         // Copy state to a new participant with the final name
         Participant repl = new Participant(finalName);
+        repl.inheritUid(cur);
+        renameFrozen(cur.getUid(), finalName);
         repl.setActive(cur.isActive());
         repl.setParticipating(cur.isParticipating());
         repl.setHost(cur.isHost());

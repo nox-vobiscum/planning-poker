@@ -572,7 +572,8 @@ renewing or issuing commands.
       "spectator": false,
       "participating": true,
       "disconnected": false,
-      "away": false
+      "away": false,
+      "counted": true
     },
     {
       "name": "Bob",
@@ -592,6 +593,7 @@ renewing or issuing commands.
   "allowSpecials": true,
   "topicLabel": null,
   "topicUrl": null,
+  "result": { "voted": 1, "eligible": 2, "dist": { "5": 1 } },
   "historyEnabled": true,
   "history": [],
   "average": null,
@@ -612,9 +614,15 @@ renewing or issuing commands.
   "range": "3-8",
   "consensus": false,
   "outliers": ["Alice", "Bob"],
-  "participants": [...]
+  "participants": [...],
+  "result": { "voted": 2, "eligible": 2, "dist": { "3": 1, "8": 1 } }
 }
 ```
+
+The result is fixed at the reveal. While revealed, `participants[].counted` marks the members whose vote was
+counted (active and participating at that moment) and their `vote` is the counted one, even if they have since
+gone inactive. `result` (voted, eligible, distribution) also covers members who left or were removed after the
+reveal. Votes sent after the reveal are ignored until the next round (`reset`).
 
 ---
 

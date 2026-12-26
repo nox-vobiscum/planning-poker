@@ -89,7 +89,7 @@ test('mobile participant roles, chips and round action remain reachable', async 
     const tshirt = host.locator('#menuSeqChoice input[value="tshirt"]');
     await tshirt.check();
     await expect(tshirt).toBeChecked();
-    await host.locator('#menuCloseButton').click();
+    await host.keyboard.press('Escape');
     await expect(host.locator('#cardGrid button').first()).toBeVisible();
     const alternateDeck = await host.evaluate(() => {
       const cards = document.querySelector('#cardGrid')!.getBoundingClientRect();

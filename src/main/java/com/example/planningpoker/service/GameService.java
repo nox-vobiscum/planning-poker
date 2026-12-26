@@ -250,6 +250,8 @@ public class GameService {
                     finalName = oldName;
                 } else {
                     Participant repl = new Participant(unique);
+                    repl.inheritUid(cur);
+                    room.renameFrozen(cur.getUid(), unique);
                     repl.setActive(cur.isActive());
                     repl.setParticipating(cur.isParticipating());
                     repl.setHost(cur.isHost());
@@ -306,6 +308,11 @@ public class GameService {
         synchronized (room) {
             Participant p = room.getParticipantByCid(nameOrCid).orElse(null);
             if (p == null) p = room.getParticipant(nameOrCid);
+            if (room.areVotesRevealed()) {
+                // The result is final at the reveal: late votes are ignored until the next round.
+                if (p != null) p.bumpLastSeen();
+                return;
+            }
             if (p == null) {
                 p = new Participant(nameOrCid);
                 room.addParticipant(p);
@@ -314,11 +321,9 @@ public class GameService {
             p.bumpLastSeen();
             actor = p.getName();
 
-            if (room.isAutoRevealEnabled() && !room.areVotesRevealed() && allActiveParticipantsHaveValidVotes(room)) {
+            if (room.isAutoRevealEnabled() && allActiveParticipantsHaveValidVotes(room)) {
                 room.setCardsRevealed(true);
-                recordHistory(room, true);
-            } else if (room.areVotesRevealed()) {
-                recordHistory(room, false); // late vote change refreshes the live entry
+                recordHistory(room);
             }
         }
         broadcastRoomState(room);
@@ -329,9 +334,10 @@ public class GameService {
         Room room = getOrCreateRoom(roomCode);
         String actor = null;
         synchronized (room) {
-            boolean wasRevealed = room.areVotesRevealed();
-            room.setCardsRevealed(true);
-            recordHistory(room, !wasRevealed);
+            if (!room.areVotesRevealed()) {
+                room.setCardsRevealed(true);
+                recordHistory(room);
+            }
             Participant host = room.getHost();
             actor = (host != null ? host.getName() : null);
         }
@@ -386,7 +392,7 @@ public class GameService {
             room.setAutoRevealEnabled(enabled);
             if (enabled && !room.areVotesRevealed() && allActiveParticipantsHaveValidVotes(room)) {
                 room.setCardsRevealed(true);
-                recordHistory(room, true);
+                recordHistory(room);
                 flippedToRevealed = true;
             }
         }
@@ -588,14 +594,12 @@ public class GameService {
     // ========================================================================
 
     /** Computes the current result (no names, no individual votes) and hands it to the room history. */
-    private void recordHistory(Room room, boolean newRound) {
+    private void recordHistory(Room room) {
         Room.HistoryEntry e = new Room.HistoryEntry();
-        Set<String> seen = new HashSet<>();
         List<String> votes = new ArrayList<>();
-        for (Participant p : room.getParticipants()) {
-            if (!p.isActive() || !p.isParticipating() || !seen.add(p.getName())) continue;
+        for (String v : countedVotes(room).values()) {
             e.eligible++;
-            if (p.getVote() != null) { e.voted++; votes.add(p.getVote()); }
+            if (v != null) { e.voted++; votes.add(v); }
         }
         if (e.voted == 0) return;
         Map<String, Double> numeric = collectNumericVotes(room);
@@ -612,7 +616,7 @@ public class GameService {
                         .thenComparing(en -> CardSequences.parseNumeric(en.getKey()).orElse(0)))
                 .forEach(en -> e.distribution.put(en.getKey(), en.getValue()));
         e.consensus = isConsensus(room);
-        room.recordRound(e, newRound);
+        room.recordRound(e);
     }
 
     private static Double round2(double d) {
@@ -654,21 +658,13 @@ public class GameService {
     public boolean isConsensus(Room room) {
         if (room == null) return false;
 
-        List<String> votes = new ArrayList<>();
-        for (Participant p : room.getParticipants()) {
-            if (p.isActive() && p.isParticipating()) {
-                votes.add(p.getVote()); // null = abstention
-            }
-        }
-        return CardSequences.isConsensus(votes);
+        return CardSequences.isConsensus(new ArrayList<>(countedVotes(room).values())); // null = abstention
     }
 
     /** Detects at least one active, participating vote of ∞. */
     private boolean hasInfinityVote(Room room) {
         if (room == null) return false;
-        for (Participant p : room.getParticipants()) {
-            if (!p.isActive() || !p.isParticipating()) continue;
-            String v = p.getVote();
+        for (String v : countedVotes(room).values()) {
             if (v == null) continue;
             if ("∞".equals(v) || "♾".equals(v) || "♾️".equals(v)) return true;
         }
@@ -678,14 +674,40 @@ public class GameService {
     private Map<String, Double> collectNumericVotes(Room room) {
         Map<String, Double> out = new LinkedHashMap<>();
         if (room == null) return out;
-        Set<String> seen = new HashSet<>();
-        for (Participant p : room.getParticipants()) {
-            if (!p.isActive() || !p.isParticipating()) continue;
-            if (!seen.add(p.getName())) continue;
-            String v = p.getVote();
-            OptionalDouble num = CardSequences.parseNumeric(v); // specials (incl. ∞) -> empty
-            if (num.isPresent()) out.put(p.getName(), num.getAsDouble());
+        for (Map.Entry<String, String> e : countedVotes(room).entrySet()) {
+            OptionalDouble num = CardSequences.parseNumeric(e.getValue()); // specials (incl. ∞) -> empty
+            if (num.isPresent()) out.put(e.getKey(), num.getAsDouble());
         }
+        return out;
+    }
+
+    /**
+     * Votes that count for the current result, name -> vote (null = eligible but no vote). While a round is
+     * revealed this is the result fixed at the reveal; before that it is the live set of active, participating members.
+     */
+    private Map<String, String> countedVotes(Room room) {
+        Map<String, Room.Counted> frozen = room.getFrozenResult();
+        Map<String, String> out = new LinkedHashMap<>();
+        if (frozen != null) {
+            frozen.forEach((uid, c) -> out.put(uid, c.vote));
+            return out;
+        }
+        Set<String> names = new HashSet<>();
+        for (Participant p : room.getParticipants()) {
+            if (p.isActive() && p.isParticipating() && names.add(p.getName())) out.put(p.getUid(), p.getVote());
+        }
+        return out;
+    }
+
+    /** Display names of the counted members (uid -> name); see {@link #countedVotes}. */
+    private Map<String, String> countedNames(Room room) {
+        Map<String, Room.Counted> frozen = room.getFrozenResult();
+        Map<String, String> out = new LinkedHashMap<>();
+        if (frozen != null) {
+            frozen.forEach((uid, c) -> out.put(uid, c.name));
+            return out;
+        }
+        for (Participant p : room.getParticipants()) out.putIfAbsent(p.getUid(), p.getName());
         return out;
     }
 
@@ -718,6 +740,12 @@ public class GameService {
 
     /** Build the full room-state JSON payload once so both broadcast and targeted send can reuse it. */
     private String buildRoomStateJson(Room room) {
+        synchronized (room) { // one consistent view (reveal/reset flip several fields)
+            return buildRoomStateJsonLocked(room);
+        }
+    }
+
+    private String buildRoomStateJsonLocked(Room room) {
         Map<String, Object> payload = new HashMap<>();
         payload.put("type", "voteUpdate");
 
@@ -746,10 +774,32 @@ public class GameService {
                 cur.put("spectator", !Boolean.TRUE.equals(cur.get("participating")));
             }
         }
+        Map<String, Room.Counted> frozen = room.getFrozenResult(); // read once: non-null while revealed
+        boolean revealed = frozen != null;
+        if (frozen != null) {
+            // Revealed round: only the votes counted at the reveal are shown (even for members who went inactive
+            // since). Matched by participant uid, so a new member with a reused name never inherits a vote.
+            for (Participant p : ordered) {
+                Map<String, Object> cur = byName.get(p.getName());
+                if (cur == null || Boolean.TRUE.equals(cur.get("counted"))) continue;
+                Room.Counted c = frozen.get(p.getUid());
+                cur.put("counted", c != null);
+                cur.put("vote", c != null ? c.vote : null);
+            }
+            for (Map<String, Object> cur : byName.values()) cur.putIfAbsent("counted", false);
+        }
         payload.put("participants", new ArrayList<>(byName.values()));
-
-        boolean revealed = room.areVotesRevealed();
         payload.put("votesRevealed", revealed);
+        if (frozen != null) {
+            Map<String, Integer> dist = new LinkedHashMap<>();
+            int voted = 0;
+            for (Room.Counted c : frozen.values()) { String v = c.vote; if (v != null) { voted++; dist.merge(v, 1, Integer::sum); } }
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("voted", voted);
+            result.put("eligible", frozen.size());
+            result.put("dist", dist);
+            payload.put("result", result);
+        }
 
         Locale loc = Locale.getDefault();
 
@@ -808,6 +858,7 @@ public class GameService {
         payload.put("topicLabel", room.getTopicLabel());
         payload.put("topicUrl", room.getTopicUrl());
         payload.put("historyEnabled", room.isHistoryEnabled());
+        payload.put("currentHistorySeq", revealed ? room.getCurrentHistorySeq() : 0);
         List<Map<String, Object>> hist = new ArrayList<>();
         for (Room.HistoryEntry he : room.getHistory()) hist.add(he.toMap());
         payload.put("history", hist);
@@ -1245,9 +1296,10 @@ public class GameService {
      *   numeric voters; otherwise return an empty list (no outliers).
      */
     public List<String> farthestFromAverageNames(Room room) {
-        Map<String, Double> nv = collectNumericVotes(room);
+        Map<String, Double> nv = collectNumericVotes(room); // keyed by participant uid
         int n = nv.size();
         if (n < 3) return List.of();
+        Map<String, String> names = countedNames(room);
 
         OptionalDouble avgOpt = nv.values().stream().mapToDouble(Double::doubleValue).average();
         if (avgOpt.isEmpty()) return List.of();
@@ -1265,7 +1317,7 @@ public class GameService {
         final double eps = 1e-9;
         List<String> tied = new ArrayList<>();
         for (Map.Entry<String, Double> e : dist.entrySet()) {
-            if (Math.abs(e.getValue() - maxDist) <= eps) tied.add(e.getKey());
+            if (Math.abs(e.getValue() - maxDist) <= eps) tied.add(names.getOrDefault(e.getKey(), e.getKey()));
         }
 
         if (tied.size() == 1) return tied;                     // exactly one outlier

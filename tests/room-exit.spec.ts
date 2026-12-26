@@ -24,7 +24,7 @@ test('host leaves individually, guest inherits host role, and room stays open', 
     await host.locator('#menuButton').click();
     await expect(host.locator('#closeRoomBtn')).toBeVisible();
     await expect(host.locator('#menuLeaveRoomBtn')).toBeHidden();
-    await host.locator('#menuCloseButton').click();
+    await host.keyboard.press('Escape');
     await host.locator('#leaveRoomBtn').click();
     await expect(host).toHaveURL(/\/$/);
     await expect(host.locator('#roomReturn')).toBeHidden();

@@ -39,7 +39,6 @@
   const t = (key, fallback, params) => window.PPUI.message(key, fallback, params);
   /* ---------- open/close ---------- */
   const panel = overlay?.querySelector('.menu-panel');
-  const dismiss = overlay?.querySelector('#menuCloseButton');
   let menuOpen = false;
   let invoker = null;
   let background = [];
@@ -94,7 +93,7 @@
     setMenuButtonState(true);
     forceRowLayout();
     try { document.dispatchEvent(new CustomEvent('pp:menu-open')); } catch {}
-    (dismiss || panel).focus({ preventScroll: true });
+    panel.focus({ preventScroll: true });
   }
 
   function closeMenu(){
@@ -113,11 +112,6 @@
   }
   function toggleMenu(){ if (menuOpen) closeMenu(); else openMenu(); }
   btnOpen?.addEventListener('click', toggleMenu);
-  $('#roomSettingsEntry')?.addEventListener('click', event => {
-    event.preventDefault();
-    ($('#menuSeqChoice input:not(:disabled)') || $('#menuSequenceHeading'))?.focus();
-  });
-  dismiss?.addEventListener('click', closeMenu);
   backdrop?.addEventListener('click', (e) => { if (e.target.hasAttribute('data-close')) closeMenu(); });
   // Capture Escape before nested palette handlers stop event propagation.
   document.addEventListener('keydown', (e) => {
@@ -142,7 +136,7 @@
   });
   window.addEventListener('resize', () => {
     if (menuOpen && document.activeElement !== panel && !focusable().includes(document.activeElement)) {
-      (dismiss || panel).focus({ preventScroll: true });
+      panel.focus({ preventScroll: true });
     }
   });
   /* ---------- Titles / tooltips ---------- */

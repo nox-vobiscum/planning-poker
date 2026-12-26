@@ -60,9 +60,8 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, heig
       if (path.startsWith('/room')) {
         await page.locator('#closeRoomBtn').scrollIntoViewIfNeeded();
         await expect(page.locator('#closeRoomBtn')).toBeInViewport();
-        await expect(page.locator('#menuCloseButton')).toBeInViewport();
       }
-      await page.locator('#menuCloseButton').click();
+      await page.keyboard.press('Escape');
     }
     await page.screenshot({ path: testInfo.outputPath('room-mobile.png'), fullPage: true });
   });

@@ -120,6 +120,8 @@ public class Room {
     /** Sequence number of the history entry written at the current reveal; 0 = none this round. */
     private int currentHistorySeq = 0;
     private int historySeq = 0;
+    /** Revealed rounds with at least one vote since this live room was created (feeds the session log). */
+    private int roundsPlayed = 0;
 
     // ---------------------------------------------------------------------
     // Construction
@@ -273,6 +275,23 @@ public class Room {
             if (history.size() > HISTORY_LIMIT) history.remove(0);
         }
         currentHistorySeq = e.seq;
+    }
+
+    /** Counts a revealed round that had votes (also while history recording is off). */
+    public void countRound() { roundsPlayed++; }
+
+    public int getRoundsPlayed() { return roundsPlayed; }
+
+    /** Replaces the history with a stored one (room wake-up); continues the sequence after the highest entry. */
+    public void restoreHistory(List<HistoryEntry> entries) {
+        history.clear();
+        int max = 0;
+        for (HistoryEntry e : entries) {
+            history.add(e);
+            max = Math.max(max, e.seq);
+        }
+        while (history.size() > HISTORY_LIMIT) history.remove(0);
+        historySeq = max;
     }
 
     // ---------------------------------------------------------------------

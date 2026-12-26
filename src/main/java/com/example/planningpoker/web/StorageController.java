@@ -3,6 +3,7 @@ package com.example.planningpoker.web;
 import com.example.planningpoker.config.AppStorageProperties;
 import com.example.planningpoker.service.StorageDiagnosticsService;
 import com.example.planningpoker.service.StorageProbeService;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.web.bind.annotation.*;
 
 import java.nio.charset.StandardCharsets;
@@ -10,6 +11,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 @RestController
+// Unauthenticated diagnostics (incl. a write probe): off unless explicitly enabled for a trusted environment.
+@ConditionalOnExpression("'${app.storage.mode:}' == 'ftps' and '${app.storage.diagnostics.enabled:false}' == 'true'")
 public class StorageController {
 
   private final StorageDiagnosticsService diag;

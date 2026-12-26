@@ -1,10 +1,8 @@
 package com.example.planningpoker;
 
-import com.example.planningpoker.rooms.repo.RoomStore;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URI;
@@ -20,14 +18,10 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "features.persistentRooms.snapshot.enabled=false")
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ApplicationSmokeTest {
     @LocalServerPort
     private int port;
-
-    @MockitoBean
-    private RoomStore roomStore;
 
     @Test
     void acceptsProductionOriginAndRejectsUnrelatedOrigins() throws Exception {
@@ -46,6 +40,24 @@ class ApplicationSmokeTest {
                             .get(10, TimeUnit.SECONDS));
             var handshake = assertInstanceOf(java.net.http.WebSocketHandshakeException.class, failure.getCause());
             assertEquals(403, handshake.getResponse().statusCode());
+        }
+    }
+
+    @Test
+    void persistentRoomsApiIsNotReachableWhileTheFeatureIsOff() throws Exception {
+        try (var client = HttpClient.newHttpClient()) {
+            String base = "http://localhost:" + port + "/api/persistent-rooms";
+            for (String path : new String[]{"", "/config", "/team-alpha", "/team-alpha/join", "/team-alpha/export"}) {
+                for (String method : new String[]{"GET", "POST"}) {
+                    var request = HttpRequest.newBuilder(URI.create(base + path)).timeout(Duration.ofSeconds(10))
+                            .header("Content-Type", "application/json")
+                            .method(method, "GET".equals(method) ? HttpRequest.BodyPublishers.noBody()
+                                    : HttpRequest.BodyPublishers.ofString("{}")).build();
+                    var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                    assertEquals(404, response.statusCode(), method + " " + path);
+                    assertEquals("FEATURE_DISABLED", new JsonMapper().readTree(response.body()).path("error").asString());
+                }
+            }
         }
     }
 
@@ -108,6 +120,8 @@ class ApplicationSmokeTest {
                             identityReady = true;
                         } else if ("voteUpdate".equals(type) && identityReady) {
                             assertFalse(json.path("cards").isEmpty());
+                            assertTrue(json.path("persistence").isMissingNode(),
+                                    "with the feature off the room state is exactly as before");
                             return;
                         }
                     }

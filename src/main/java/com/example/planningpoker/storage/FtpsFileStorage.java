@@ -56,6 +56,11 @@ public class FtpsFileStorage implements FileStorage {
   private FTPSClient open() throws IOException {
     FTPSClient c = clientSupplier.get();
     try {
+      int soTimeout = cfg.getSoTimeoutMs() == null ? 15_000 : cfg.getSoTimeoutMs();
+      int dataTimeout = cfg.getDataTimeoutMs() == null ? 20_000 : cfg.getDataTimeoutMs();
+      c.setConnectTimeout(soTimeout);
+      c.setDefaultTimeout(soTimeout);
+      c.setDataTimeout(java.time.Duration.ofMillis(dataTimeout));
       c.connect(cfg.getHost(), cfg.getPort());
       if (!c.login(cfg.getUser(), cfg.getPass())) {
         throw new IOException("FTPS login failed for user " + cfg.getUser());
@@ -136,6 +141,34 @@ public class FtpsFileStorage implements FileStorage {
     }
   }
 
+  /** One connection: tmp file, then rename sequence. A failure leaves either the old file or the backup readable. */
+  @Override
+  public void writeAtomically(String remotePath, byte[] bytes, java.util.function.Predicate<byte[]> currentIsGood)
+      throws IOException {
+    Objects.requireNonNull(remotePath, "remotePath");
+    FTPSClient c = open();
+    try {
+      ensureParentDirs(remotePath, c);
+      AtomicWrite.run(new AtomicWrite.Ops() {
+        @Override public boolean store(String path, byte[] data) throws IOException {
+          try (var in = new ByteArrayInputStream(data)) { return c.storeFile(path, in); }
+        }
+        @Override public boolean exists(String path) throws IOException {
+          FTPFile[] f = c.listFiles(path);
+          return f != null && f.length == 1 && f[0].isFile();
+        }
+        @Override public byte[] read(String path) throws IOException {
+          var out = new ByteArrayOutputStream();
+          return c.retrieveFile(path, out) ? out.toByteArray() : null;
+        }
+        @Override public boolean rename(String from, String to) throws IOException { return c.rename(from, to); }
+        @Override public boolean delete(String path) throws IOException { return c.deleteFile(path); }
+      }, remotePath, bytes == null ? new byte[0] : bytes, currentIsGood);
+    } finally {
+      safeClose(c);
+    }
+  }
+
   @Override
   public byte[] getBytes(String remotePath) throws IOException {
     Objects.requireNonNull(remotePath, "remotePath");
@@ -143,9 +176,9 @@ public class FtpsFileStorage implements FileStorage {
     try (var out = new ByteArrayOutputStream(4096)) {
       var is = c.retrieveFileStream(remotePath);
       if (is == null) {
-        // Either not found or another reply; try to drain reply.
-        c.completePendingCommand();
-        return null;
+        // No transfer started, so there is no pending command to complete (that would block until the timeout).
+        if (c.getReplyCode() == 550) return null; // not found
+        throw new IOException("retrieveFileStream failed for " + remotePath + " - reply: " + c.getReplyCode());
       }
       is.transferTo(out);
       is.close();
@@ -163,7 +196,9 @@ public class FtpsFileStorage implements FileStorage {
     Objects.requireNonNull(remotePath, "remotePath");
     FTPSClient c = open();
     try {
-      return c.deleteFile(remotePath);
+      if (c.deleteFile(remotePath)) return true;
+      if (c.getReplyCode() == 550) return false; // not found: nothing to delete
+      throw new IOException("deleteFile failed for " + remotePath + " - reply: " + c.getReplyCode());
     } finally {
       safeClose(c);
     }

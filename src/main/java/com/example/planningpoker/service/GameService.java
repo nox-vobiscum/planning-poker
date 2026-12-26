@@ -3,7 +3,7 @@ package com.example.planningpoker.service;
 import com.example.planningpoker.model.CardSequences;
 import com.example.planningpoker.model.Participant;
 import com.example.planningpoker.model.Room;
-import com.example.planningpoker.rooms.service.RoomSnapshotter;
+import com.example.planningpoker.persistence.PersistenceHook;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.core.JacksonException;
 import org.slf4j.Logger;
@@ -30,8 +30,8 @@ public class GameService {
 
     private static final Logger log = LoggerFactory.getLogger(GameService.class);
 
-    // --- optional snapshot hook (non-fatal, may be null) ---
-    private final RoomSnapshotter snapshotter;
+    // --- optional persistence hook (only present when persistent rooms are enabled) ---
+    private final ObjectProvider<PersistenceHook> hookProvider;
     private java.util.function.LongSupplier identityClock = System::nanoTime;
 
     /** Monotonic clock seam for deterministic identity/lifecycle tests. */
@@ -46,21 +46,36 @@ public class GameService {
         this.scheduler = Objects.requireNonNull(scheduler);
     }
 
-    /** Default ctor for tests (no Spring context): snapshotter stays null. */
+    /** Default ctor for tests (no Spring context): no persistence hook. */
     public GameService() {
-        this.snapshotter = null;
+        this.hookProvider = null;
     }
 
-    /** Spring-injected provider (preferred at runtime). */
+    /** Spring-injected provider (resolved lazily: the hook itself depends on this service). */
     @Autowired
-    public GameService(ObjectProvider<RoomSnapshotter> snapshotterProvider) {
-        this.snapshotter = (snapshotterProvider != null ? snapshotterProvider.getIfAvailable() : null);
+    public GameService(ObjectProvider<PersistenceHook> hookProvider) {
+        this.hookProvider = hookProvider;
     }
 
+    /** Test seam: a hook supplied late, because the hook itself needs the service (no Spring). */
+    public static GameService withHook(java.util.function.Supplier<PersistenceHook> hook) {
+        return new GameService(new ObjectProvider<PersistenceHook>() {
+            @Override public PersistenceHook getObject() { return hook.get(); }
+            @Override public PersistenceHook getObject(Object... args) { return hook.get(); }
+            @Override public PersistenceHook getIfAvailable() { return hook.get(); }
+            @Override public PersistenceHook getIfUnique() { return hook.get(); }
+        });
+    }
+
+    private PersistenceHook hook() {
+        return hookProvider == null ? null : hookProvider.getIfAvailable();
+    }
+
+    /** A failing hook must never break the game; the room keeps running in memory. */
     private void snapshot(Room room, String actor) {
-        if (snapshotter != null && room != null) {
-            snapshotter.onChange(room, (actor != null && !actor.isBlank()) ? actor : "system");
-        }
+        PersistenceHook h = hook();
+        if (h == null || room == null) return;
+        try { h.onChange(room); } catch (RuntimeException e) { log.warn("persistence hook failed: {}", e.toString()); }
     }
 
     // --- in-memory state ---
@@ -135,6 +150,21 @@ public class GameService {
     public Room getOrCreateRoom(String roomCode) { return rooms.computeIfAbsent(roomCode, code -> new Room(code, identityClock)); }
     public Room getRoom(String roomCode) { return rooms.get(roomCode); }
     public Room room(String roomCode) { return getRoom(roomCode); }
+
+    /** The code of a live room that equals the given one ignoring case, or null. */
+    public String findLiveCodeIgnoreCase(String roomCode) {
+        if (roomCode == null) return null;
+        for (String code : rooms.keySet()) if (code.equalsIgnoreCase(roomCode)) return code;
+        return null;
+    }
+
+    /** Selected specials of a room (empty when specials are off); used to persist the room settings. */
+    public List<String> selectedSpecials(Room room) { return List.copyOf(getSelectedSpecials(room)); }
+
+    /** Restores a stored specials selection on a freshly created room (no broadcast). */
+    public void restoreSpecials(Room room, List<String> specials) {
+        roomSpecialsSelected.put(room.getCode(), List.copyOf(specials));
+    }
 
     public record NameAvailability(boolean available, String suggestion) {}
 
@@ -222,6 +252,10 @@ public class GameService {
             broadcastParticipantJoined(room, actor);
         }
 
+        PersistenceHook h = hook();
+        if (h != null && actor != null) {
+            try { h.onJoin(room, actor); } catch (RuntimeException e) { log.warn("persistence hook failed: {}", e.toString()); }
+        }
         snapshot(room, actor);
         return room;
     }
@@ -278,6 +312,10 @@ public class GameService {
 
         if (oldName != null && !Objects.equals(oldName, finalName)) {
             broadcastParticipantRenamed(room, oldName, finalName);
+            PersistenceHook h = hook();
+            if (h != null) {
+                try { h.onRename(room, oldName, finalName); } catch (RuntimeException e) { log.warn("persistence hook failed: {}", e.toString()); }
+            }
         }
         broadcastRoomState(room);
         snapshot(room, finalName);
@@ -645,6 +683,7 @@ public class GameService {
             if (v != null) { e.voted++; votes.add(v); }
         }
         if (e.voted == 0) return;
+        room.countRound();
         Map<String, Double> numeric = collectNumericVotes(room);
         if (!numeric.isEmpty()) {
             e.average = round2(calculateAverageVote(room).orElse(Double.NaN));
@@ -907,6 +946,9 @@ public class GameService {
         payload.put("history", hist);
 
         payload.put("specialsEnabled", room.isAllowSpecials()); // legacy alias
+
+        PersistenceHook h = hook();
+        if (h != null) payload.put("persistence", h.roomState(room));
 
         return objectMapper.writeValueAsString(payload);
     }
@@ -1239,6 +1281,10 @@ public class GameService {
 
     public void closeRoom(Room room) {
         if (room == null) return;
+        PersistenceHook h = hook();
+        if (h != null) {
+            try { h.onClosed(room); } catch (RuntimeException e) { log.warn("persistence hook failed: {}", e.toString()); }
+        }
         room.identities().close();
         clientToName.keySet().removeIf(key -> key.startsWith(mapKey(room.getCode(), "")));
 

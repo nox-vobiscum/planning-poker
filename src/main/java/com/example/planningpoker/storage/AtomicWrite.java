@@ -1,0 +1,43 @@
+package com.example.planningpoker.storage;
+
+import java.io.IOException;
+
+/**
+ * The crash-safe replace sequence used for FTP, where a plain STOR overwrites in place and a dropped connection
+ * would leave a half-written file. Kept separate from the FTP client so it can be tested without a server.
+ *
+ * <p>Order: store {@code .tmp}; if the file exists, drop the old {@code .bak} and move the file to {@code .bak};
+ * rename {@code .tmp} into place. After any failure the previous version is still readable, either as the
+ * main file or as {@code .bak} (readers fall back to it, see {@code FileRoomStore}).
+ */
+public final class AtomicWrite {
+
+    /** The few remote operations the sequence needs; each returns false on a negative server reply. */
+    public interface Ops {
+        boolean store(String path, byte[] data) throws IOException;
+        boolean exists(String path) throws IOException;
+        /** Content of the file, or null if it cannot be read. */
+        byte[] read(String path) throws IOException;
+        boolean rename(String from, String to) throws IOException;
+        boolean delete(String path) throws IOException;
+    }
+
+    private AtomicWrite() {}
+
+    public static void run(Ops ops, String path, byte[] data, java.util.function.Predicate<byte[]> currentIsGood)
+            throws IOException {
+        String tmp = path + ".tmp";
+        String bak = path + ".bak";
+        if (!ops.store(tmp, data)) throw new IOException("storing the temporary file failed");
+        if (ops.exists(path)) {
+            byte[] current = ops.read(path);
+            if (current != null && currentIsGood.test(current)) {
+                ops.delete(bak); // may not exist; a negative reply is fine
+                if (!ops.rename(path, bak)) throw new IOException("keeping the backup failed");
+            } else if (!ops.delete(path)) { // damaged: keep the older backup, do not rotate the damage over it
+                throw new IOException("removing the damaged file failed");
+            }
+        }
+        if (!ops.rename(tmp, path)) throw new IOException("renaming the temporary file failed");
+    }
+}

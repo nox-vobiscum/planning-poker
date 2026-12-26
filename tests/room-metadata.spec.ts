@@ -1,10 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { newRoomCode, roomUrlFor } from './utils/env';
+import { COPY_LINK_IN_MENU_MAX_WIDTH, newRoomCode, persistentRoomsEnabled, roomUrlFor } from './utils/env';
 
 const widths = [320, 375, 768, 769, 1280];
 
 for (const width of widths) {
   test(`room metadata remains compact and contained at ${width}px`, async ({ page }) => {
+    const copyInMenu = (await persistentRoomsEnabled()) && width <= COPY_LINK_IN_MENU_MAX_WIDTH;
     const participantName = `A very long participant name for ${width}px metadata verification`;
     const roomCode = `metadata-${width}-${Date.now()}-with-a-deliberately-long-room-code`;
     await page.setViewportSize({ width, height: 900 });
@@ -18,9 +19,14 @@ for (const width of widths) {
     await expect(metadata.locator('.main-info-group')).toHaveCount(2);
     await expect(page.locator('#youName')).toHaveText(participantName);
     await expect(page.locator('#roomCodeVal')).toHaveText(roomCode);
-    // On phones with permanent rooms enabled the button moves into the menu.
-    const copyShown = await page.locator('#copyRoomLink').isVisible();
-    if (copyShown) await expect(page.locator('#copyRoomLink')).toHaveAccessibleName(/copy.*room/i);
+    // Expected from the feature flag: only with permanent rooms on, on phones, the button moves into the menu.
+    const copyShown = !copyInMenu;
+    if (copyShown) {
+      await expect(page.locator('#copyRoomLink')).toBeVisible();
+      await expect(page.locator('#copyRoomLink')).toHaveAccessibleName(/copy.*room/i);
+    } else {
+      await expect(page.locator('#copyRoomLink')).toBeHidden();
+    }
     await expect(page.locator('#copyRoomLink')).toHaveCSS('border-radius', '10px');
     await expect(metadata.locator('.mi-label').first()).toHaveCSS('text-transform', 'uppercase');
     const labelStyles = await page.locator('.main-info .mi-label:first-of-type, .participant-heading, .topic-heading').evaluateAll(elements =>

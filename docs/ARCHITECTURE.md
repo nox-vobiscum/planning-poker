@@ -493,6 +493,12 @@ instance, so a recreated room with the same code cannot accept an old proof.
 
 ## Persistent rooms
 
+**Flag-independent changes.** The feature flag only switches the persistence itself. These changes shipped together
+with it but are active in every configuration: the host watchdog (`GameService.ensureHostRoles`, also skips candidates
+without a live connection), the removal of the `/api/rooms` CRUD endpoints, and the mobile card-dock layout. Everything
+else described in this section (API, UI elements, room-state field, limiter, storage) is inactive with the flag off, and
+the e2e suite is run in both modes (see E2E-TESTING.md).
+
 Approved by the Product Owner on 2026-12-26. The REST
 contract for clients is in [API.md](API.md), section "Persistent rooms". Everything below is inactive while
 `features.persistentRooms.enabled=false` (default): the API answers `404 FEATURE_DISABLED` and the room state has no
@@ -564,9 +570,17 @@ carries `persistence.attendanceRecorded = true` so every client can show the not
 ### Storage and failure behaviour
 
 - File: `<baseDir>/<code>.json` (+ `.bak`, transient `.tmp`). Writing: store `.tmp`, move the old file to `.bak`, rename
-  `.tmp` into place, all on one FTP connection. Reading falls back to `.bak` when the main file is missing or
+  `.tmp` into place, all on one FTP connection. Before anything old is touched the `.tmp` is read back and compared;
+  every FTP reply is evaluated (only 550 means "not found", anything else is an error, a failed listing is
+  `STORE_UNAVAILABLE`, never an empty index); an unreadable main file is an error and not "damaged"; a damaged main file
+  without a `.bak` is kept as `.bak` until the new file is in place. After a PIN change, a new recovery code or a name
+  purge the old `.bak` is deleted (`RoomStore.saveDroppingBackup`), so a restore cannot bring back old secrets or
+  names; ordinary writes keep the rotation. Reading falls back to `.bak` when the main file is missing or
   unreadable; a damaged file without a usable backup is an error, never "room does not exist". Files from a newer
   `schemaVersion` are refused instead of being overwritten.
+- Races: the WebSocket join gate classifies a code twice (`gateNewJoin`, then `recheckNewJoin` under the room lock),
+  so a code that became persistent in between cannot be entered without a grant. Management writes check `deleted`
+  under the entry lock before touching the store, so a parallel request cannot resurrect a deleted room.
 - Status per room: `saved | saving | error` in the room state. On failure the live room keeps working in memory, the
   write is retried with backoff (5 s doubling to 5 min) and the host can export the file at any time.
 - Concurrency: one lock per room for I/O (`Entry.io`), a second monitor for the in-memory fields, never held during

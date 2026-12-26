@@ -68,6 +68,16 @@ public final class AttemptLimiter {
         }
     }
 
+    /** Gives back one reserved attempt (the guess was right); an unlocked-by-this-attempt key is unlocked again. */
+    public void refund(String key) {
+        Entry e = entries.get(key);
+        if (e == null) return;
+        synchronized (e) {
+            if (e.failures > 0) e.failures--;
+            if (e.failures < freeAttempts) e.lockedUntil = Instant.EPOCH;
+        }
+    }
+
     /** Clears a key (success of the guarded action). */
     public void reset(String key) {
         entries.remove(key);

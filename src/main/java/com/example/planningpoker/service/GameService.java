@@ -639,7 +639,10 @@ public class GameService {
             broadcastRoomState(room);
             graceMs = 0;
         }
-        String next = room.hostHandoverCandidate(now, graceMs).orElse(null);
+        // A candidate must really be connected: "active" alone may be stale. Participants without a registry
+        // entry (never claimed) keep the plain rule.
+        Set<Participant> ownerless = ownerlessParticipants(room, hostWatchdogGraceMs);
+        String next = room.hostHandoverCandidate(now, graceMs, ownerless::contains).orElse(null);
         if (next == null) return;
         String old = host == null ? null : host.getName();
         if (host != null) host.setHost(false);
@@ -654,10 +657,15 @@ public class GameService {
 
     /** True when the participant's server-issued identity has had no live connection owner for at least graceMs. */
     private boolean isOwnerless(Room room, Participant p, long graceMs) {
+        return ownerlessParticipants(room, graceMs).contains(p);
+    }
+
+    private Set<Participant> ownerlessParticipants(Room room, long graceMs) {
+        Set<Participant> out = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for (UUID id : room.identities().ownerlessParticipantIds(TimeUnit.MILLISECONDS.toNanos(graceMs))) {
-            if (room.getParticipantByCid(id.toString()).orElse(null) == p) return true;
+            room.getParticipantByCid(id.toString()).ifPresent(out::add);
         }
-        return false;
+        return out;
     }
 
     @PostConstruct

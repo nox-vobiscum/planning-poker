@@ -189,7 +189,8 @@ the first `voteUpdate` of any room contains `persistence` (enabled) or not (disa
 - Room codes in persistent rooms: `[A-Za-z0-9_-]`, 3 to 40 characters, unique ignoring case. Responses carry the
   **canonical `code`** (as created). Use it for the room URL and for the WebSocket `roomCode`.
 - Errors: HTTP status plus `{"error": "<CODE>", ...extra}`. `error` is stable and machine-readable; localise it in the
-  UI. Responses are `Cache-Control: no-store`.
+  UI. Errors and every response that carries a recovery code, a join grant or the exported file are
+  `Cache-Control: no-store`.
 - A client IP is only used for the in-memory brute-force limiter.
 
 ### Error codes

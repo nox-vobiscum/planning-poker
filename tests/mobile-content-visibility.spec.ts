@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { COPY_LINK_IN_MENU_MAX_WIDTH, persistentRoomsEnabled } from './utils/env';
 
 for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, height: 667 }, { width: 667, height: 375 }]) {
   test(`mobile content and controls remain reachable at ${width}x${height}`, async ({ page }, testInfo) => {
+    const persistent = await persistentRoomsEnabled();
     await page.setViewportSize({ width, height });
     for (const path of ['/', '/about', '/invite?roomCode=mobile-check', `/room?roomCode=mobile-${width}-${height}-${Date.now()}&participantName=Host`]) {
       await page.goto(path);
@@ -39,17 +41,22 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, heig
           const dockBox = await dock.boundingBox();
           expect(footerBox!.y + footerBox!.height).toBeLessThanOrEqual(dockBox!.y + 1);
         }
-        // With permanent rooms enabled the button lives in the menu on phones (see persistent-rooms.spec.ts).
-        if (await page.locator('#copyRoomLink').isVisible()) {
-          await page.locator('#copyRoomLink').scrollIntoViewIfNeeded();
-          const copyBox = await page.locator('#copyRoomLink').boundingBox();
+        // Expected state is derived from the server's feature flag, never from what happens to be visible.
+        const copy = page.locator('#copyRoomLink');
+        if (persistent && width <= COPY_LINK_IN_MENU_MAX_WIDTH) {
+          await expect(copy).toBeHidden(); // moved into the menu's Invite group (checked below)
+        } else {
+          await expect(copy).toBeVisible();
+          await copy.scrollIntoViewIfNeeded();
+          const copyBox = await copy.boundingBox();
           expect(copyBox!.width).toBeGreaterThanOrEqual(40);
           expect(copyBox!.height).toBeGreaterThanOrEqual(40);
-          expect(await page.locator('#copyRoomLink').evaluate(button => {
+          expect(await copy.evaluate(button => {
             const rect = button.getBoundingClientRect();
             const painted = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
             return painted === button || button.contains(painted);
           })).toBe(true);
+          await expect(copy).toHaveAccessibleName(/copy|kopier/i);
         }
       }
 
@@ -63,6 +70,9 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, heig
       if (path.startsWith('/room')) {
         await page.locator('#closeRoomBtn').scrollIntoViewIfNeeded();
         await expect(page.locator('#closeRoomBtn')).toBeInViewport();
+      }
+      if (path.startsWith('/room') && persistent && width <= COPY_LINK_IN_MENU_MAX_WIDTH) {
+        await expect(page.locator('#ppMenuCopyInvite')).toBeVisible();
       }
       await page.keyboard.press('Escape');
     }

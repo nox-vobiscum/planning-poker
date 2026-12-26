@@ -701,7 +701,8 @@ The application refuses to start with the flag on and a blank pepper or `app.sto
 invalidates every stored PIN and recovery code, so treat it like a database key and keep a copy.
 
 **Client IP behind the proxy.** The brute-force limiters key on the client IP. `server.forward-headers-strategy=framework`
-does not change `getRemoteAddr()`, so the app reads `X-Forwarded-For` itself: the entry `app.security.trusted-proxy-hops`
+makes Spring's `ForwardedHeaderFilter` remove the `X-Forwarded-*` headers before a controller runs, so a request listener
+(`ClientIp`) reads the raw `X-Forwarded-For` before any filter and stores the result as a request attribute: the entry `app.security.trusted-proxy-hops`
 (default `1`) places from the right, never the left-most one (clients can forge that). This assumes exactly one proxy that
 *appends* the connecting address. If the platform adds more hops, raise the value; if it overwrites the header with a single
 address, `1` is also right. Verify on Koyeb before enabling the flag: `curl -s -H 'X-Forwarded-For: 6.6.6.6' https://<app>/api/persistent-rooms/xyz`

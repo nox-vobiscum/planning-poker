@@ -119,4 +119,33 @@ public class GameServiceNameTests {
         assertFalse(room.getParticipant("Host").isActive(), "the ghost host is marked inactive like the regular path");
         assertNotNull(guestClaim.owner());
     }
+
+    @Test
+    @DisplayName("Host watchdog: an 'active' participant without any connection is never chosen as the new host")
+    void hostWatchdogSkipsOwnerlessCandidates() throws Exception {
+        java.util.concurrent.atomic.AtomicLong clock = new java.util.concurrent.atomic.AtomicLong();
+        GameService svc = new GameService(clock::get);
+        var grace = GameService.class.getDeclaredField("hostWatchdogGraceMs");
+        grace.setAccessible(true);
+        grace.setLong(svc, 15_000L);
+
+        Room room = svc.getOrCreateRoom("skip");
+        var hostCred = room.identities().issue();
+        var hostClaim = room.identities().claim(hostCred, "conn-host");
+        svc.join("skip", hostCred.participantId().toString(), "Host");
+        var ghostCred = room.identities().issue();
+        var ghostClaim = room.identities().claim(ghostCred, "conn-ghost");
+        svc.join("skip", ghostCred.participantId().toString(), "Ghost");
+        var liveCred = room.identities().issue();
+        room.identities().claim(liveCred, "conn-live");
+        svc.join("skip", liveCred.participantId().toString(), "Live");
+
+        room.identities().release(hostClaim.owner());
+        room.identities().release(ghostClaim.owner()); // still marked active, but nobody is connected
+        assertTrue(room.getParticipant("Ghost").isActive());
+        clock.addAndGet(java.time.Duration.ofSeconds(30).toNanos());
+        svc.ensureHostRoles();
+        assertEquals("Live", room.getHost().getName(), "the really connected participant becomes host");
+        assertFalse(room.getParticipant("Ghost").isHost());
+    }
 }

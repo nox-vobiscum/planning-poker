@@ -1,34 +1,46 @@
 import { expect, test, type Page } from '@playwright/test';
-import { newRoomCode, roomUrlFor } from './utils/env';
+import { COPY_LINK_IN_MENU_MAX_WIDTH, newRoomCode, persistentRoomsEnabled, roomUrlFor } from './utils/env';
 
 const widths = [320, 375, 393, 430];
 
 for (const width of widths) {
   test(`mobile room metadata wraps without collisions at ${width}px`, async ({ page }) => {
+    const persistent = await persistentRoomsEnabled();
+    const copyInMenu = persistent && width <= COPY_LINK_IN_MENU_MAX_WIDTH;
     const name = `Roland-with-a-deliberately-long-mobile-name-${width}`;
     const room = `mobile-room-code-${width}-${Date.now()}`;
     await page.setViewportSize({ width, height: 852 });
     await page.goto(roomUrlFor(name, room));
     await expect(page.locator('body')).toHaveClass(/is-host/);
+    // Expected from the feature flag: flag off, or a wide screen: the button is visible in the chip; otherwise hidden.
+    if (copyInMenu) await expect(page.locator('#copyRoomLink')).toBeHidden();
+    else await expect(page.locator('#copyRoomLink')).toBeVisible();
 
-    const geometry = await page.evaluate(() => {
+    const geometry = await page.evaluate(copyInMenu => {
       const participant = document.querySelector('.main-info-group--participant')!.getBoundingClientRect();
       const room = document.querySelector('.main-info-group--room')!.getBoundingClientRect();
       const name = document.querySelector('#youName')!;
       const code = document.querySelector('#roomCodeVal')!;
       const copyButton = document.querySelector('#copyRoomLink')!;
       const copy = copyButton.getBoundingClientRect();
-      // With permanent rooms enabled the button moves into the menu on phones (hidden in the chip).
-      const copyShown = getComputedStyle(copyButton).display !== 'none';
       const codeRect = code.getBoundingClientRect();
       return {
         stacked: room.top >= participant.bottom - 1,
         nameFits: name.scrollWidth <= name.clientWidth,
         codeFits: code.scrollWidth <= code.clientWidth,
-        copyClear: !copyShown || codeRect.right <= copy.left - 7,
+        copyClear: copyInMenu || codeRect.right <= copy.left - 7,
         overflow: document.documentElement.scrollWidth - innerWidth,
+        copyWidth: copy.width,
+        copyHeight: copy.height,
+        copyInChip: !!copyButton.closest('.room-with-actions'),
       };
-    });
+    }, copyInMenu);
+    if (!copyInMenu) {
+      expect(geometry.copyInChip).toBe(true);
+      expect(geometry.copyWidth).toBeGreaterThanOrEqual(40);
+      expect(geometry.copyHeight).toBeGreaterThanOrEqual(40);
+      await expect(page.locator('#copyRoomLink')).toHaveAccessibleName(/copy|kopier/i);
+    }
     expect(geometry.stacked).toBe(true);
     expect(geometry.nameFits).toBe(true);
     expect(geometry.codeFits).toBe(true);

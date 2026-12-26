@@ -12,13 +12,18 @@ import java.io.IOException;
  */
 public final class AtomicWrite {
 
-    /** The few remote operations the sequence needs; each returns false on a negative server reply. */
+    /**
+     * The few remote operations the sequence needs. A negative answer must mean exactly "not found" (or a refused
+     * rename/store); every other failure (timeouts, 4xx/5xx replies, broken data connections) must be thrown, so
+     * that an unknown state is never mistaken for an empty or damaged one.
+     */
     public interface Ops {
         boolean store(String path, byte[] data) throws IOException;
         boolean exists(String path) throws IOException;
-        /** Content of the file, or null if it cannot be read. */
+        /** Content of the file, or null if it does not exist; throws if it cannot be read. */
         byte[] read(String path) throws IOException;
         boolean rename(String from, String to) throws IOException;
+        /** Deletes the file; false if it did not exist; throws on any other failure. */
         boolean delete(String path) throws IOException;
     }
 
@@ -29,13 +34,19 @@ public final class AtomicWrite {
         String tmp = path + ".tmp";
         String bak = path + ".bak";
         if (!ops.store(tmp, data)) throw new IOException("storing the temporary file failed");
+        // The new copy must be readable back before anything of the old state is touched.
+        if (!java.util.Arrays.equals(data, ops.read(tmp))) throw new IOException("the temporary file does not verify");
         if (ops.exists(path)) {
-            byte[] current = ops.read(path);
+            byte[] current = ops.read(path); // throws when unreadable: an unknown state is never "damaged"
             if (current != null && currentIsGood.test(current)) {
-                ops.delete(bak); // may not exist; a negative reply is fine
+                ops.delete(bak); // may not exist
                 if (!ops.rename(path, bak)) throw new IOException("keeping the backup failed");
-            } else if (!ops.delete(path)) { // damaged: keep the older backup, do not rotate the damage over it
-                throw new IOException("removing the damaged file failed");
+            } else if (ops.exists(bak)) {
+                // Damaged main: keep the older good backup and do not rotate the damage over it.
+                if (!ops.delete(path)) throw new IOException("removing the damaged file failed");
+            } else if (!ops.rename(path, bak)) {
+                // No backup yet: keep even the damaged file rather than risk having nothing if the final rename fails.
+                throw new IOException("keeping the damaged file failed");
             }
         }
         if (!ops.rename(tmp, path)) throw new IOException("renaming the temporary file failed");

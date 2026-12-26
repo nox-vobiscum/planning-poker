@@ -46,13 +46,13 @@ public class PersistentRoomsController {
 
     private final PersistentRoomService service;
 
-    /** Proxies in front of the app that append to X-Forwarded-For (Koyeb: see docs/DEPLOYMENT.md). */
-    private final int trustedProxyHops;
-
-    public PersistentRoomsController(PersistentRoomService service,
-                                     @org.springframework.beans.factory.annotation.Value("${app.security.trusted-proxy-hops:1}") int trustedProxyHops) {
+    public PersistentRoomsController(PersistentRoomService service) {
         this.service = service;
-        this.trustedProxyHops = trustedProxyHops;
+    }
+
+    /** Responses with recovery codes or join grants must never be cached. */
+    private static ResponseEntity<Map<String, Object>> noStore(int status, Map<String, Object> body) {
+        return ResponseEntity.status(status).header(HttpHeaders.CACHE_CONTROL, "no-store").body(body);
     }
 
     @GetMapping("/config")
@@ -62,7 +62,7 @@ public class PersistentRoomsController {
 
     @GetMapping("/{code}")
     public Map<String, Object> status(@PathVariable String code, HttpServletRequest request) {
-        var s = service.status(code, ClientIp.resolve(request, trustedProxyHops));
+        var s = service.status(code, ClientIp.of(request));
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("code", s.code());
         m.put("exists", s.exists());
@@ -75,43 +75,43 @@ public class PersistentRoomsController {
 
     @PostMapping
     public ResponseEntity<Map<String, Object>> create(@RequestBody CreateBody body, HttpServletRequest request) {
-        var c = service.create(body.code(), body.pin(), ClientIp.resolve(request, trustedProxyHops));
-        return ResponseEntity.status(201).body(created(c));
+        var c = service.create(body.code(), body.pin(), ClientIp.of(request));
+        return noStore(201, created(c));
     }
 
     @PostMapping("/{code}/promote")
-    public Map<String, Object> promote(@PathVariable String code, @RequestBody PromoteBody body) {
+    public ResponseEntity<Map<String, Object>> promote(@PathVariable String code, @RequestBody PromoteBody body) {
         var c = service.promote(code, body.pin(), body.credential() == null ? null : body.credential().toCredential());
-        return created(c);
+        return noStore(200, created(c));
     }
 
     @PostMapping("/{code}/join")
     public ResponseEntity<Map<String, Object>> join(@PathVariable String code, @RequestBody JoinBody body,
                                                     HttpServletRequest request) {
-        var r = service.join(code, body.pin(), ClientIp.resolve(request, trustedProxyHops));
+        var r = service.join(code, body.pin(), ClientIp.of(request));
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("state", r.state());
         m.put("code", r.code());
         if (r.joinGrant() != null) m.put("joinGrant", r.joinGrant());
-        return ResponseEntity.status("ready".equals(r.state()) ? 200 : 202).body(m);
+        return noStore("ready".equals(r.state()) ? 200 : 202, m);
     }
 
     @PostMapping("/{code}/pin")
     public Map<String, Object> changePin(@PathVariable String code, @RequestBody PinBody body, HttpServletRequest request) {
-        service.changePin(code, body.recoveryCode(), body.newPin(), ClientIp.resolve(request, trustedProxyHops));
+        service.changePin(code, body.recoveryCode(), body.newPin(), ClientIp.of(request));
         return Map.of("ok", true);
     }
 
     @PostMapping("/{code}/recovery")
-    public Map<String, Object> newRecovery(@PathVariable String code, @RequestBody RecoveryBody body,
+    public ResponseEntity<Map<String, Object>> newRecovery(@PathVariable String code, @RequestBody RecoveryBody body,
                                            HttpServletRequest request) {
-        String fresh = service.newRecoveryCode(code, body.recoveryCode(), ClientIp.resolve(request, trustedProxyHops));
-        return Map.of("recoveryCode", fresh);
+        String fresh = service.newRecoveryCode(code, body.recoveryCode(), ClientIp.of(request));
+        return noStore(200, Map.of("recoveryCode", fresh));
     }
 
     @PostMapping("/{code}/delete")
     public Map<String, Object> delete(@PathVariable String code, @RequestBody RecoveryBody body, HttpServletRequest request) {
-        service.delete(code, body.recoveryCode(), ClientIp.resolve(request, trustedProxyHops));
+        service.delete(code, body.recoveryCode(), ClientIp.of(request));
         return Map.of("ok", true);
     }
 

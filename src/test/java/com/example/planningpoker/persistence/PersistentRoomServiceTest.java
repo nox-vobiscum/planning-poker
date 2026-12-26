@@ -654,4 +654,116 @@ class PersistentRoomServiceTest {
         String export = new String(service.export("Team-Alpha", host).toJson());
         assertFalse(export.contains("pinHash") || export.contains("recoveryHash"), "export omits the hash keys entirely");
     }
+
+    // ---- review findings: races, backups, gate recheck -------------------------------------------
+
+    private RoomStore delegating(RoomStore inner, java.util.function.Consumer<String> log) {
+        return new RoomStore() {
+            @Override public Optional<StoredRoom> load(String c) throws IOException { return inner.load(c); }
+            @Override public void save(StoredRoom r) throws IOException { log.accept("save"); inner.save(r); }
+            @Override public void saveDroppingBackup(StoredRoom r) throws IOException { log.accept("saveDroppingBackup"); inner.save(r); }
+            @Override public void delete(String c) throws IOException { log.accept("delete"); inner.delete(c); }
+            @Override public List<String> list() throws IOException { return inner.list(); }
+        };
+    }
+
+    private PersistentRoomService serviceOn(RoomStore s) {
+        PasswordProperties pw = new PasswordProperties();
+        pw.setPepper("test-pepper");
+        var svc = new PersistentRoomService(game, s, hasher, pw, props, clock, Runnable::run, timer);
+        svc.loadIndex();
+        return svc;
+    }
+
+    @Test void aManagementRequestCannotResurrectARoomThatIsBeingDeleted() throws Exception {
+        var inDelete = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        RoomStore slowDelete = new RoomStore() {
+            @Override public Optional<StoredRoom> load(String c) throws IOException { return store.load(c); }
+            @Override public void save(StoredRoom r) throws IOException { store.save(r); }
+            @Override public void delete(String c) throws IOException {
+                inDelete.countDown();
+                try { release.await(10, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+                store.delete(c);
+            }
+            @Override public List<String> list() throws IOException { return store.list(); }
+        };
+        var svc = serviceOn(slowDelete);
+        Created c = svc.create("Team-Alpha", PIN, null);
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var deleting = pool.submit(() -> svc.delete("Team-Alpha", c.recoveryCode(), "ip-a"));
+            assertTrue(inDelete.await(10, java.util.concurrent.TimeUnit.SECONDS));
+            // passes the recovery check (the entry is still registered), then waits for the delete to finish
+            var changing = pool.submit(() -> svc.changePin("Team-Alpha", c.recoveryCode(), "730194", "ip-b"));
+            Thread.sleep(300);
+            release.countDown();
+            deleting.get(10, java.util.concurrent.TimeUnit.SECONDS);
+            var failure = assertThrows(java.util.concurrent.ExecutionException.class, () -> changing.get(10, java.util.concurrent.TimeUnit.SECONDS));
+            code((PersistenceException) failure.getCause(), "ROOM_NOT_FOUND");
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+        assertTrue(store.load("Team-Alpha").isEmpty(), "the room stays deleted");
+        assertNull(game.getRoom("Team-Alpha"));
+    }
+
+    @Test void secretChangesAndNamePurgesDropTheOldBackupButOrdinaryWritesKeepIt() throws Exception {
+        List<String> writes = new java.util.concurrent.CopyOnWriteArrayList<>();
+        var svc = serviceOn(delegating(store, writes::add));
+        Created c = svc.create("Team-Alpha", PIN, null);
+        assertEquals(List.of("save"), writes, "creating and ordinary writes keep the normal backup rotation");
+        svc.changePin("Team-Alpha", c.recoveryCode(), "730194", "ip");
+        String fresh = svc.newRecoveryCode("Team-Alpha", c.recoveryCode(), "ip");
+        assertEquals(List.of("save", "saveDroppingBackup", "saveDroppingBackup"), writes);
+        assertNotNull(fresh);
+    }
+
+    @Test void namePurgeByTheSweepDropsTheBackup() throws Exception {
+        var old = new StoredRoom.Session(T0.minus(Duration.ofDays(400)), 3000, 6, 4, List.of("Ada"));
+        store.save(stored("kept", T0.minus(Duration.ofDays(10)), List.of(old)));
+        List<String> writes = new java.util.concurrent.CopyOnWriteArrayList<>();
+        var svc = serviceOn(delegating(store, writes::add));
+        svc.sweep();
+        assertEquals(List.of("saveDroppingBackup"), writes);
+    }
+
+    @Test void secondGateClassifiesAgainOnceTheLiveRoomIsKnown() {
+        // a quick join passed the first gate, then the code became persistent before the room lookup
+        Room quick = game.getOrCreateRoom("quick-one");
+        assertTrue(service.recheckNewJoin(quick, null).allowed());
+        Created c = service.create("Team-Alpha", PIN, null);
+        Room persistent = game.getRoom("Team-Alpha");
+        var denied = service.recheckNewJoin(persistent, null);
+        assertFalse(denied.allowed());
+        assertEquals("pinRequired", denied.reason());
+        assertFalse(service.recheckNewJoin(persistent, "forged").allowed());
+        assertTrue(service.recheckNewJoin(persistent, c.joinGrant()).allowed());
+        // a live quick room can never be taken over by create(): the code is taken
+        game.getOrCreateRoom("race-room");
+        code(failure(() -> service.create("race-room", PIN, null)), "CODE_TAKEN");
+    }
+
+    @Test void parallelWrongGuessesFromOneIpAcrossRoomsStayWithinTheIpThreshold() throws Exception {
+        for (int i = 0; i < 40; i++) service.create("many-" + i, PIN, "10.1.1." + i);
+        var wrong = new java.util.concurrent.atomic.AtomicInteger();
+        var pool = Executors.newFixedThreadPool(16);
+        var go = new java.util.concurrent.CountDownLatch(1);
+        var futures = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+        for (int i = 0; i < 80; i++) {
+            final String room = "many-" + (i % 40);
+            futures.add(pool.submit(() -> {
+                go.await();
+                try { service.join(room, "000001", "7.7.7.7"); }
+                catch (PersistenceException e) { if (e.code().equals("PIN_WRONG")) wrong.incrementAndGet(); }
+                return null;
+            }));
+        }
+        go.countDown();
+        for (var f : futures) f.get();
+        pool.shutdown();
+        assertTrue(wrong.get() <= 30, "the ip threshold holds under parallel guesses: " + wrong.get());
+        code(failure(() -> service.join("many-1", PIN, "7.7.7.7")), "PIN_LOCKED");
+    }
 }

@@ -32,4 +32,11 @@ public interface PersistenceHook {
      * single-use join grant obtained through the PIN check and is mapped to its canonical code.
      */
     JoinDecision gateNewJoin(String requestedCode, String joinGrant);
+
+    /**
+     * Second check for a new join, called with the room's monitor held, once the live room is known: the code may
+     * have become persistent (created or promoted) between {@link #gateNewJoin} and the room lookup. Memory only,
+     * never blocks on storage.
+     */
+    JoinDecision recheckNewJoin(Room room, String joinGrant);
 }

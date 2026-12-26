@@ -22,15 +22,20 @@ class FileRoomStoreTest {
 
         private boolean ok() { return failOnOp == 0 || ++ops != failOnOp; }
 
+        /** When true, reading any file inside the atomic write fails like a broken data connection. */
+        boolean readFails;
+        /** When true, the temporary file is stored damaged (the read-back no longer matches). */
+        boolean corruptTmp;
+
         /** When true, delete() reports false and leaves the file (a failing FTP delete). */
         boolean deleteFails;
 
         @Override public void writeAtomically(String path, byte[] bytes, java.util.function.Predicate<byte[]> good) throws IOException {
             ops = 0;
             AtomicWrite.run(new AtomicWrite.Ops() {
-                @Override public boolean store(String p, byte[] d) { if (!ok()) return false; files.put(p, d); return true; }
+                @Override public boolean store(String p, byte[] d) { if (!ok()) return false; files.put(p, corruptTmp ? new byte[]{1} : d); return true; }
                 @Override public boolean exists(String p) { return files.containsKey(p); }
-                @Override public byte[] read(String p) { return files.get(p); }
+                @Override public byte[] read(String p) throws IOException { if (readFails) throw new IOException("426 data connection"); return files.get(p); }
                 @Override public boolean rename(String from, String to) {
                     if (!ok()) return false;
                     files.put(to, files.remove(from));
@@ -181,5 +186,54 @@ class FileRoomStoreTest {
         mem.setFailing(false);
         mem.delete("alpha");
         assertTrue(mem.load("alpha").isEmpty());
+    }
+
+    @Test void unreadableMainFileIsNeverTreatedAsDamaged() throws Exception {
+        store.save(room("alpha", 1));
+        storage.readFails = true;
+        assertThrows(IOException.class, () -> store.save(room("alpha", 2)));
+        storage.readFails = false;
+        assertEquals(1, StoredRoom.fromJson(storage.files.get("alpha.json")).version(), "the main file is untouched");
+        assertEquals(1, store.load("alpha").orElseThrow().version());
+    }
+
+    @Test void temporaryFileThatDoesNotVerifyIsNeverMovedIntoPlace() throws Exception {
+        store.save(room("alpha", 1));
+        storage.corruptTmp = true;
+        assertThrows(IOException.class, () -> store.save(room("alpha", 2)));
+        storage.corruptTmp = false;
+        assertEquals(1, StoredRoom.fromJson(storage.files.get("alpha.json")).version());
+        assertFalse(storage.files.containsKey("alpha.json.bak"), "nothing was rotated");
+    }
+
+    @Test void damagedMainWithoutBackupIsKeptUntilTheNewFileIsInPlace() throws Exception {
+        storage.files.put("alpha.json", "{ damaged".getBytes(StandardCharsets.UTF_8));
+        storage.failOnOp = 3; // store tmp, keep the damaged file as backup, rename into place fails
+        assertThrows(IOException.class, () -> store.save(room("alpha", 1)));
+        storage.failOnOp = 0;
+        assertTrue(storage.files.containsKey("alpha.json.bak"), "the old bytes still exist somewhere");
+    }
+
+    @Test void listingFailureIsAnErrorNotAnEmptyIndex() {
+        FileStorage failing = new FileStorage() {
+            @Override public void writeAtomically(String p, byte[] b, java.util.function.Predicate<byte[]> g) { }
+            @Override public void putBytes(String p, byte[] b) { }
+            @Override public byte[] getBytes(String p) { return null; }
+            @Override public boolean delete(String p) { return false; }
+            @Override public List<String> list(String d) throws IOException { throw new IOException("450 listing failed"); }
+            @Override public void ensureParentDirs(String p) { }
+        };
+        assertThrows(IOException.class, () -> new FileRoomStore(failing).list());
+    }
+
+    @Test void savingDroppingTheBackupLeavesNoOlderVersion() throws Exception {
+        store.save(room("alpha", 1));
+        store.save(room("alpha", 2)); // main v2, bak v1
+        store.saveDroppingBackup(room("alpha", 3));
+        assertEquals(3, store.load("alpha").orElseThrow().version());
+        assertFalse(storage.files.containsKey("alpha.json.bak"));
+        storage.deleteFails = true; // an old backup that cannot be removed fails the write (it is retried)
+        store.save(room("alpha", 4));
+        assertThrows(IOException.class, () -> store.saveDroppingBackup(room("alpha", 5)));
     }
 }

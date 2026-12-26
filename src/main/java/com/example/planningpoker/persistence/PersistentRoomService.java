@@ -88,6 +88,8 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
         Instant loadedAt;
         boolean expired;
         boolean deleted;
+        /** The next write must not leave the previous version behind as backup (secret rotation, name purge). */
+        boolean dropBackup;
         Room live;
         Instant materializedAt;
         SessionTracker tracker;
@@ -337,14 +339,19 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
         StoredRoom stored = loaded(e);
 
         // Reserve the attempt before verifying so parallel guesses cannot all pass the check above.
-        if (!roomLimiter.acquire(roomKey)) throw locked("PIN_LOCKED", roomLimiter.check(roomKey));
+        // Both attempts are reserved before the (slow) check, so parallel guesses cannot all pass one check.
+        if (!ipLimiter.acquire(ipKey)) throw locked("PIN_LOCKED", ipLimiter.check(ipKey));
+        if (!roomLimiter.acquire(roomKey)) {
+            ipLimiter.refund(ipKey);
+            throw locked("PIN_LOCKED", roomLimiter.check(roomKey));
+        }
         if (!PinPolicy.isFormatValid(pin) || !hasher.matches(pin, stored.pinHash())) {
-            ipLimiter.fail(ipKey);
             st = roomLimiter.check(roomKey);
             if (st.locked()) throw locked("PIN_LOCKED", st);
             throw new PersistenceException("PIN_WRONG", 401, Map.of("attemptsLeft", st.attemptsLeft()));
         }
-        roomLimiter.reset(roomKey); // refund; the IP counter is deliberately not reset (it decays with time)
+        roomLimiter.reset(roomKey);
+        ipLimiter.refund(ipKey); // only wrong guesses count against an IP
         materialize(e);
         touchUsed(e);
         return new JoinResult("ready", e.code, issueGrant(e.code));
@@ -358,9 +365,10 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
         try {
             StoredRoom next;
             synchronized (e) {
+                loaded(e); // the room may have been deleted since the recovery code was checked
                 next = rebuild(e, newHash, e.stored.recoveryHash());
             }
-            if (!write(e, next)) throw new PersistenceException("STORE_UNAVAILABLE", 503);
+            if (!write(e, next, true)) throw new PersistenceException("STORE_UNAVAILABLE", 503);
         } finally {
             e.io.unlock();
         }
@@ -375,9 +383,10 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
         try {
             StoredRoom next;
             synchronized (e) {
+                loaded(e);
                 next = rebuild(e, e.stored.pinHash(), newHash);
             }
-            if (!write(e, next)) throw new PersistenceException("STORE_UNAVAILABLE", 503);
+            if (!write(e, next, true)) throw new PersistenceException("STORE_UNAVAILABLE", 503);
         } finally {
             e.io.unlock();
         }
@@ -516,6 +525,24 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
         return new JoinDecision(true, e.code, null);
     }
 
+    @Override
+    public JoinDecision recheckNewJoin(Room room, String joinGrant) {
+        String code = room.getCode();
+        Entry e = entries.get(RoomCodes.key(code));
+        if (e == null) {
+            // Quick room, unless the index is unknown (then the code cannot be classified).
+            return indexReady ? new JoinDecision(true, code, null) : new JoinDecision(false, code, "storeUnavailable");
+        }
+        Grant g = joinGrant == null ? null : grants.get(joinGrant);
+        if (g == null || g.expires().isBefore(clock.instant()) || !g.code().equalsIgnoreCase(e.code)) {
+            return new JoinDecision(false, e.code, "pinRequired");
+        }
+        synchronized (e) {
+            if (e.deleted || e.live != room) return new JoinDecision(false, e.code, "pinRequired");
+        }
+        return new JoinDecision(true, e.code, null);
+    }
+
     // ========================================================================
     //  Maintenance
     // ========================================================================
@@ -546,7 +573,10 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
                     e.history = cap.history();
                     forceDirty(e);
                 }
-                if (e.tracker.purgeNames(now, Duration.ofDays(props.getNameRetentionDays()))) forceDirty(e);
+                if (e.tracker.purgeNames(now, Duration.ofDays(props.getNameRetentionDays()))) {
+                    e.dropBackup = true;
+                    forceDirty(e);
+                }
                 evict = !e.tracker.isOpen() && cap.present().isEmpty()
                         && Duration.between(e.materializedAt, now).compareTo(CACHE_TTL) > 0;
             }
@@ -581,14 +611,17 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
             e.io.lock();
             try {
                 StoredRoom next = null;
+                boolean drop = false;
                 synchronized (e) {
                     if (e.live != null || e.deleted || e.stored == null) continue;
                     if (e.stored.expiresAt().isBefore(now)) next = null;
                     else if (e.tracker != null && e.tracker.purgeNames(now, Duration.ofDays(props.getNameRetentionDays()))) {
                         next = rebuild(e, e.stored.pinHash(), e.stored.recoveryHash());
+                        e.dropBackup = false;
+                        drop = true;
                     }
                 }
-                if (next != null) write(e, next);
+                if (next != null) write(e, next, drop);
                 else expireIfDue(e, now);
             } finally {
                 e.io.unlock();
@@ -730,6 +763,7 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
         Settings settings;
         List<HistoryItem> history;
         synchronized (e) {
+            if (e.deleted) throw new PersistenceException("ROOM_NOT_FOUND", 404);
             if (e.live != null && gameService.getRoom(e.code) == e.live) {
                 e.materializedAt = clock.instant(); // a recent grant keeps the room from being evicted
                 return;
@@ -849,12 +883,15 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
         e.io.lock();
         try {
             StoredRoom next;
+            boolean drop;
             synchronized (e) {
                 e.flushTask = null;
                 if (e.deleted || e.stored == null) return;
                 next = rebuild(e, e.stored.pinHash(), e.stored.recoveryHash());
+                drop = e.dropBackup;
+                e.dropBackup = false;
             }
-            write(e, next);
+            write(e, next, drop);
         } finally {
             e.io.unlock();
         }
@@ -887,10 +924,12 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
     }
 
     /** Stores a version (io lock held). On failure the room stays dirty and a retry is scheduled. */
-    private boolean write(Entry e, StoredRoom next) {
+    private boolean write(Entry e, StoredRoom next, boolean dropBackup) {
+        // A deleted room must never be written again: check before touching the store (delete holds the io lock).
+        synchronized (e) { if (e.deleted) return false; }
         boolean saved = false;
         try {
-            store.save(next);
+            if (dropBackup) store.saveDroppingBackup(next); else store.save(next);
             saved = true;
         } catch (IOException | RuntimeException ex) {
             log.warn("persistent room not saved ({})", ex.getClass().getSimpleName());
@@ -912,6 +951,7 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
             } else {
                 e.failures++;
                 e.dirty = true;
+                if (dropBackup) e.dropBackup = true;
                 e.knownKey = null;
                 e.status = SaveStatus.ERROR;
                 long backoff = Math.min(300_000L, 5_000L << Math.min(6, e.failures - 1));
@@ -1027,15 +1067,19 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
         if (st.locked()) throw locked("RECOVERY_LOCKED", st);
         if (!await(e)) throw new PersistenceException("STORE_UNAVAILABLE", 503);
         StoredRoom stored = loaded(e);
-        if (!roomLimiter.acquire(roomKey)) throw locked("RECOVERY_LOCKED", roomLimiter.check(roomKey));
+        if (!ipLimiter.acquire(ipKey)) throw locked("RECOVERY_LOCKED", ipLimiter.check(ipKey));
+        if (!roomLimiter.acquire(roomKey)) {
+            ipLimiter.refund(ipKey);
+            throw locked("RECOVERY_LOCKED", roomLimiter.check(roomKey));
+        }
         if (!RecoveryCodes.isWellFormed(recoveryCode)
                 || !hasher.matches(RecoveryCodes.normalize(recoveryCode), stored.recoveryHash())) {
-            ipLimiter.fail(ipKey);
             st = roomLimiter.check(roomKey);
             if (st.locked()) throw locked("RECOVERY_LOCKED", st);
             throw new PersistenceException("RECOVERY_INVALID", 403, Map.of("attemptsLeft", st.attemptsLeft()));
         }
         roomLimiter.reset(roomKey);
+        ipLimiter.refund(ipKey);
         return e;
     }
 

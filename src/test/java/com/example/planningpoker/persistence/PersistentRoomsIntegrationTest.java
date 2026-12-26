@@ -39,8 +39,13 @@ class PersistentRoomsIntegrationTest {
     private record Reply(int status, JsonNode body, String raw) {}
 
     private Reply send(String method, String path, Map<String, ?> body) throws Exception {
+        return send(method, path, body, null);
+    }
+
+    private Reply send(String method, String path, Map<String, ?> body, String forwardedFor) throws Exception {
         var builder = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/persistent-rooms" + path))
                 .timeout(Duration.ofSeconds(10)).header("Content-Type", "application/json");
+        if (forwardedFor != null) builder.header("X-Forwarded-For", forwardedFor);
         var publisher = body == null ? HttpRequest.BodyPublishers.noBody()
                 : HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body));
         var response = http.send(builder.method(method, publisher).build(), HttpResponse.BodyHandlers.ofString());
@@ -177,5 +182,56 @@ class PersistentRoomsIntegrationTest {
                 HttpResponse.BodyHandlers.ofString());
         assertEquals(400, bad.statusCode());
         assertEquals("BAD_REQUEST", json.readTree(bad.body()).path("error").asString());
+    }
+
+    /**
+     * Runs through the real filter chain (server.forward-headers-strategy=framework strips X-Forwarded-For before
+     * the controller): the client IP is the entry the trusted proxy appended, and forged left entries do not count.
+     */
+    @Test void clientIpComesFromTheProxyHeaderEvenThoughTheFrameworkFilterStripsIt() throws Exception {
+        String[] rooms = new String[32];
+        for (int i = 0; i < rooms.length; i++) {
+            rooms[i] = "ip-chain-" + i;
+            assertEquals(201, send("POST", "", Map.of("code", rooms[i], "pin", PIN), "198.51.100." + (i + 1)).status());
+        }
+        // 31 wrong PINs, each from another real client behind the proxy (forged left entries are all identical):
+        // none of them shares a bucket, so none is locked. With the socket address (127.0.0.1) they would be.
+        for (int i = 0; i < 31; i++) {
+            var r = send("POST", "/" + rooms[i] + "/join", Map.of("pin", "000001"), "9.9.9.9, 203.0.113." + (i + 1));
+            assertEquals("PIN_WRONG", r.body().get("error").asString(), "guess " + i);
+        }
+        // The same real client (rightmost entry) from 31 rooms, hiding behind changing forged entries: locked after 30.
+        int wrong = 0;
+        String lastError = null;
+        for (int i = 0; i < 32; i++) {
+            var r = send("POST", "/" + rooms[i] + "/join", Map.of("pin", "000001"), "1.1.1." + i + ", 192.0.2.77");
+            lastError = r.body().get("error").asString();
+            if (lastError.equals("PIN_WRONG")) wrong++;
+        }
+        assertEquals(30, wrong);
+        assertEquals("PIN_LOCKED", lastError);
+        assertEquals(429, send("POST", "/" + rooms[0] + "/join", Map.of("pin", PIN), "192.0.2.77").status());
+        assertEquals(200, send("POST", "/" + rooms[0] + "/join", Map.of("pin", PIN), "192.0.2.78").status());
+    }
+
+    @Test void responsesWithSecretsAreNotCacheable() throws Exception {
+        var builder = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/persistent-rooms"))
+                .header("Content-Type", "application/json").header("X-Forwarded-For", "198.51.100.200")
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("code", "no-store-room", "pin", PIN))));
+        var created = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(201, created.statusCode());
+        assertEquals("no-store", created.headers().firstValue("Cache-Control").orElse(null));
+        String recovery = json.readTree(created.body()).get("recoveryCode").asString();
+        var join = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/persistent-rooms/no-store-room/join"))
+                .header("Content-Type", "application/json").header("X-Forwarded-For", "198.51.100.201")
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("pin", PIN))));
+        assertEquals("no-store", http.send(join.build(), HttpResponse.BodyHandlers.ofString())
+                .headers().firstValue("Cache-Control").orElse(null));
+        var fresh = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/persistent-rooms/no-store-room/recovery"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("recoveryCode", recovery))));
+        var r = http.send(fresh.build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, r.statusCode());
+        assertEquals("no-store", r.headers().firstValue("Cache-Control").orElse(null));
     }
 }

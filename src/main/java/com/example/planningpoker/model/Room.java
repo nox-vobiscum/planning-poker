@@ -412,6 +412,11 @@ public class Room {
      * room without any active candidate is left untouched.
      */
     public Optional<String> hostHandoverCandidate(long now, long graceMs) {
+        return hostHandoverCandidate(now, graceMs, p -> false);
+    }
+
+    /** As above, but participants matching {@code excluded} (e.g. "active" without any connection) are skipped. */
+    public Optional<String> hostHandoverCandidate(long now, long graceMs, java.util.function.Predicate<Participant> excluded) {
         Participant host = getHost();
         if (host != null) {
             if (host.isActive()) return Optional.empty();
@@ -420,7 +425,7 @@ public class Room {
         }
         Participant spectator = null;
         for (Participant p : participants.values()) {
-            if (p == null || p == host || !p.isActive()) continue;
+            if (p == null || p == host || !p.isActive() || excluded.test(p)) continue;
             if (p.isParticipating()) return Optional.of(p.getName());
             if (spectator == null) spectator = p;
         }

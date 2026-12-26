@@ -3,6 +3,7 @@ package com.example.planningpoker.storage;
 import com.example.planningpoker.config.AppStorageProperties;
 import org.apache.commons.net.ftp.FTP;
 import org.apache.commons.net.ftp.FTPFile;
+import org.apache.commons.net.ftp.FTPReply;
 import org.apache.commons.net.ftp.FTPSClient;
 
 import java.io.ByteArrayInputStream;
@@ -154,15 +155,20 @@ public class FtpsFileStorage implements FileStorage {
           try (var in = new ByteArrayInputStream(data)) { return c.storeFile(path, in); }
         }
         @Override public boolean exists(String path) throws IOException {
-          FTPFile[] f = c.listFiles(path);
-          return f != null && f.length == 1 && f[0].isFile();
+          return read(path) != null;
         }
         @Override public byte[] read(String path) throws IOException {
           var out = new ByteArrayOutputStream();
-          return c.retrieveFile(path, out) ? out.toByteArray() : null;
+          if (c.retrieveFile(path, out)) return out.toByteArray();
+          if (c.getReplyCode() == 550) return null; // not found
+          throw new IOException("retrieveFile failed for " + path + " - reply: " + c.getReplyCode());
         }
         @Override public boolean rename(String from, String to) throws IOException { return c.rename(from, to); }
-        @Override public boolean delete(String path) throws IOException { return c.deleteFile(path); }
+        @Override public boolean delete(String path) throws IOException {
+          if (c.deleteFile(path)) return true;
+          if (c.getReplyCode() == 550) return false;
+          throw new IOException("deleteFile failed for " + path + " - reply: " + c.getReplyCode());
+        }
       }, remotePath, bytes == null ? new byte[0] : bytes, currentIsGood);
     } finally {
       safeClose(c);
@@ -210,6 +216,10 @@ public class FtpsFileStorage implements FileStorage {
     FTPSClient c = open();
     try {
       FTPFile[] files = c.listFiles(d);
+      // An empty array is only an empty directory when the server said so; a failed listing must not look empty.
+      if (!FTPReply.isPositiveCompletion(c.getReplyCode())) {
+        throw new IOException("listing failed for " + d + " - reply: " + c.getReplyCode());
+      }
       List<String> out = new ArrayList<>();
       if (files != null) {
         for (FTPFile f : files) {

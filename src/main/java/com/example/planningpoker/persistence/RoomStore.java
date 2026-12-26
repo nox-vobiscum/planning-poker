@@ -17,6 +17,12 @@ public interface RoomStore {
     /** Writes the room (replacing the previous version). */
     void save(StoredRoom room) throws IOException;
 
+    /**
+     * Writes the room and makes sure no older version survives as backup. Used after a PIN or recovery code change
+     * and after names were purged, so that a restore from the backup cannot bring the old secrets or names back.
+     */
+    default void saveDroppingBackup(StoredRoom room) throws IOException { save(room); }
+
     /** Removes the room including backups; no-op if absent. */
     void delete(String code) throws IOException;
 

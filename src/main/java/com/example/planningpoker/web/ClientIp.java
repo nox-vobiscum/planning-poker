@@ -12,11 +12,36 @@ import java.util.regex.Pattern;
  * proxies the real client is the entry {@code hops} from the RIGHT. Entries further left are client-supplied and
  * can be forged, so they are never used. Malformed values fall back to the socket address.
  */
-final class ClientIp {
+@org.springframework.stereotype.Component
+final class ClientIp implements jakarta.servlet.ServletRequestListener {
+
+    /** Request attribute holding the resolved address. */
+    static final String ATTRIBUTE = ClientIp.class.getName() + ".address";
 
     private static final Pattern LITERAL = Pattern.compile("[0-9a-fA-F:.]{2,45}");
 
-    private ClientIp() {}
+    private final int hops;
+
+    ClientIp(@org.springframework.beans.factory.annotation.Value("${app.security.trusted-proxy-hops:1}") int hops) {
+        this.hops = hops;
+    }
+
+    /**
+     * With {@code server.forward-headers-strategy=framework} Spring's ForwardedHeaderFilter strips the
+     * {@code X-Forwarded-*} headers (and may rewrite the remote address) before a controller runs. A request
+     * listener runs before every filter, so the address is resolved from the raw header here, once.
+     */
+    @Override
+    public void requestInitialized(jakarta.servlet.ServletRequestEvent event) {
+        if (event.getServletRequest() instanceof HttpServletRequest request) {
+            request.setAttribute(ATTRIBUTE, resolve(request, hops));
+        }
+    }
+
+    /** The client address of a request as resolved by the listener; the socket address if it did not run. */
+    static String of(HttpServletRequest request) {
+        return request.getAttribute(ATTRIBUTE) instanceof String ip ? ip : String.valueOf(request.getRemoteAddr());
+    }
 
     static String resolve(HttpServletRequest request, int hops) {
         List<String> values = new ArrayList<>();

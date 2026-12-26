@@ -136,6 +136,11 @@ public class IdentityWebSocketHandler extends TextWebSocketHandler {
                 if (service.getRoom(roomCode) != room || clock.getAsLong() - c.created >= 10 * SECOND) {
                     reject(c, "expired", 4401); return;
                 }
+                if (hook != null && !resume) {
+                    // The code may have become persistent since the first gate: classify again under the room's lock.
+                    PersistenceHook.JoinDecision again = hook.recheckNewJoin(room, string(request, "joinGrant"));
+                    if (!again.allowed()) { reject(c, again.reason(), 4403); return; }
+                }
                 Credential credential;
                 if (resume) {
                     try {

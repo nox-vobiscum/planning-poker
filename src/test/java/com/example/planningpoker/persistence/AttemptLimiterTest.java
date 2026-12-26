@@ -93,4 +93,19 @@ class AttemptLimiterTest {
         assertFalse(ip.check("ip").locked());
         assertEquals(30, ip.check("ip").attemptsLeft(), "idle IP entries are forgotten after an hour");
     }
+
+    @Test void successClearsCompletedFailuresButNotGuessesThatAreStillBeingChecked() {
+        assertTrue(limiter.acquire("room"));
+        limiter.release("room"); // completed wrong guess
+        assertTrue(limiter.acquire("room")); // the right one
+        assertTrue(limiter.acquire("room")); // still being checked
+        assertTrue(limiter.acquire("room")); // still being checked
+        limiter.succeed("room");
+        assertEquals(3, limiter.check("room").attemptsLeft(), "only the two in-flight reservations remain");
+        limiter.release("room");
+        limiter.release("room");
+        assertEquals(3, limiter.check("room").attemptsLeft());
+        limiter.succeed("room"); // a later success clears what is left
+        assertEquals(5, limiter.check("room").attemptsLeft());
+    }
 }

@@ -46,7 +46,14 @@ class FileRoomStoreTest {
         }
         @Override public void putBytes(String p, byte[] b) { files.put(p, b); }
         @Override public byte[] getBytes(String p) { return files.get(p); }
-        @Override public boolean delete(String p) { return !deleteFails && files.remove(p) != null; }
+        /** The n-th delete() call fails (0 = none). */
+        int failDeleteAt;
+        private int deletes;
+        void failDeleteAt(int n) { failDeleteAt = n; deletes = 0; }
+        @Override public boolean delete(String p) {
+            if (failDeleteAt != 0 && ++deletes == failDeleteAt) return false;
+            return !deleteFails && files.remove(p) != null;
+        }
         @Override public List<String> list(String dir) { return new ArrayList<>(files.keySet()); }
         @Override public void ensureParentDirs(String p) { }
     }
@@ -235,5 +242,42 @@ class FileRoomStoreTest {
         storage.deleteFails = true; // an old backup that cannot be removed fails the write (it is retried)
         store.save(room("alpha", 4));
         assertThrows(IOException.class, () -> store.saveDroppingBackup(room("alpha", 5)));
+    }
+
+    @Test void damagedMainWithAnUnusableBackupKeepsTheDamagedBytesUntilTheNewFileIsInPlace() throws Exception {
+        storage.files.put("alpha.json", "{ damaged".getBytes(StandardCharsets.UTF_8));
+        storage.files.put("alpha.json.bak", "{ also damaged".getBytes(StandardCharsets.UTF_8));
+        storage.failOnOp = 3; // store tmp, keep damaged main as backup, rename into place fails
+        assertThrows(IOException.class, () -> store.save(room("alpha", 1)));
+        storage.failOnOp = 0;
+        assertEquals("{ damaged", new String(storage.files.get("alpha.json.bak"), StandardCharsets.UTF_8));
+        store.save(room("alpha", 2));
+        assertEquals(2, store.load("alpha").orElseThrow().version());
+    }
+
+    @Test void droppingTheBackupHasADefinedStateAfterEveryFailingStep() throws Exception {
+        // (1) the old backup cannot be removed: nothing changed, the caller gets the error and the old state
+        store.save(room("alpha", 1));
+        store.save(room("alpha", 2)); // main v2, bak v1
+        storage.failDeleteAt(1);
+        assertThrows(IOException.class, () -> store.saveDroppingBackup(room("alpha", 3)));
+        storage.failDeleteAt(0);
+        assertEquals(2, store.load("alpha").orElseThrow().version());
+
+        // (2) the write itself fails at each of its steps: the old main file is still the valid state
+        for (int failAt = 1; failAt <= 3; failAt++) {
+            storage.files.remove("alpha.json.bak");
+            storage.failOnOp = failAt;
+            assertThrows(IOException.class, () -> store.saveDroppingBackup(room("alpha", 3)), "step " + failAt);
+            storage.failOnOp = 0;
+            assertEquals(2, store.load("alpha").orElseThrow().version(), "step " + failAt);
+        }
+
+        // (3) removing the temporary backup afterwards fails: the new state is committed and reported as success
+        storage.files.remove("alpha.json.bak");
+        storage.failDeleteAt(2);
+        store.saveDroppingBackup(room("alpha", 3));
+        storage.failDeleteAt(0);
+        assertEquals(3, store.load("alpha").orElseThrow().version());
     }
 }

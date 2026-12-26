@@ -574,13 +574,23 @@ carries `persistence.attendanceRecorded = true` so every client can show the not
   every FTP reply is evaluated (only 550 means "not found", anything else is an error, a failed listing is
   `STORE_UNAVAILABLE`, never an empty index); an unreadable main file is an error and not "damaged"; a damaged main file
   without a `.bak` is kept as `.bak` until the new file is in place. After a PIN change, a new recovery code or a name
-  purge the old `.bak` is deleted (`RoomStore.saveDroppingBackup`), so a restore cannot bring back old secrets or
-  names; ordinary writes keep the rotation. Reading falls back to `.bak` when the main file is missing or
+  purge the old `.bak` is removed (`RoomStore.saveDroppingBackup`), so a restore cannot bring back old secrets or
+  names. Order: remove the old `.bak` first (failure: nothing changed, the caller gets the error and the old state),
+  write the new main file, remove the transient `.bak` again. That last step is best effort: the new state is already
+  committed and reported, the leftover is only read if the main file is lost and is replaced by the next write
+  (accepted residual risk). A 550 reply is only taken as "not found" after a fresh directory listing confirms it
+  (550 can also mean "permission denied"); a damaged main file is only discarded when the `.bak` parses, otherwise it
+  becomes the `.bak`. Ordinary writes keep the rotation. Reading falls back to `.bak` when the main file is missing or
   unreadable; a damaged file without a usable backup is an error, never "room does not exist". Files from a newer
   `schemaVersion` are refused instead of being overwritten.
-- Races: the WebSocket join gate classifies a code twice (`gateNewJoin`, then `recheckNewJoin` under the room lock),
-  so a code that became persistent in between cannot be entered without a grant. Management writes check `deleted`
-  under the entry lock before touching the store, so a parallel request cannot resurrect a deleted room.
+- Races: the WebSocket join gate classifies a code three times: `gateNewJoin`, then `recheckNewJoin` when the identity is
+  issued and again at `identityAck` (activation), both under the room monitor. `promote` publishes the persistent entry
+  under that same monitor, so every join sees one state. A promoted room keeps the people who were already in it.
+  Management requests (PIN change, new recovery code, delete) re-check under `Entry.io` that the entry is still the
+  registered one and that the recovery code they verified is still valid, so a waiting request cannot act on a
+  rotated credential, resurrect a deleted room or delete a room re-created under the same code. A success clears only
+  completed failures in the limiter, never attempts that are still being checked. Accepted residual risk: a
+  quick-room participant who joined before the promotion stays in the room (by design).
 - Status per room: `saved | saving | error` in the room state. On failure the live room keeps working in memory, the
   write is retried with backoff (5 s doubling to 5 min) and the host can export the file at any time.
 - Concurrency: one lock per room for I/O (`Entry.io`), a second monitor for the in-memory fields, never held during

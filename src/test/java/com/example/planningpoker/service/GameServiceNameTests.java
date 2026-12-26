@@ -148,4 +148,32 @@ public class GameServiceNameTests {
         assertEquals("Live", room.getHost().getName(), "the really connected participant becomes host");
         assertFalse(room.getParticipant("Ghost").isHost());
     }
+
+    @Test
+    @DisplayName("Host watchdog: a successor that disconnected only moments ago is skipped too (no grace for candidates)")
+    void hostWatchdogSkipsCandidatesThatJustDisconnected() throws Exception {
+        java.util.concurrent.atomic.AtomicLong clock = new java.util.concurrent.atomic.AtomicLong();
+        GameService svc = new GameService(clock::get);
+        var grace = GameService.class.getDeclaredField("hostWatchdogGraceMs");
+        grace.setAccessible(true);
+        grace.setLong(svc, 15_000L);
+
+        Room room = svc.getOrCreateRoom("fresh");
+        var hostCred = room.identities().issue();
+        var hostClaim = room.identities().claim(hostCred, "conn-host");
+        svc.join("fresh", hostCred.participantId().toString(), "Host");
+        var droppedCred = room.identities().issue();
+        var droppedClaim = room.identities().claim(droppedCred, "conn-dropped");
+        svc.join("fresh", droppedCred.participantId().toString(), "Dropped");
+        var liveCred = room.identities().issue();
+        room.identities().claim(liveCred, "conn-live");
+        svc.join("fresh", liveCred.participantId().toString(), "Live");
+
+        room.identities().release(hostClaim.owner());
+        clock.addAndGet(java.time.Duration.ofSeconds(29).toNanos());
+        room.identities().release(droppedClaim.owner()); // gone for 1 s only: far below the host grace
+        clock.addAndGet(java.time.Duration.ofSeconds(1).toNanos());
+        svc.ensureHostRoles(); // the host has been gone for 30 s and is handed over
+        assertEquals("Live", room.getHost().getName());
+    }
 }

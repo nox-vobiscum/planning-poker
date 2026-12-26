@@ -62,11 +62,19 @@ public class FileRoomStore implements RoomStore {
     }
 
     @Override public void saveDroppingBackup(StoredRoom room) throws IOException {
-        save(room);
-        // Only after the new main file is in place; a failing delete fails the write, so it is retried.
+        // Order: (1) remove the old backup, strictly: if that fails nothing has changed and the caller gets the error
+        // together with the old state. (2) Write: the main file is replaced and the previous version briefly becomes
+        // the backup. (3) Remove that backup again, best effort: the new state is already committed (the caller gets
+        // its answer), and the leftover is only read if the main file is lost, and is replaced by the next write.
         String backup = path(room.code()) + BACKUP;
         storage.delete(backup);
         if (storage.getBytes(backup) != null) throw new IOException("the old backup could not be removed");
+        save(room);
+        try {
+            storage.delete(backup);
+        } catch (IOException | RuntimeException leftover) {
+            // not fatal, see above
+        }
     }
 
     @Override public void delete(String code) throws IOException {

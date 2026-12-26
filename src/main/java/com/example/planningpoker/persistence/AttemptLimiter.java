@@ -18,6 +18,7 @@ public final class AttemptLimiter {
 
     private static final class Entry {
         int failures;
+        int pending; // reserved by acquire() and not settled yet
         Instant lockedUntil = Instant.EPOCH;
         Instant touched;
     }
@@ -64,6 +65,7 @@ public final class AttemptLimiter {
             forgetIfStale(e, now);
             if (e.lockedUntil.isAfter(now)) return false;
             count(e, now);
+            e.pending++;
             return true;
         }
     }
@@ -73,7 +75,29 @@ public final class AttemptLimiter {
         Entry e = entries.get(key);
         if (e == null) return;
         synchronized (e) {
+            if (e.pending > 0) e.pending--;
             if (e.failures > 0) e.failures--;
+            if (e.failures < freeAttempts) e.lockedUntil = Instant.EPOCH;
+        }
+    }
+
+    /** The reserved attempt turned out wrong: it stays counted and is no longer in flight. */
+    public void release(String key) {
+        Entry e = entries.get(key);
+        if (e == null) return;
+        synchronized (e) { if (e.pending > 0) e.pending--; }
+    }
+
+    /**
+     * The reserved attempt was right: clears all COMPLETED failures but keeps the reservations of attempts that
+     * are still being checked (a plain {@link #reset} would drop those and give an attacker free guesses).
+     */
+    public void succeed(String key) {
+        Entry e = entries.get(key);
+        if (e == null) return;
+        synchronized (e) {
+            if (e.pending > 0) e.pending--;
+            e.failures = e.pending;
             if (e.failures < freeAttempts) e.lockedUntil = Instant.EPOCH;
         }
     }

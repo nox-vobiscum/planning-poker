@@ -41,12 +41,17 @@ public final class AtomicWrite {
             if (current != null && currentIsGood.test(current)) {
                 ops.delete(bak); // may not exist
                 if (!ops.rename(path, bak)) throw new IOException("keeping the backup failed");
-            } else if (ops.exists(bak)) {
-                // Damaged main: keep the older good backup and do not rotate the damage over it.
-                if (!ops.delete(path)) throw new IOException("removing the damaged file failed");
-            } else if (!ops.rename(path, bak)) {
-                // No backup yet: keep even the damaged file rather than risk having nothing if the final rename fails.
-                throw new IOException("keeping the damaged file failed");
+            } else {
+                byte[] backup = ops.read(bak); // null: no backup; throws when unreadable
+                if (backup != null && currentIsGood.test(backup)) {
+                    // Damaged main, good backup: keep the backup and do not rotate the damage over it.
+                    if (!ops.delete(path)) throw new IOException("removing the damaged file failed");
+                } else {
+                    // No usable backup: keep even the damaged file (as backup) rather than risk having nothing if
+                    // the final rename fails. An unusable old backup is replaced.
+                    if (backup != null) ops.delete(bak);
+                    if (!ops.rename(path, bak)) throw new IOException("keeping the damaged file failed");
+                }
             }
         }
         if (!ops.rename(tmp, path)) throw new IOException("renaming the temporary file failed");

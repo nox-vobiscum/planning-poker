@@ -766,4 +766,38 @@ class PersistentRoomServiceTest {
         assertTrue(wrong.get() <= 30, "the ip threshold holds under parallel guesses: " + wrong.get());
         code(failure(() -> service.join("many-1", PIN, "7.7.7.7")), "PIN_LOCKED");
     }
+
+    @Test void aRequestWaitingBehindARotationCannotUseTheOldRecoveryCode() throws Exception {
+        var inSave = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        RoomStore slowSave = new RoomStore() {
+            @Override public Optional<StoredRoom> load(String c) throws IOException { return store.load(c); }
+            @Override public void save(StoredRoom r) throws IOException { store.save(r); }
+            @Override public void saveDroppingBackup(StoredRoom r) throws IOException {
+                inSave.countDown();
+                try { release.await(10, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+                store.save(r);
+            }
+            @Override public void delete(String c) throws IOException { store.delete(c); }
+            @Override public List<String> list() throws IOException { return store.list(); }
+        };
+        var svc = serviceOn(slowSave);
+        Created c = svc.create("Team-Alpha", PIN, null);
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var rotating = pool.submit(() -> svc.newRecoveryCode("Team-Alpha", c.recoveryCode(), "ip-a"));
+            assertTrue(inSave.await(10, java.util.concurrent.TimeUnit.SECONDS));
+            var waiting = pool.submit(() -> svc.delete("Team-Alpha", c.recoveryCode(), "ip-b")); // old code, checked before the lock
+            Thread.sleep(300);
+            release.countDown();
+            String fresh = rotating.get(10, java.util.concurrent.TimeUnit.SECONDS);
+            var failure = assertThrows(java.util.concurrent.ExecutionException.class, () -> waiting.get(10, java.util.concurrent.TimeUnit.SECONDS));
+            code((PersistenceException) failure.getCause(), "RECOVERY_INVALID");
+            assertTrue(store.load("Team-Alpha").isPresent(), "the room was not deleted with the old code");
+            svc.delete("Team-Alpha", fresh, "ip-c");
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+    }
 }

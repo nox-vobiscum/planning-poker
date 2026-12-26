@@ -120,6 +120,23 @@ The UI is delivered (see CHANGELOG and ARCHITECTURE, "Frontend"). Deliberately s
 
 ---
 
+## [P3] Database store for persistent rooms (parked) 💤
+**Decision (2026-12-26):** stay with FTPS behind `RoomStore`; revisit only if FTPS proves unreliable in operation.
+
+**Notes**
+- All-Inkl MySQL is limited to `localhost` by default; external access can be enabled per database in KAS (all hosts or selected IPs, port 3306). Koyeb has no known static egress IP (unverified), so IP restriction is probably not possible; TLS support on the MySQL port is not documented. Unverified in practice.
+- A better alternative to an open database: a small PHP script on the All-Inkl server that serves the store over HTTPS with a shared secret (the "S2" option of the concept).
+- A DB-backed `RoomStore` would remove the rename/`.bak`/listing handling but adds connection management, schema and credentials.
+
+---
+
+## [P3] Intermittent failure of `prod-deck.spec.ts` under full-suite load ⏳
+**Observation:** once in a full chromium run the spec failed at `#menuSpecialsToggle.check()` ("Clicking the checkbox did not change its state"; the input was `checked` while `aria-checked` was still `false`). The spec passed 8/8 when run alone. Probably a state sync arriving after the click; not proven.
+
+**Next step:** reproduce under load (full run, `--repeat-each`), then decide whether the toggle's `aria-checked` and `checked` can diverge in the UI.
+
+---
+
 ## Parking lot / Ideas
 - Multi-tracker link patterns (JIRA + others) using a pluggable regex map per room (low priority).
 - Visual diff/“last change by …” badges for topic changes (host-only preview).

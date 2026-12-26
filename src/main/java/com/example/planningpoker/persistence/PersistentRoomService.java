@@ -312,8 +312,15 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
             }
             e = new Entry(code);
             adopt(e, initial, tracker, now);
-            if (existing != null) { e.live = existing; e.materializedAt = now; }
-            entries.put(key, e);
+            if (existing != null) {
+                e.live = existing;
+                e.materializedAt = now;
+                // Publish "persistent" under the room monitor: joins check the grant under the same monitor
+                // (when the identity is issued and when it is activated), so both see one state.
+                synchronized (existing) { entries.put(key, e); }
+            } else {
+                entries.put(key, e);
+            }
         }
         if (existing != null) {
             gameService.broadcastRoomState(existing);
@@ -346,11 +353,13 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
             throw locked("PIN_LOCKED", roomLimiter.check(roomKey));
         }
         if (!PinPolicy.isFormatValid(pin) || !hasher.matches(pin, stored.pinHash())) {
+            roomLimiter.release(roomKey);
+            ipLimiter.release(ipKey);
             st = roomLimiter.check(roomKey);
             if (st.locked()) throw locked("PIN_LOCKED", st);
             throw new PersistenceException("PIN_WRONG", 401, Map.of("attemptsLeft", st.attemptsLeft()));
         }
-        roomLimiter.reset(roomKey);
+        roomLimiter.succeed(roomKey); // clears completed failures, not guesses still being checked
         ipLimiter.refund(ipKey); // only wrong guesses count against an IP
         materialize(e);
         touchUsed(e);
@@ -359,13 +368,14 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
 
     public void changePin(String code, String recoveryCode, String newPin, String ip) {
         checkNewPin(newPin);
-        Entry e = verifyRecovery(code, recoveryCode, ip);
+        Verified v = verifyRecovery(code, recoveryCode, ip);
+        Entry e = v.entry();
         String newHash = hasher.hash(newPin);
         e.io.lock();
         try {
+            requireUnchanged(v);
             StoredRoom next;
             synchronized (e) {
-                loaded(e); // the room may have been deleted since the recovery code was checked
                 next = rebuild(e, newHash, e.stored.recoveryHash());
             }
             if (!write(e, next, true)) throw new PersistenceException("STORE_UNAVAILABLE", 503);
@@ -376,14 +386,15 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
 
     /** Issues a new recovery code (also the way to hand the management of a room to someone else). */
     public String newRecoveryCode(String code, String recoveryCode, String ip) {
-        Entry e = verifyRecovery(code, recoveryCode, ip);
+        Verified v = verifyRecovery(code, recoveryCode, ip);
+        Entry e = v.entry();
         String fresh = RecoveryCodes.generate();
         String newHash = hasher.hash(RecoveryCodes.normalize(fresh));
         e.io.lock();
         try {
+            requireUnchanged(v);
             StoredRoom next;
             synchronized (e) {
-                loaded(e);
                 next = rebuild(e, e.stored.pinHash(), newHash);
             }
             if (!write(e, next, true)) throw new PersistenceException("STORE_UNAVAILABLE", 503);
@@ -394,10 +405,12 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
     }
 
     public void delete(String code, String recoveryCode, String ip) {
-        Entry e = verifyRecovery(code, recoveryCode, ip);
+        Verified v = verifyRecovery(code, recoveryCode, ip);
+        Entry e = v.entry();
         Room live;
         e.io.lock();
         try {
+            requireUnchanged(v);
             try {
                 store.delete(e.code);
             } catch (IOException | RuntimeException ex) {
@@ -1056,7 +1069,22 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
         if (!host) throw new PersistenceException("NOT_HOST", 403);
     }
 
-    private Entry verifyRecovery(String code, String recoveryCode, String ip) {
+    /** A checked recovery code: the entry and the recovery hash it was checked against. */
+    private record Verified(Entry entry, String recoveryHash) {}
+
+    /**
+     * Under {@code e.io}, right before the state change: the entry is still the registered one (not deleted and not
+     * re-created under the same code) and the recovery code that was checked is still the valid one (no rotation
+     * happened while this request was waiting).
+     */
+    private void requireUnchanged(Verified v) {
+        Entry e = v.entry();
+        if (entries.get(RoomCodes.key(e.code)) != e) throw new PersistenceException("ROOM_NOT_FOUND", 404);
+        StoredRoom current = loaded(e);
+        if (!current.recoveryHash().equals(v.recoveryHash())) throw new PersistenceException("RECOVERY_INVALID", 403);
+    }
+
+    private Verified verifyRecovery(String code, String recoveryCode, String ip) {
         ensureIndex();
         Entry e = require(code);
         String roomKey = "rec:" + RoomCodes.key(e.code);
@@ -1074,13 +1102,15 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
         }
         if (!RecoveryCodes.isWellFormed(recoveryCode)
                 || !hasher.matches(RecoveryCodes.normalize(recoveryCode), stored.recoveryHash())) {
+            roomLimiter.release(roomKey);
+            ipLimiter.release(ipKey);
             st = roomLimiter.check(roomKey);
             if (st.locked()) throw locked("RECOVERY_LOCKED", st);
             throw new PersistenceException("RECOVERY_INVALID", 403, Map.of("attemptsLeft", st.attemptsLeft()));
         }
-        roomLimiter.reset(roomKey);
+        roomLimiter.succeed(roomKey);
         ipLimiter.refund(ipKey);
-        return e;
+        return new Verified(e, stored.recoveryHash());
     }
 
     /** At most {@code creates-per-hour-per-ip} permanent rooms per client IP and hour. */

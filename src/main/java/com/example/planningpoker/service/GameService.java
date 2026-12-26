@@ -641,7 +641,8 @@ public class GameService {
         }
         // A candidate must really be connected: "active" alone may be stale. Participants without a registry
         // entry (never claimed) keep the plain rule.
-        Set<Participant> ownerless = ownerlessParticipants(room, hostWatchdogGraceMs);
+        // The host grace applies to the old host only; a successor must be connected right now (no grace).
+        Set<Participant> ownerless = ownerlessParticipants(room, 0);
         String next = room.hostHandoverCandidate(now, graceMs, ownerless::contains).orElse(null);
         if (next == null) return;
         String old = host == null ? null : host.getName();

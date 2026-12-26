@@ -151,6 +151,7 @@ public class IdentityWebSocketHandler extends TextWebSocketHandler {
                     if (participant == null) { reject(c, "invalid", 4401); return; }
                     c.name = participant.getName();
                 } else {
+                    c.joinGrant = string(request, "joinGrant");
                     c.name = string(request, "participantName").trim();
                     if (c.name.isEmpty() || c.name.length() > 80) { reject(c, "invalid", 4401); return; }
                     if (!room.reserveName(c.name, c.session.getId())) {
@@ -186,6 +187,12 @@ public class IdentityWebSocketHandler extends TextWebSocketHandler {
             reject(c, "invalid", 4401); return;
         }
         if (c.fresh && c.room.nameInUse(c.name)) { reject(c, "nameTaken", 4005); return; }
+        PersistenceHook hook = persistence == null ? null : persistence.getIfAvailable();
+        if (c.fresh && hook != null) {
+            // The room may have been promoted between issuing the identity and this acknowledgement.
+            PersistenceHook.JoinDecision again = hook.recheckNewJoin(c.room, c.joinGrant);
+            if (!again.allowed()) { reject(c, again.reason(), 4403); return; }
+        }
         service.join(c.room.getCode(), c.owner.participantId().toString(), c.name);
         c.confirmed = true;
         releaseReservation(c);
@@ -276,6 +283,7 @@ public class IdentityWebSocketHandler extends TextWebSocketHandler {
         String name;
         boolean fresh;
         boolean confirmed;
+        String joinGrant; // join grant of a new join, re-checked at activation
         String challenge;
         long lastChallenge;
         Connection(WebSocketSession session, long created) { this.session = session; this.created = created; }

@@ -51,6 +51,11 @@ Status tags:
 
 ---
 
+## [P3] Investigate the original stuck-host race (iPhone) ⏳
+**Goal:** A sleeping iPhone host kept the crown while active guests existed; the cause was not reproduced (plain close and silent drop both hand over correctly). Two suspects remain: (a) a host that stays `active=true` without any live socket owner because the owner-based disconnect task returns early when a reconnect changed the generation, and (b) other reconnect/resume races around `scheduleDisconnect` and `RoomIdentityRegistry`. The host watchdog now recovers both cases after its grace (case (a) through the ownerless-identity check), but the root cause is unexplained. Reproduce with a real iPhone and server logs: `host watchdog: room=… host … -> …` (with "ownerless host" for case (a)) shows that the safety net acted.
+
+---
+
 ## [P3] Phone landscape: compact voting dock ⏳
 **Goal:** On a 375 px high landscape viewport the bottom voting dock (Reveal, voted hint, own vote, card row) uses about 40 % of the height. Provide a more compact variant (single row, smaller cards).
 

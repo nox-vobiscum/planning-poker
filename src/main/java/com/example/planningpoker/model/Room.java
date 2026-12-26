@@ -386,6 +386,28 @@ public class Room {
         return null;
     }
 
+    /**
+     * Host watchdog decision (pure, no mutation): the name of the active participant that should take over the host
+     * role, or empty. A present host is only replaced when it has been inactive for at least {@code graceMs}; an
+     * active host is never replaced. The candidate is always active (prefer participating over spectators), so a
+     * room without any active candidate is left untouched.
+     */
+    public Optional<String> hostHandoverCandidate(long now, long graceMs) {
+        Participant host = getHost();
+        if (host != null) {
+            if (host.isActive()) return Optional.empty();
+            long since = host.getInactiveSince();
+            if (since <= 0 || Math.max(0, now - since) < graceMs) return Optional.empty(); // clamp: the clock may tick between the caller capturing now and setActive(false)
+        }
+        Participant spectator = null;
+        for (Participant p : participants.values()) {
+            if (p == null || p == host || !p.isActive()) continue;
+            if (p.isParticipating()) return Optional.of(p.getName());
+            if (spectator == null) spectator = p;
+        }
+        return Optional.ofNullable(spectator).map(Participant::getName);
+    }
+
     // ---------------------------------------------------------------------
     // Deck helpers
     // ---------------------------------------------------------------------
@@ -476,7 +498,7 @@ public class Room {
         Participant repl = new Participant(finalName);
         repl.inheritUid(cur);
         renameFrozen(cur.getUid(), finalName);
-        repl.setActive(cur.isActive());
+        repl.inheritPresence(cur);
         repl.setParticipating(cur.isParticipating());
         repl.setHost(cur.isHost());
         repl.setVote(cur.getVote());

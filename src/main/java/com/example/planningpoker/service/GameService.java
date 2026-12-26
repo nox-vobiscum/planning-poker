@@ -10,10 +10,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
+
+import jakarta.annotation.PostConstruct;
 
 import java.io.IOException;
 import java.util.*;
@@ -110,6 +113,11 @@ public class GameService {
     private static final long LEAVE_GRACE_MS = 2_000L;
     private static final long HOST_GRACE_UNEXPECTED_MS = 5_000L;
     private static final long HOST_GRACE_INTENTIONAL_MS = 2_000L;
+
+    @Value("${app.presence.host-watchdog.interval-ms:10000}")
+    private long hostWatchdogIntervalMs = 10_000L;
+    @Value("${app.presence.host-watchdog.grace-ms:15000}")
+    private long hostWatchdogGraceMs = 15_000L;
 
     private ScheduledExecutorService scheduler =
             Executors.newSingleThreadScheduledExecutor(r -> {
@@ -252,7 +260,7 @@ public class GameService {
                     Participant repl = new Participant(unique);
                     repl.inheritUid(cur);
                     room.renameFrozen(cur.getUid(), unique);
-                    repl.setActive(cur.isActive());
+                    repl.inheritPresence(cur);
                     repl.setParticipating(cur.isParticipating());
                     repl.setHost(cur.isHost());
                     repl.setVote(cur.getVote());
@@ -559,33 +567,68 @@ public class GameService {
         }
     }
 
-    public void ensureHost(String roomCode, long softMs, long hardMs) {
-        Room room = getRoom(roomCode);
-        if (room == null) return;
-
-        String oldHost = null;
-        String newHost = null;
-
-        synchronized (room) {
-            Participant host = room.getHost();
-            long now = System.currentTimeMillis();
-
-            if (host == null) {
-                newHost = room.assignNewHostIfNecessary(null);
-            } else {
-                long idle = now - host.getLastSeenAt();
-                if (!host.isActive() || idle >= hardMs) {
-                    oldHost = host.getName();
-                    host.setHost(false);
-                    newHost = room.assignNewHostIfNecessary(oldHost);
+    /**
+     * Safety net behind the regular disconnect path: hands the host role to an active participant when the host has
+     * been inactive longer than the grace (or is missing). Never demotes an active host; idempotent with the regular
+     * transfer (a pending transfer for the same participant is left to that path).
+     */
+    void ensureHostRoles() {
+        try {
+            for (Room room : rooms.values()) {
+                try {
+                    roomTransaction(room, () -> ensureHost(room, System.currentTimeMillis()));
+                } catch (RuntimeException e) {
+                    log.warn("host watchdog failed for room {}", room.getCode(), e);
                 }
             }
+        } catch (Throwable t) {
+            // A thrown exception would cancel all further runs of the fixed-delay task.
+            log.error("host watchdog run failed", t);
         }
+    }
 
-        if (newHost != null) {
-            broadcastHostChange(room, oldHost, newHost);
+    private void ensureHost(Room room, long now) {
+        if (getRoom(room.getCode()) != room) return;
+        Participant host = room.getHost();
+        if (host != null && pendingHostTransfers.containsKey(key(room, host.getName()))) return;
+        long graceMs = hostWatchdogGraceMs;
+        boolean ghost = host != null && host.isActive() && isOwnerless(room, host, graceMs);
+        if (ghost) {
+            // "Active" host without any live connection for the whole grace: the regular disconnect path never
+            // flipped it (e.g. a resume race). Mark it inactive like the regular path and hand over right away.
+            host.setActive(false);
+            broadcastParticipantLeft(room, host.getName());
             broadcastRoomState(room);
-            snapshot(room, newHost);
+            graceMs = 0;
+        }
+        String next = room.hostHandoverCandidate(now, graceMs).orElse(null);
+        if (next == null) return;
+        String old = host == null ? null : host.getName();
+        if (host != null) host.setHost(false);
+        Participant target = room.getParticipant(next);
+        target.setHost(true);
+        target.bumpLastSeen();
+        log.info("host watchdog: room={} host {} -> {}{}", room.getCode(), old, next, ghost ? " (ownerless host)" : "");
+        broadcastHostChange(room, old, next);
+        broadcastRoomState(room);
+        snapshot(room, next);
+    }
+
+    /** True when the participant's server-issued identity has had no live connection owner for at least graceMs. */
+    private boolean isOwnerless(Room room, Participant p, long graceMs) {
+        for (UUID id : room.identities().ownerlessParticipantIds(TimeUnit.MILLISECONDS.toNanos(graceMs))) {
+            if (room.getParticipantByCid(id.toString()).orElse(null) == p) return true;
+        }
+        return false;
+    }
+
+    @PostConstruct
+    void startHostWatchdog() {
+        // Never faster than the regular hand-over, so a reconnecting host is not dropped by the safety net.
+        hostWatchdogGraceMs = Math.max(hostWatchdogGraceMs, HOST_GRACE_UNEXPECTED_MS);
+        if (hostWatchdogIntervalMs > 0) {
+            scheduler.scheduleWithFixedDelay(this::ensureHostRoles,
+                    hostWatchdogIntervalMs, hostWatchdogIntervalMs, TimeUnit.MILLISECONDS);
         }
     }
 

@@ -244,4 +244,101 @@ class RoomTest {
         assertEquals("T" + (Room.HISTORY_LIMIT + 4), r.getHistory().get(Room.HISTORY_LIMIT - 1).topicLabel);
         assertTrue(r.getHistory().get(0).seq > 1); // oldest entries were dropped
     }
+
+    // --- host watchdog decision -------------------------------------------------
+
+    private static Participant person(Room r, String name, boolean host, boolean active, boolean participating) {
+        Participant p = new Participant(name);
+        p.setHost(host);
+        p.setParticipating(participating);
+        r.addParticipant(p);
+        if (!active) p.setActive(false);
+        return p;
+    }
+
+    private static long inactiveSince(Participant p) { return p.getInactiveSince(); }
+
+    @Test
+    void hostWatchdog_inactiveHostBeyondGrace_handsOverToActiveParticipant() {
+        Room r = new Room("W");
+        Participant host = person(r, "Host", true, false, true);
+        person(r, "Sleeper", false, false, true);
+        person(r, "Guest", false, true, true);
+        long now = inactiveSince(host) + 20_000;
+        assertEquals(Optional.of("Guest"), r.hostHandoverCandidate(now, 15_000));
+    }
+
+    @Test
+    void hostWatchdog_withinGrace_orActiveHost_doesNothing() {
+        Room r = new Room("W");
+        Participant host = person(r, "Host", true, false, true);
+        person(r, "Guest", false, true, true);
+        assertEquals(Optional.empty(), r.hostHandoverCandidate(inactiveSince(host) + 14_999, 15_000));
+
+        Room active = new Room("A");
+        person(active, "Host", true, true, true);
+        person(active, "Guest", false, true, true);
+        assertEquals(Optional.empty(), active.hostHandoverCandidate(Long.MAX_VALUE / 2, 0)); // never demote an active host
+    }
+
+    @Test
+    void hostWatchdog_zeroGraceToleratesClockTickAfterNowWasCaptured() {
+        Room r = new Room("T");
+        Participant host = person(r, "Host", true, false, true);
+        person(r, "Guest", false, true, true);
+        // inactiveSince set 1 ms after the caller captured "now" must not defeat a zero grace
+        assertEquals(Optional.of("Guest"), r.hostHandoverCandidate(inactiveSince(host) - 1, 0));
+    }
+
+    @Test
+    void hostWatchdog_neverPicksInactiveCandidate() {
+        Room r = new Room("W");
+        Participant host = person(r, "Host", true, false, true);
+        person(r, "Sleeper", false, false, true);
+        assertEquals(Optional.empty(), r.hostHandoverCandidate(inactiveSince(host) + 60_000, 15_000));
+    }
+
+    @Test
+    void hostWatchdog_missingHost_assignsActiveParticipantWithoutGrace() {
+        Room r = new Room("W");
+        person(r, "Sleeper", false, false, true);
+        person(r, "Guest", false, true, true);
+        assertNull(r.getHost());
+        assertEquals(Optional.of("Guest"), r.hostHandoverCandidate(0, 15_000));
+    }
+
+    @Test
+    void hostWatchdog_prefersParticipatingOverSpectator_butAcceptsSpectator() {
+        Room r = new Room("W");
+        Participant host = person(r, "Host", true, false, true);
+        person(r, "Watcher", false, true, false);
+        long now = inactiveSince(host) + 20_000;
+        assertEquals(Optional.of("Watcher"), r.hostHandoverCandidate(now, 15_000)); // only active candidate
+        person(r, "Voter", false, true, true);
+        assertEquals(Optional.of("Voter"), r.hostHandoverCandidate(now, 15_000));
+    }
+
+    @Test
+    void participant_inactiveSince_trackedAcrossPresenceChanges() {
+        Participant p = new Participant("P");
+        assertEquals(0L, p.getInactiveSince());
+        p.setActive(false);
+        long first = p.getInactiveSince();
+        assertTrue(first > 0);
+        p.setActive(false); // repeated inactive keeps the original timestamp
+        assertEquals(first, p.getInactiveSince());
+        p.setActive(true);
+        assertEquals(0L, p.getInactiveSince());
+    }
+
+    @Test
+    void participant_inheritPresence_keepsOriginalInactiveSince() {
+        Participant old = new Participant("Old");
+        old.setActive(false);
+        long since = old.getInactiveSince();
+        Participant copy = new Participant("New");
+        copy.inheritPresence(old);
+        assertFalse(copy.isActive());
+        assertEquals(since, copy.getInactiveSince());
+    }
 }

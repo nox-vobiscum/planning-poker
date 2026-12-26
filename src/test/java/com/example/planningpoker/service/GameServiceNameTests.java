@@ -60,4 +60,63 @@ public class GameServiceNameTests {
         assertTrue(alice.isSpectator());
         assertEquals(1, room.getParticipants().size(), "rejoin must retain one logical participant");
     }
+
+    @Test
+    @DisplayName("Host watchdog: inactive host hands over to an active guest, active host stays")
+    void hostWatchdogHandsOverFromInactiveHost() throws Exception {
+        GameService svc = new GameService();
+        var grace = GameService.class.getDeclaredField("hostWatchdogGraceMs");
+        grace.setAccessible(true);
+        grace.setLong(svc, 0L);
+
+        Room room = svc.join("wd", "cidHost", "Host");
+        svc.join("wd", "cidGuest", "Guest");
+
+        svc.ensureHostRoles();
+        assertEquals("Host", room.getHost().getName(), "an active host is never replaced");
+
+        room.getParticipant("Host").setActive(false);
+        svc.ensureHostRoles();
+        assertEquals("Guest", room.getHost().getName(), "inactive host hands over to the active guest");
+        assertFalse(room.getParticipant("Host").isHost());
+
+        room.getParticipant("Guest").setActive(false);
+        svc.ensureHostRoles();
+        assertEquals("Guest", room.getHost().getName(), "no active candidate: nothing changes");
+    }
+
+    @Test
+    @DisplayName("Host watchdog: ownerless but still 'active' host is handed over, a host with a live owner is not")
+    void hostWatchdogHandlesGhostActiveHost() throws Exception {
+        java.util.concurrent.atomic.AtomicLong clock = new java.util.concurrent.atomic.AtomicLong();
+        GameService svc = new GameService(clock::get);
+        var grace = GameService.class.getDeclaredField("hostWatchdogGraceMs");
+        grace.setAccessible(true);
+        grace.setLong(svc, 15_000L);
+
+        Room room = svc.getOrCreateRoom("ghost");
+        var hostCred = room.identities().issue();
+        var hostClaim = room.identities().claim(hostCred, "conn-host");
+        svc.join("ghost", hostCred.participantId().toString(), "Host");
+        var guestCred = room.identities().issue();
+        var guestClaim = room.identities().claim(guestCred, "conn-guest");
+        svc.join("ghost", guestCred.participantId().toString(), "Guest");
+        assertEquals("Host", room.getHost().getName());
+
+        clock.addAndGet(java.time.Duration.ofSeconds(30).toNanos());
+        svc.ensureHostRoles();
+        assertEquals("Host", room.getHost().getName(), "a host with a live owner is never demoted");
+
+        room.identities().release(hostClaim.owner()); // the connection is gone but nothing marked the host inactive
+        assertTrue(room.getParticipant("Host").isActive());
+        clock.addAndGet(java.time.Duration.ofSeconds(10).toNanos());
+        svc.ensureHostRoles();
+        assertEquals("Host", room.getHost().getName(), "ownerless for less than the grace: nothing happens");
+
+        clock.addAndGet(java.time.Duration.ofSeconds(10).toNanos());
+        svc.ensureHostRoles();
+        assertEquals("Guest", room.getHost().getName(), "ownerless for the whole grace: hand over to the active guest");
+        assertFalse(room.getParticipant("Host").isActive(), "the ghost host is marked inactive like the regular path");
+        assertNotNull(guestClaim.owner());
+    }
 }

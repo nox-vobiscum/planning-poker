@@ -579,6 +579,29 @@ Decided with the Product Owner (concept round "History", 2026-12):
 - Proofs and ownership are live instance state. Room snapshots persist game state,
   not credentials; restart/deployment requires deliberate re-entry.
 
+#### Host watchdog
+
+- The regular path hands the host role over when a connection closes or its lease expires
+  (`scheduleDisconnect`, 5 s grace for unexpected, 2 s for intentional leaves).
+- `GameService.ensureHostRoles()` is the safety net behind it: a fixed-delay task on the presence scheduler
+  (every `app.presence.host-watchdog.interval-ms`, default 10 s; a value of 0 or less disables it) checks each live
+  room. The grace (`app.presence.host-watchdog.grace-ms`, default 15 s, never below the regular 5 s grace) applies
+  in two situations:
+  1. The host is inactive: it has been inactive for at least the grace, measured from `Participant.inactiveSince`
+     (kept across a rename), or the room has no host.
+  2. The host is still flagged active but its server-issued identity has had no live connection owner for at least
+     the grace (`RoomIdentityRegistry.ownerlessParticipantIds`, measured from the release or fencing of its last owner). The regular
+     path never flipped it (for example a resume race), so the watchdog marks it inactive like the regular path
+     and hands over in the same run. A host with a live owner is never touched.
+  Participants without a registry entry (legacy or test cids) follow case 1 only.
+- The role goes to an **active** participant (participating before spectators); the decision is the pure method
+  `Room.hostHandoverCandidate(now, graceMs)`. A room without an active candidate is left alone.
+- It never demotes a host that is active and connected. It skips a host whose regular transfer is still tracked in
+  `pendingHostTransfers` (legacy name-based path only); the owner-based path is not tracked there but needs 5 s
+  against the watchdog's 15 s, and the hand-over re-checks the host role under the room lock, so both paths are
+  idempotent. A run never throws out of the scheduled task (failures are logged per room, everything else at error
+  level). The e2e profile shortens interval and grace (2 s / 6 s).
+
 ### 6. Debounced Snapshots
 - Prevents excessive storage writes
 - Configurable delay

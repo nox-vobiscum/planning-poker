@@ -181,7 +181,8 @@
             </button>
             <span id="historyExportHint" class="history-export-hint" hidden th:text="#{history.export.byHost}" data-i18n="history.export.byHost">Export by host</span>
             <button id="historyCloseBtn" type="button" class="icon-button neutral" th:attr="title=#{history.close},aria-label=#{history.close}" data-i18n-attr="title:history.close;aria-label:history.close">
-              <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-cancel"/></svg>
+              <svg class="pp-status-icon history-close-wide" aria-hidden="true"><use href="#pp-icon-collapse-right"/></svg>
+              <svg class="pp-status-icon history-close-narrow" aria-hidden="true"><use href="#pp-icon-chevron-down"/></svg>
             </button>
           </div>
         </div>
@@ -213,7 +214,7 @@
 
   <script defer th:src="@{/js/identity.js?v=2}"></script>
   <!-- Room connector (bump v-param if clients cache JS) -->
-  <script defer th:src="@{/js/room.js?v=73}"
+  <script defer th:src="@{/js/room.js?v=75}"
           th:attr="data-participant=${participantName},data-room=${roomCode}"></script>
 
   <div th:replace="~{fragments/footer :: footer}"></div>

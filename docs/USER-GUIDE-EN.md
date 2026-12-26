@@ -40,6 +40,8 @@ The question-mark card signals an unclear estimate. The host can additionally en
 
 ## Participant status
 
+The result of a round is fixed when the host reveals the cards: every vote that was counted at that moment stays in the result, even if the device goes to sleep or the browser is closed afterwards. Votes sent after the reveal are ignored. In the next round only participants who are active then count.
+
 - A neutral hourglass means an active participant has not selected a card yet.
 - After a private vote, a marker shows only that a vote exists; its value stays hidden until reveal.
 - After reveal, the selected card is shown.
@@ -72,7 +74,7 @@ If the host actually leaves or does not return, the room lifecycle can transfer 
 Every reveal adds an entry to the history: topic, optional link, average, median, range, distribution, how many of the eligible participants voted and whether it was a consensus. It never contains names or individual votes. Everyone in the room can read it; only the host can export it.
 
 - Revealing the same topic and link again (for example after a clarifying discussion) overwrites that entry and counts the estimation rounds. A changed topic text or link starts a new entry. Rounds without a topic are always separate entries.
-- A vote changed after the reveal updates the current entry until the next round starts.
+- The entry is written once at the reveal and does not change afterwards; the entry of the current round is marked “live” until the next round starts.
 - The history keeps the last 100 rounds. Hosts can turn recording off (“Remember history”); existing entries stay.
 - **Export (host):** CSV (semicolon-separated, UTF-8, decimal separator follows the interface language) or JSON. The export also contains the reveal time.
 
@@ -86,7 +88,7 @@ If durable browser storage is blocked, the app shows a notice and recovery may b
 
 Room lifetime and recoverability depend on server configuration. The server can persist room snapshots, but this does not guarantee a retention period. Planning Poker is not an authoritative ticket or results archive.
 
-On public pages, a “Return to room” link can appear in the same browser tab while a valid return target is stored. “Leave room” exits only your session. The host action “Close room for everyone” ends the session for everyone.
+On public pages, a “Return to room” link can appear in the same browser tab while a valid return target is stored (on the About page also above the closing call-to-action). “Leave room” exits only your session. The host action “Close room for everyone” ends the session for everyone.
 
 ## Keyboard operation
 

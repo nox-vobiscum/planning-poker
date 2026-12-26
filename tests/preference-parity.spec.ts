@@ -35,7 +35,7 @@ for (const theme of ['light', 'dark', 'system']) {
           .not.toBe(await inactive.evaluate(el => getComputedStyle(el).color));
         expect((await active.boundingBox())!.height).toBe(30);
       }
-      await page.locator('#menuCloseButton').click();
+      await page.keyboard.press('Escape');
     }
     if (theme === 'system') {
       await page.emulateMedia({ colorScheme: 'dark' });

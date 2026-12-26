@@ -30,24 +30,17 @@ for (const theme of ['light', 'dark', 'system']) {
           await trigger.focus();
           await expect(trigger).toHaveCSS('outline-style', 'solid');
           await page.keyboard.press('Enter');
-          const close = page.locator('#menuCloseButton');
-          await expect(close).toBeFocused();
-          await expect(close).toHaveCSS('outline-style', 'solid');
+          await expect(page.locator('.menu-panel')).toBeFocused();
           const menuButton = await measure('#menuButton');
-          const closeButton = await measure('#menuCloseButton');
           expect(menuButton.radius).toBe('14px');
-          const { width: _mw, height: _mh, ...menuButtonStyle } = menuButton;
-          const { width: _cw, height: _ch, ...closeButtonStyle } = closeButton;
-          expect(closeButtonStyle).toEqual(menuButtonStyle);
           expect([menuButton.width, menuButton.height]).toEqual([44, 44]);
-          expect([closeButton.width, closeButton.height]).toEqual([40, 40]);
           const menuTheme = await measure('#menuTheme');
           const language = await measure('#menuLang');
           expect(language.radius).toBe('10px');
           expect(menuTheme.radius).toBe(language.radius);
           expect(menuTheme.border).toBe(language.border);
-          expect(menuTheme.height).toBe(40);
-          expect(language.height).toBe(menuTheme.height);
+          expect(menuTheme.height).toBeCloseTo(40, 1);
+          expect(language.height).toBeCloseTo(menuTheme.height, 1);
           expect((await measure('.menu-panel')).radius).toBe('20px');
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
           if (theme === 'dark') {

@@ -11,7 +11,7 @@ type CloseMethod = 'escape' | 'button' | 'backdrop';
 
 async function closeMenu(page: Page, method: CloseMethod) {
   if (method === 'escape') await page.keyboard.press('Escape');
-  if (method === 'button') await page.locator('#menuCloseButton').click();
+  if (method === 'button') await page.keyboard.press('Escape');
   if (method === 'backdrop') await page.locator('.menu-backdrop').click({ position: { x: 5, y: 5 } });
 }
 
@@ -27,7 +27,7 @@ for (const width of [320, 375]) {
 
         const trigger = page.locator('#menuButton');
         await trigger.click();
-        await expect(page.locator('#menuCloseButton')).toBeFocused();
+        await expect(page.locator('.menu-panel')).toBeFocused();
         await closeMenu(page, method);
 
         await expect(page.locator('#appMenuOverlay')).toBeHidden();
@@ -54,7 +54,7 @@ test('Chromium restores focus after keyboard-opened menu closes', async ({ page,
   const trigger = page.locator('#menuButton');
   await trigger.focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator('#menuCloseButton')).toBeFocused();
+  await expect(page.locator('.menu-panel')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
 });

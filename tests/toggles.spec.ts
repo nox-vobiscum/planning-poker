@@ -15,7 +15,7 @@ async function ensureMenuOpen(page: import('@playwright/test').Page) {
 async function ensureMenuClosed(page: import('@playwright/test').Page) {
   const overlay = page.locator('#appMenuOverlay');
   if (await overlay.isVisible().catch(() => false)) {
-    await page.locator('#menuCloseButton').click();
+    await page.keyboard.press('Escape');
     await expect(overlay).toBeHidden();
   }
 }

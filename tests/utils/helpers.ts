@@ -95,13 +95,12 @@ export async function ensureMenuOpen(page: Page): Promise<void> {
  * Ensures the app menu is closed. Prefer toggling via the button, attribute-based waiting.
  */
 export async function ensureMenuClosed(page: Page): Promise<void> {
-  const btn = page.locator('#menuCloseButton');
   const overlay = page.locator('#appMenuOverlay');
 
   await overlay.waitFor({ state: 'attached' }).catch(() => {});
   const isOpen = (await overlay.getAttribute('aria-hidden').catch(() => null)) === 'false';
   if (isOpen) {
-    await btn.click().catch(() => {});
+    await page.keyboard.press('Escape').catch(() => {});
   }
 
   await page

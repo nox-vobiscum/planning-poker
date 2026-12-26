@@ -117,63 +117,128 @@ class RoomTest {
     @Test
     void history_sameTopicOverwritesAndCountsRounds_changedTopicAppends() {
         Room r = roomWithTopic("PROJ-1 Login", "https://j/PROJ-1");
-        r.recordRound(result(5), true);
-        r.recordRound(result(8), true); // same label+url -> overwrite
+        r.recordRound(result(5));
+        r.recordRound(result(8)); // same label+url -> overwrite
         assertEquals(1, r.getHistory().size());
         assertEquals(2, r.getHistory().get(0).rounds);
         assertEquals(8.0, r.getHistory().get(0).average);
 
         r.setTopicLabel("PROJ-1 Login!"); // any change -> new entry
-        r.recordRound(result(3), true);
+        r.recordRound(result(3));
         assertEquals(2, r.getHistory().size());
         assertEquals(2, r.getHistory().get(1).seq);
         assertEquals(1, r.getHistory().get(1).rounds);
 
         r.setTopicUrl(null); // link change alone -> new entry
-        r.recordRound(result(3), true);
+        r.recordRound(result(3));
         assertEquals(3, r.getHistory().size());
     }
 
     @Test
     void history_emptyTopicNeverOverwrites() {
         Room r = roomWithTopic(null, null);
-        r.recordRound(result(5), true);
-        r.recordRound(result(5), true);
+        r.recordRound(result(5));
+        r.recordRound(result(5));
         assertEquals(2, r.getHistory().size());
     }
 
+    private static Participant member(Room r, String name, String vote, boolean active, boolean participating) {
+        Participant p = new Participant(name);
+        p.setVote(vote);
+        p.setActive(active);
+        p.setParticipating(participating);
+        r.addParticipant(p);
+        return p;
+    }
+
     @Test
-    void history_liveUpdateOnlyBetweenRevealAndReset() {
+    void reveal_freezesResultOfActiveParticipatingMembersOnly_andReleasesItOnReset() {
+        Room r = new Room("F");
+        Participant a = member(r, "A", "5", true, true);
+        Participant b = member(r, "B", "8", true, true);
+        member(r, "Sleeper", "3", false, true);    // inactive at reveal: not counted
+        member(r, "Watcher", "2", true, false);    // spectator: not counted
+        member(r, "Silent", null, true, true);     // eligible without a vote: counted as no vote
+        assertNull(r.getFrozenResult());
+
+        r.setCardsRevealed(true);
+        java.util.Map<String, Room.Counted> frozen = r.getFrozenResult();
+        assertEquals(3, frozen.size());
+        assertEquals("5", frozen.get(a.getUid()).vote);
+        assertNull(frozen.values().stream().filter(c -> c.name.equals("Silent")).findFirst().get().vote);
+
+        // Sleep, vote change, leave/kick and a second reveal do not change the frozen result.
+        a.setActive(false);
+        b.setVote("13");
+        r.removeParticipant("B");
+        r.setCardsRevealed(true);
+        assertEquals(3, r.getFrozenResult().size());
+        assertEquals("8", r.getFrozenResult().get(b.getUid()).vote);
+
+        r.reset();
+        assertNull(r.getFrozenResult());
+        assertFalse(r.areVotesRevealed());
+        assertEquals(0, r.getCurrentHistorySeq());
+
+        // Next round: only members who are active now count; the sleeper stays out.
+        r.getParticipant("Sleeper").setVote("5");
+        r.setCardsRevealed(true);
+        assertEquals(java.util.List.of("Silent"),
+                r.getFrozenResult().values().stream().map(c -> c.name).collect(java.util.stream.Collectors.toList()));
+    }
+
+    @Test
+    void frozenResult_followsRenameByIdentity_andNeverPassesToANewMemberWithTheSameName() {
+        Room r = new Room("F2");
+        member(r, "Alice", "5", true, true);
+        member(r, "Bob", "8", true, true);
+        r.setCardsRevealed(true);
+
+        // Rename after the reveal: the entry stays with the person, the displayed name follows.
+        String uid = r.getParticipant("Bob").getUid();
+        r.renameParticipant("Bob", "Robert");
+        assertEquals(uid, r.getParticipant("Robert").getUid());
+        assertEquals("Robert", r.getFrozenResult().get(uid).name);
+        assertEquals("8", r.getFrozenResult().get(uid).vote);
+
+        // Removing a member and reusing the name creates a new identity without a frozen vote.
+        r.removeParticipant("Alice");
+        Participant newAlice = member(r, "Alice", "3", true, true);
+        assertNotEquals(uid, newAlice.getUid());
+        assertNull(r.getFrozenResult().get(newAlice.getUid()));
+        assertEquals(2, r.getFrozenResult().size());
+    }
+
+    @Test
+    void history_currentEntryIsMarkedUntilTheNextRound() {
         Room r = roomWithTopic("T", null);
-        r.recordRound(result(5), false); // nothing live yet
-        assertTrue(r.getHistory().isEmpty());
+        assertEquals(0, r.getCurrentHistorySeq());
+        r.setCardsRevealed(true);
+        r.recordRound(result(5));
+        assertEquals(1, r.getCurrentHistorySeq());
+        r.reset();
+        assertEquals(0, r.getCurrentHistorySeq());
 
-        r.recordRound(result(5), true);
-        r.recordRound(result(13), false); // late vote change refreshes entry, rounds unchanged
-        assertEquals(1, r.getHistory().size());
-        assertEquals(13.0, r.getHistory().get(0).average);
-        assertEquals(1, r.getHistory().get(0).rounds);
-        assertEquals("T", r.getHistory().get(0).topicLabel);
-
-        r.reset(); // new round: no longer live
-        r.recordRound(result(1), false);
-        assertEquals(13.0, r.getHistory().get(0).average);
+        r.setHistoryEnabled(false);          // recording off: nothing is marked
+        r.setCardsRevealed(true);
+        r.recordRound(result(8));
+        assertEquals(0, r.getCurrentHistorySeq());
     }
 
     @Test
     void history_offRecordsNothingAndKeepsExisting_andCapDropsOldest() {
         Room r = roomWithTopic("T", null);
-        r.recordRound(result(5), true);
+        r.recordRound(result(5));
         r.setHistoryEnabled(false);
         r.reset();
-        r.recordRound(result(8), true);
+        r.recordRound(result(8));
         assertEquals(1, r.getHistory().size());
         assertEquals(5.0, r.getHistory().get(0).average);
 
         r.setHistoryEnabled(true);
         for (int i = 0; i < Room.HISTORY_LIMIT + 5; i++) {
             r.setTopicLabel("T" + i);
-            r.recordRound(result(i), true);
+            r.recordRound(result(i));
         }
         assertEquals(Room.HISTORY_LIMIT, r.getHistory().size());
         assertEquals("T" + (Room.HISTORY_LIMIT + 4), r.getHistory().get(Room.HISTORY_LIMIT - 1).topicLabel);

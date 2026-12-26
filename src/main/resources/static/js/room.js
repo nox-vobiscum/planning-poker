@@ -789,6 +789,9 @@
       }
 
       // round history (read-only mirror of the server list)
+      // Result fixed at the reveal (counted votes incl. members who left or went inactive since); null otherwise.
+      state.result = (state.votesRevealed && m.result && typeof m.result === 'object') ? m.result : null;
+      state.currentHistorySeq = has(m, 'currentHistorySeq') ? (Number(m.currentHistorySeq) || 0) : 0;
       if (has(m, 'historyEnabled')) state.historyEnabled = !!m.historyEnabled;
       if (has(m, 'history') && Array.isArray(m.history)) state.history = m.history;
 
@@ -824,6 +827,7 @@
             vote: vote,
             spectator: spectator,
             participating: participating,
+            counted:      has(p,'counted') ? !!p.counted : false,
             disconnected: has(p,'disconnected') ? !!p.disconnected : !!(prev && prev.disconnected),
             away:         has(p,'away')         ? !!p.away         : !!(prev && prev.away),
             isHost:       has(p,'isHost')       ? !!p.isHost       : !!(prev && prev.isHost)
@@ -1189,13 +1193,13 @@
             right.appendChild(dash);
           }
         } else {
-          if (isSpectator(p)) {
+          if (isSpectator(p) && !p.counted) {
             var spectatorSlot2 = document.createElement('span');
             spectatorSlot2.className = 'mini-chip spectator-slot';
             spectatorSlot2.textContent = '–';
             spectatorSlot2.setAttribute('aria-hidden', 'true');
             right.appendChild(spectatorSlot2);
-          } else if (isInactive) {
+          } else if (isInactive && !p.counted) {
             var dash2 = document.createElement('span');
             dash2.className = 'mini-chip';
             dash2.textContent = '–';
@@ -1426,6 +1430,15 @@
 
   /*** ---------- Voting meta: voted count, own vote, waiting hint ---------- ***/
   function voteCounts() {
+    const res = state.votesRevealed ? state.result : null;
+    if (res && res.dist) {
+      // Revealed round: the result fixed at the reveal (members may have left or gone inactive since).
+      const voted = [];
+      Object.keys(res.dist).forEach(function (v) { for (let i = 0; i < res.dist[v]; i++) voted.push({ vote: v }); });
+      const eligible = voted.slice();
+      for (let i = voted.length; i < (res.eligible || 0); i++) eligible.push({ vote: null });
+      return { voted: voted, eligible: eligible };
+    }
     const eligible = (state.participants || []).filter(function (p) { return p && !isSpectator(p) && !p.disconnected; });
     const voted = eligible.filter(function (p) { return p.vote != null && String(p.vote) !== ''; });
     return { voted: voted, eligible: eligible };
@@ -1514,13 +1527,12 @@
     const box = $('#specialSummary');
     if (!box) return;
     const counts = { blocker: 0, clarify: 0, pause: 0 };
-    if (state.votesRevealed && Array.isArray(state.participants)) {
-      state.participants.forEach(function (p) {
-        if (!p || isSpectator(p) || p.disconnected || p.vote == null) return;
-        const id = specialIdForValue(String(p.vote));
+    if (state.votesRevealed && state.result && state.result.dist) {
+      Object.keys(state.result.dist).forEach(function (v) {
+        const id = specialIdForValue(String(v));
         if (!id) return;
-        if (id === 'coffee') counts.pause++;
-        else counts[SPECIAL_TONE_BY_ID[id]]++;
+        if (id === 'coffee') counts.pause += state.result.dist[v];
+        else counts[SPECIAL_TONE_BY_ID[id]] += state.result.dist[v];
       });
     }
     const items = [
@@ -1565,10 +1577,10 @@
       state._chipAnimShown = false;
     }
 
+    // From the result fixed at the reveal, so it survives leave/kick/rename/spectator changes afterwards.
     const hasInfinity = !!(
-      state.votesRevealed &&
-      Array.isArray(state.participants) &&
-      state.participants.some(function (p) { return p && !isSpectator(p) && (p.vote === INFINITY_ || p.vote === INFINITY_ALT); })
+      state.votesRevealed && state.result && state.result.dist &&
+      Object.keys(state.result.dist).some(function (v) { return v === INFINITY_ || v === INFINITY_ALT || v === '♾'; })
     );
 
     const toStr  = function (v) { return (v == null || v === '' ? null : String(v)); };
@@ -1879,8 +1891,8 @@
     const items = Array.isArray(state.history) ? state.history : [];
     document.querySelectorAll('[data-history-count]').forEach(function (el) { el.textContent = String(items.length); });
 
-    // The last entry is "live" while its round is still revealed (votes may change).
-    const liveSeq = (state.votesRevealed && items.length) ? items[items.length - 1].seq : null;
+    // "live" marks the entry written at the current reveal (the server says which one); it ends with the next round.
+    const liveSeq = (state.votesRevealed && state.currentHistorySeq) ? state.currentHistorySeq : null;
     list.textContent = '';
     items.forEach(function (e) { list.appendChild(buildHistoryEntry(e, e.seq === liveSeq)); });
 

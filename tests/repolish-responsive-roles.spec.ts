@@ -39,7 +39,7 @@ for (const width of [320, 1280]) {
       await host.locator('#menuButton').click();
       await expect(host.locator('#menuLanguageHeading')).toBeVisible();
       await expect(host.locator('#menuTheme')).toBeVisible();
-      await host.locator('#menuCloseButton').click();
+      await host.keyboard.press('Escape');
 
       await expect(host.locator('.participant-more')).toHaveCount(4);
       await expect(spectator.locator('.participant-more')).toHaveCount(0);

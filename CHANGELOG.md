@@ -15,6 +15,15 @@ This file summarizes completed product changes.
   the participant actions through the person silhouette instead of the "…" button. On phones the cards, the
   host buttons and the voted hint sit in a bottom dock, participants use two columns and the participant menu
   is a bottom sheet.
+- Review fixes: more space between the cards and the "Reveal cards" row, the participant list sits on its own
+  panel surface, the average in the result block is slightly larger than median and range, and all voting
+  cards (numbers, "½", "∞", "?", special cards) now share one size (44 px high, eight per row; phones: one size in the dock).
+- History drawer: floating flap on desktop, double-chevron collapse button (chevron down on phones) and Export and collapse controls of the same height.
+- The result of a round is final at the "Reveal": votes counted at that moment stay in average, median, range, distribution, consensus and the history entry even if the participant sleeps, leaves or is removed afterwards; late votes after the reveal are ignored.
+- About page: the "Return to room" link is repeated above the closing call-to-action.
+- Settings menu: removed the "Settings" title row with its close button and the "Room settings" label (the
+  dialog keeps an accessible name; Escape and a tap outside the panel close it), made the rows lower and
+  the switches smaller.
 - Updated the in-room guide, the About feature list and the DE/EN user guides for the history, the new layout, the
   consensus rule and the tinted special cards.
 - The topic panel is now always visible; the topic on/off setting was replaced by "Remember history".

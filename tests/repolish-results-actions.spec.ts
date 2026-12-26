@@ -155,3 +155,37 @@ test('result block shows distribution, voted counts, no-vote count and the conse
     await expect(host.locator('#distChips')).toBeHidden();
   } finally { await thirdContext.close(); await p.close(); }
 });
+
+test('all voting cards share one size, the average outweighs median and range, the participants sit on a panel', async ({ browser }) => {
+  const p = await joinPair(browser, 1280);
+  try {
+    await p.host.locator('#menuButton').click();
+    await p.host.locator('#menuSeqChoice input[value="fib.enh"]').check({ force: true });
+    await p.host.locator('#menuSpecialsToggle').check({ force: true });
+    await p.host.keyboard.press('Escape');
+    await expect(p.host.locator('#cardGrid button[data-value="100"]')).toBeVisible();
+    const sizes = await p.host.locator('#cardGrid button').evaluateAll(btns =>
+      [...new Set(btns.map(b => { const r = b.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; }))]);
+    expect(sizes).toHaveLength(1);
+    expect(sizes[0]).toMatch(/x44$/);
+
+    const grid = (await p.host.locator('#cardGrid').boundingBox())!;
+    const actions = (await p.host.locator('.vote-actions').boundingBox())!;
+    expect(actions.y - (grid.y + grid.height)).toBeGreaterThanOrEqual(12);
+    const panel = p.host.locator('.room-side .participant-section');
+    await expect(panel).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(panel).toHaveCSS('border-top-style', 'solid');
+
+    await p.host.locator('#cardGrid button[data-value="3"]').click();
+    await p.guest.locator('#cardGrid button[data-value="8"]').click();
+    await p.host.locator('#revealButton').click();
+    await expect(p.host.locator('#resultRow')).not.toHaveClass(/is-hidden/);
+    const px = (id: string) => p.host.locator('#' + id).evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+    const avg = await px('averageVote');
+    const med = await px('medianVote');
+    expect(avg / med).toBeGreaterThan(1.08);
+    expect(avg / med).toBeLessThan(1.18);
+  } finally {
+    await p.close();
+  }
+});

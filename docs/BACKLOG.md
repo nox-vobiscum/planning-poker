@@ -36,22 +36,8 @@ Status tags:
 
 ---
 
-## [P2] Menu: remove the redundant "Settings" title row ⏳
-**Goal:** The top row of the application menu ("Settings" title with the close button) is obsolete and should go.
-
-**Notes**
-- Today `fragments/menu.html` renders `#menuTitle` and `#menuCloseButton`; the dialog is labelled by `aria-labelledby="menuTitle"` and `menu.js` and several specs use the close button.
-- Before removing: keep an accessible name for the dialog (`aria-label`), keep a keyboard/touch close path (Escape, backdrop, header trigger), re-check focus handling and `scroll-padding-top`.
-
----
-
 ## [P3] Round history: delta payload and optional persistence ⏳
 **Goal:** The history (max 100 compact entries) is sent with every room-state broadcast. If payload size becomes a problem, send it only when it changes. Persisting it is deliberately out of scope (decision: export instead; see ARCHITECTURE.md decision 5b).
-
----
-
-## [P3] Round history: refresh the live entry on spectator toggle or leave ⏳
-**Goal:** After a reveal, only a changed vote refreshes the last ("live") history entry. A participant switching to spectator or leaving after the reveal changes voted/eligible counts and the statistics but is not reflected until the next reveal.
 
 ---
 

@@ -40,6 +40,8 @@ Die Fragezeichen-Karte steht für eine offene Einschätzung. Zusätzlich kann de
 
 ## Teilnehmerstatus
 
+Das Ergebnis einer Runde steht mit dem Aufdecken durch den Host fest: Jede Stimme, die in diesem Moment gezählt wurde, bleibt im Ergebnis – auch wenn das Gerät danach in den Ruhezustand geht oder der Browser geschlossen wird. Stimmen nach dem Aufdecken werden ignoriert. In der nächsten Runde zählen nur Teilnehmende, die dann aktiv sind.
+
 - Eine neutrale Sanduhr bedeutet: Eine aktive Person hat noch keine Karte gewählt.
 - Nach verdeckter Stimmabgabe zeigt eine Markierung nur, dass abgestimmt wurde; der Wert bleibt bis zum Aufdecken verborgen.
 - Nach dem Aufdecken wird die gewählte Karte angezeigt.
@@ -72,7 +74,7 @@ Wenn der Host tatsächlich geht oder nicht zurückkehrt, kann die Rolle gemäß 
 Jedes Aufdecken fügt der Historie einen Eintrag hinzu: Thema, optionaler Link, Durchschnitt, Median, Spanne, Verteilung, wie viele der Stimmberechtigten abgestimmt haben und ob es ein Konsens war. Sie enthält nie Namen oder Einzelstimmen. Alle im Raum können sie lesen; nur der Host kann sie exportieren.
 
 - Wird dasselbe Thema mit demselben Link erneut aufgedeckt (z. B. nach einer klärenden Diskussion), wird dieser Eintrag überschrieben und die Schätzrunden werden mitgezählt. Ein geänderter Themen-Text oder Link beginnt einen neuen Eintrag. Runden ohne Thema sind immer eigene Einträge.
-- Eine Stimme, die nach dem Aufdecken geändert wird, aktualisiert den aktuellen Eintrag bis zur nächsten Runde.
+- Der Eintrag wird einmal beim Aufdecken geschrieben und danach nicht mehr verändert; der Eintrag der aktuellen Runde ist bis zur nächsten Runde als „live“ markiert.
 - Die Historie behält die letzten 100 Runden. Der Host kann die Aufzeichnung ausschalten („Historie merken“); bestehende Einträge bleiben.
 - **Export (Host):** CSV (Semikolon, UTF-8, Dezimalzeichen nach Oberflächensprache) oder JSON. Der Export enthält zusätzlich den Zeitpunkt des Aufdeckens.
 
@@ -86,7 +88,7 @@ Wenn dauerhafte Browserspeicherung blockiert ist, zeigt die App einen Hinweis un
 
 Lebensdauer und Wiederherstellbarkeit eines Raums hängen von der Serverkonfiguration ab. Der Server kann Raum-Snapshots persistent speichern; eine bestimmte Aufbewahrungszeit ist damit nicht garantiert. Planning Poker ersetzt kein dauerhaftes Ticket- oder Ergebnisarchiv.
 
-Auf öffentlichen Seiten kann im selben Browser-Tab ein „Zurück zu Raum“-Link erscheinen, solange eine gültige Rückkehr gespeichert ist. „Raum verlassen“ beendet nur die eigene Teilnahme. „Raum für alle schließen“ beendet als Host-Aktion die Sitzung für alle.
+Auf öffentlichen Seiten kann im selben Browser-Tab ein „Zurück zu Raum“-Link erscheinen, solange eine gültige Rückkehr gespeichert ist (auf der Über-Seite auch über dem abschließenden Aufruf). „Raum verlassen“ beendet nur die eigene Teilnahme. „Raum für alle schließen“ beendet als Host-Aktion die Sitzung für alle.
 
 ## Tastaturbedienung
 

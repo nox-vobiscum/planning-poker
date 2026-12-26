@@ -52,9 +52,9 @@ const switches = [
           const box = (await input.boundingBox())!;
           expect(text.x + text.width).toBeLessThanOrEqual(box.x);
           expect(box.x + box.width).toBeLessThan(width);
-          expect(box.width).toBe(42);
-          await expect(input).toHaveCSS('height', '24px');
-          expect(box.height).toBeCloseTo(24, 3);
+          expect(box.width).toBe(36);
+          await expect(input).toHaveCSS('height', '20px');
+          expect(box.height).toBeCloseTo(20, 3);
           await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 
           const before = await input.isChecked();

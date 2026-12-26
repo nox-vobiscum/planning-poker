@@ -54,7 +54,7 @@ for (const theme of ['light', 'dark']) {
     await expect(card).toHaveAttribute('aria-pressed', 'false');
     await page.locator('#menuButton').focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('#menuCloseButton')).toBeFocused();
+    await expect(page.locator('.menu-panel')).toBeFocused();
     await expect(page.getByRole('dialog')).toHaveCSS('animation-name', 'none');
     await expect(page.locator('[role="group"][aria-checked]')).toHaveCount(0);
     await expect(page.locator('#menuSeqChoice')).toHaveAccessibleName(/Karten|Card/);
@@ -76,7 +76,7 @@ test('mobile controls retain usable targets and reduced-motion results remain vi
   await page.goto(roomUrlFor('Host', newRoomCode('TARGET')));
   await expect(page.locator('body')).toHaveClass(/is-host/);
   await page.locator('#menuButton').click();
-  for (const selector of ['#menuButton', '#menuCloseButton', '#menuParticipationToggle', '#themeLight']) {
+  for (const selector of ['#menuButton', '#rowParticipation', '#themeLight']) {
     const box = await page.locator(selector).boundingBox();
     expect(box!.width).toBeGreaterThanOrEqual(24);
     expect(box!.height).toBeGreaterThanOrEqual(24);

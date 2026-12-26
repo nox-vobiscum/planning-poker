@@ -111,7 +111,7 @@ test('failed translation can be requested again without losing menu state', asyn
   await expect(page.locator('#appMenuOverlay')).toBeVisible();
   await page.unroute('**/i18n/messages?lang=de');
   await page.evaluate(() => (window as any).PPUI.setLanguage('de'));
-  await expect(page.locator('#menuTitle')).toHaveText('Einstellungen');
+  await expect(page.locator('.menu-panel')).toHaveAttribute('aria-label', 'Einstellungen');
   await expect(page.locator('#menuButton')).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press('Escape');
   await expect(page.locator('#menuButton')).toBeFocused();

@@ -1,11 +1,14 @@
 package com.example.planningpoker.model;
 
 import java.util.Objects;
+import java.util.UUID;
 
 /** Simple participant model used by GameService and Room. */
 public class Participant {
 
     private final String name;
+    /** Stable identity that survives a rename (the name is immutable, a rename creates a replacement). */
+    private String uid = UUID.randomUUID().toString();
     private String vote;                 // current vote token
     private boolean active = true;       // considered connected/active by server
     private boolean participating = true;// false => Spectator
@@ -18,6 +21,9 @@ public class Participant {
 
     // identity
     public String getName() { return name; }
+    public String getUid() { return uid; }
+    /** Used by a rename: the replacement stays the same person. */
+    public void inheritUid(Participant from) { this.uid = from.uid; }
 
     // vote
     public String getVote() { return vote; }

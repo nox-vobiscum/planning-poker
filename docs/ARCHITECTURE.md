@@ -529,6 +529,26 @@ instance, so a recreated room with the same code cannot accept an old proof.
 - Prevents accidental host loss on network blips
 - Different grace periods for intentional vs. unexpected disconnects
 
+### 5a. Result fixed at the reveal
+
+Decided with the Product Owner (2026-12): the result computed at the moment of "Reveal" is final for that round.
+
+- `Room.setCardsRevealed(true)` stores `frozenResult` (participant uid → name + vote, `null` = no vote) for every **active,
+  participating** member at that moment. The key is the stable in-room `Participant.uid`, never the name: a rename
+  after the reveal keeps the entry (the name follows), and a new member re-using a name of a removed member
+  does not inherit its vote; `reset()` clears it. All statistics (average, median, range,
+  distribution, consensus, ∞, special-card summary, voted x / y, history entry) are computed from it.
+- A member who sleeps (WebSocket drop, inactive after the grace period), closes the browser, leaves or is
+  removed after the reveal stays in the result of that round (but disappears from the participant list). In the next round only members who are active
+  then count.
+- Members who were inactive, spectating or absent at the reveal are not part of the result.
+- Votes (and spectator-independent late joiners' votes) sent after the reveal are ignored server-side until
+  "Start new round"; `GameService.setVote` only refreshes the sender's presence.
+- The state payload is built under the room monitor and reads the frozen snapshot once, so `votesRevealed`,
+  per-participant `counted`/`vote` and `result` are always consistent. `currentHistorySeq` names the history
+  entry written by this reveal (0 otherwise); the client marks only that entry as "live" until reset.
+- The state payload carries `participants[].counted`, the frozen `vote` and a `result` summary (see API.md).
+
 ### 5b. Round history (in memory, export instead of persistence)
 
 Decided with the Product Owner (concept round "History", 2026-12):
@@ -542,7 +562,7 @@ Decided with the Product Owner (concept round "History", 2026-12):
 - If the previous entry has an identical, non-empty topic label and link, it is overwritten and its round
   counter incremented. Any change of topic text or link, or an empty topic, creates a new entry. No further
   duplicate detection (no business-critical decision depends on it).
-- A vote changed after the reveal refreshes the last ("live") entry until the next round starts.
+- The entry is written once at the reveal and is not recalculated afterwards; the entry of the current round is marked "live" until "Start new round".
 - "Remember history" (host, default on) replaces the former topic visibility switch; when off nothing is
   recorded and existing entries stay. The legacy `topicVisible` stored setting is ignored.
 - Export is client-side and host-only: CSV (semicolon, UTF-8 BOM, decimal separator by UI language,

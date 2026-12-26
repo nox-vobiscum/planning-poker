@@ -228,7 +228,6 @@ Manages room registry and lifecycle operations.
 - **HomeController**: Landing page (`/`)
 - **GameController**: Room page rendering (`/room`)
 - **HealthController**: Health check endpoint (`/healthz`)
-- **RoomsController**: Room creation/listing
 - **SequencesController**: Available card sequences
 - **LocaleController**: Internationalization
 - **I18nController**: Dynamic message loading

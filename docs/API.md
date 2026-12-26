@@ -42,7 +42,7 @@ GET /room?roomCode=demo&participantName=Alice
 
 #### GET `/invite`
 **Description:** Join/Create room form  
-**Controller:** Likely `RoomsController` or similar  
+**Controller:** `GameController`  
 **Response:** HTML form
 
 ---

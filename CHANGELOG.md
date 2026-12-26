@@ -4,6 +4,7 @@ This file summarizes completed product changes.
 
 ## Unreleased
 
+- Security: removed the unauthenticated `/api/rooms/{code}` REST endpoints (read, write, delete, password) that were not used by the UI. Room persistence will return behind a PIN.
 - Added a host watchdog as a safety net behind the regular hand-over: a host that stays inactive, or has no live connection while still shown as active, for 15 seconds hands the role to an active participant (a host with a live connection is never replaced; a room without any active participant is left alone).
 - Phones (up to 600 px, room page only): the content now uses about 92 % of the screen width
   (16 px side margin, iOS safe area respected) instead of 76 % by dropping the extra 2 rem page gutter.

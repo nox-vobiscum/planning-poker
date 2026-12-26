@@ -575,9 +575,13 @@ carries `persistence.attendanceRecorded = true` so every client can show the not
   `STORE_UNAVAILABLE`, never an empty index); an unreadable main file is an error and not "damaged"; a damaged main file
   without a `.bak` is kept as `.bak` until the new file is in place. After a PIN change, a new recovery code or a name
   purge the old `.bak` is removed (`RoomStore.saveDroppingBackup`), so a restore cannot bring back old secrets or
-  names. Order: remove the old `.bak` first (failure: nothing changed, the caller gets the error and the old state),
-  write the new main file, remove the transient `.bak` again. That last step is best effort: the new state is already
-  committed and reported, the leftover is only read if the main file is lost and is replaced by the next write
+  names. Order: write the new main file atomically (the last readable version, main file or `.bak`, is never touched
+  before the new file is stored and read back, so a failure up to there returns an error, keeps the old state, and the
+  room still loads). The commit point is the successful rename of the verified temporary file into place: from then on
+  a restart loads the new state, so the method reports success whatever happens next (a recovery-code rotation must
+  never answer "failed" while the new code already counts). Afterwards the main file is read back and, only if that
+  confirms the new bytes, the `.bak` is removed; if the read-back fails or differs, or the removal fails, the `.bak`
+  simply stays. Such a leftover is only read if the main file is lost and is replaced by the next write
   (accepted residual risk). A 550 reply is only taken as "not found" after a fresh directory listing confirms it
   (550 can also mean "permission denied"); a damaged main file is only discarded when the `.bak` parses, otherwise it
   becomes the `.bak`. Ordinary writes keep the rotation. Reading falls back to `.bak` when the main file is missing or

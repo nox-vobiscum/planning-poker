@@ -56,25 +56,40 @@ public class FileRoomStore implements RoomStore {
     }
 
     @Override public void save(StoredRoom room) throws IOException {
-        storage.writeAtomically(path(room.code()), room.toJson(), bytes -> {
-            try { StoredRoom.fromJson(bytes); return true; } catch (IOException damaged) { return false; }
-        });
+        storage.writeAtomically(path(room.code()), room.toJson(), damagedCheck());
     }
 
     @Override public void saveDroppingBackup(StoredRoom room) throws IOException {
-        // Order: (1) remove the old backup, strictly: if that fails nothing has changed and the caller gets the error
-        // together with the old state. (2) Write: the main file is replaced and the previous version briefly becomes
-        // the backup. (3) Remove that backup again, best effort: the new state is already committed (the caller gets
-        // its answer), and the leftover is only read if the main file is lost, and is replaced by the next write.
-        String backup = path(room.code()) + BACKUP;
-        storage.delete(backup);
-        if (storage.getBytes(backup) != null) throw new IOException("the old backup could not be removed");
-        save(room);
+        // Order: (1) write the new main file atomically. The sequence stores and verifies a temporary copy first and
+        // never touches the last readable version (main file or backup) before the new file is stored and read back,
+        // so after any failure up to here the room can still be loaded and the caller gets the error.
+        // The commit point is the successful rename of the verified temporary file into place: from there on a
+        // restart loads the new state, so this method must report success whatever happens next.
+        // (2) Afterwards the main file is read back; only a confirmed match allows removing the backup (the previous
+        // version with the old secrets or names). If the read-back fails or differs, the backup is simply kept.
+        // (3) Removing the backup is best effort as well: a leftover is only read if the main file is lost and is
+        // replaced by the next write (documented residual risk).
+        String main = path(room.code());
+        byte[] bytes = room.toJson();
+        storage.writeAtomically(main, bytes, damagedCheck());
+        boolean confirmed;
         try {
-            storage.delete(backup);
+            confirmed = java.util.Arrays.equals(bytes, storage.getBytes(main));
+        } catch (IOException | RuntimeException unknown) {
+            confirmed = false;
+        }
+        if (!confirmed) return;
+        try {
+            storage.delete(main + BACKUP);
         } catch (IOException | RuntimeException leftover) {
             // not fatal, see above
         }
+    }
+
+    private static java.util.function.Predicate<byte[]> damagedCheck() {
+        return bytes -> {
+            try { StoredRoom.fromJson(bytes); return true; } catch (IOException damaged) { return false; }
+        };
     }
 
     @Override public void delete(String code) throws IOException {

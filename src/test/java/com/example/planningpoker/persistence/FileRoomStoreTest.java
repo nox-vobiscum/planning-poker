@@ -45,7 +45,15 @@ class FileRoomStoreTest {
             }, path, bytes, good);
         }
         @Override public void putBytes(String p, byte[] b) { files.put(p, b); }
-        @Override public byte[] getBytes(String p) { return files.get(p); }
+        /** One-shot read failure for a path: the next getBytes() of it throws like a dropped data connection. */
+        String failNextRead;
+        /** One-shot: the next getBytes() of this path returns different bytes (a read-back that does not match). */
+        String garbleNextRead;
+        @Override public byte[] getBytes(String p) throws IOException {
+            if (p.equals(failNextRead)) { failNextRead = null; throw new IOException("426 data connection"); }
+            if (p.equals(garbleNextRead)) { garbleNextRead = null; return new byte[] {9}; }
+            return files.get(p);
+        }
         /** The n-th delete() call fails (0 = none). */
         int failDeleteAt;
         private int deletes;
@@ -174,7 +182,7 @@ class FileRoomStoreTest {
         FileStorage spy = new FileStorage() {
             @Override public void writeAtomically(String p, byte[] b, java.util.function.Predicate<byte[]> g) { }
             @Override public void putBytes(String p, byte[] b) { }
-            @Override public byte[] getBytes(String p) { return storage.getBytes(p); }
+            @Override public byte[] getBytes(String p) throws IOException { return storage.getBytes(p); }
             @Override public boolean delete(String p) { order.add(p); return storage.delete(p); }
             @Override public List<String> list(String d) { return storage.list(d); }
             @Override public void ensureParentDirs(String p) { }
@@ -239,9 +247,11 @@ class FileRoomStoreTest {
         store.saveDroppingBackup(room("alpha", 3));
         assertEquals(3, store.load("alpha").orElseThrow().version());
         assertFalse(storage.files.containsKey("alpha.json.bak"));
-        storage.deleteFails = true; // an old backup that cannot be removed fails the write (it is retried)
+        // A backup that cannot be removed afterwards does not fail the write: the new file is committed and verified.
+        storage.deleteFails = true;
         store.save(room("alpha", 4));
-        assertThrows(IOException.class, () -> store.saveDroppingBackup(room("alpha", 5)));
+        store.saveDroppingBackup(room("alpha", 5));
+        assertEquals(5, store.load("alpha").orElseThrow().version());
     }
 
     @Test void damagedMainWithAnUnusableBackupKeepsTheDamagedBytesUntilTheNewFileIsInPlace() throws Exception {
@@ -256,15 +266,9 @@ class FileRoomStoreTest {
     }
 
     @Test void droppingTheBackupHasADefinedStateAfterEveryFailingStep() throws Exception {
-        // (1) the old backup cannot be removed: nothing changed, the caller gets the error and the old state
+        // the write itself fails at each of its steps: the old main file is still the valid state
         store.save(room("alpha", 1));
         store.save(room("alpha", 2)); // main v2, bak v1
-        storage.failDeleteAt(1);
-        assertThrows(IOException.class, () -> store.saveDroppingBackup(room("alpha", 3)));
-        storage.failDeleteAt(0);
-        assertEquals(2, store.load("alpha").orElseThrow().version());
-
-        // (2) the write itself fails at each of its steps: the old main file is still the valid state
         for (int failAt = 1; failAt <= 3; failAt++) {
             storage.files.remove("alpha.json.bak");
             storage.failOnOp = failAt;
@@ -273,11 +277,56 @@ class FileRoomStoreTest {
             assertEquals(2, store.load("alpha").orElseThrow().version(), "step " + failAt);
         }
 
-        // (3) removing the temporary backup afterwards fails: the new state is committed and reported as success
+        // removing the backup afterwards fails: the new state is committed and reported as success
         storage.files.remove("alpha.json.bak");
-        storage.failDeleteAt(2);
+        storage.failDeleteAt(1);
         store.saveDroppingBackup(room("alpha", 3));
         storage.failDeleteAt(0);
         assertEquals(3, store.load("alpha").orElseThrow().version());
+    }
+
+    @Test void theLastReadableVersionSurvivesAFailedDroppingWriteWhenTheMainFileIsMissingOrDamaged() throws Exception {
+        byte[] good = room("alpha", 7).toJson();
+        for (boolean damaged : new boolean[] {false, true}) {
+            // main file missing or damaged, valid backup
+            storage.files.clear();
+            storage.files.put("alpha.json.bak", good);
+            if (damaged) storage.files.put("alpha.json", "{ damaged".getBytes(StandardCharsets.UTF_8));
+            // every failing step of the write (store tmp, rename into place) and a temp copy that does not verify
+            for (int failAt = 1; failAt <= 2; failAt++) {
+                storage.failOnOp = failAt;
+                int step = failAt;
+                assertThrows(IOException.class, () -> store.saveDroppingBackup(room("alpha", 8)),
+                        (damaged ? "damaged" : "missing") + " main, failing step " + step);
+                storage.failOnOp = 0;
+                assertArrayEquals(good, storage.files.get("alpha.json.bak"), "the backup must stay untouched");
+                assertEquals(7, store.load("alpha").orElseThrow().version(),
+                        "still loadable from the backup after a failure at step " + step);
+            }
+            storage.corruptTmp = true;
+            assertThrows(IOException.class, () -> store.saveDroppingBackup(room("alpha", 8)));
+            storage.corruptTmp = false;
+            assertArrayEquals(good, storage.files.get("alpha.json.bak"));
+            assertEquals(7, store.load("alpha").orElseThrow().version());
+
+            // and once the write succeeds, the new version is the main file and the old backup is gone
+            store.saveDroppingBackup(room("alpha", 8));
+            assertEquals(8, store.load("alpha").orElseThrow().version());
+            assertFalse(storage.files.containsKey("alpha.json.bak"));
+        }
+    }
+
+    @Test void afterTheVerifiedTempFileIsRenamedAFailingReadBackIsNotReportedAsAFailedWrite() throws Exception {
+        for (String fault : new String[] {"fails", "differs"}) {
+            storage.files.clear();
+            store.save(room("alpha", 1));
+            store.save(room("alpha", 2)); // main v2, bak v1
+            if (fault.equals("fails")) storage.failNextRead = "alpha.json"; else storage.garbleNextRead = "alpha.json";
+            // the rename of the verified temp file succeeded (commit point), only the confirmation read fails
+            store.saveDroppingBackup(room("alpha", 3)); // must not throw: a restart already loads the new state
+            assertEquals(3, store.load("alpha").orElseThrow().version(), fault);
+            // the backup is only removed once the new file is confirmed, so it is kept here (harmless leftover)
+            assertTrue(storage.files.containsKey("alpha.json.bak"), fault);
+        }
     }
 }

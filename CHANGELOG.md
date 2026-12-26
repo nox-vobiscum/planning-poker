@@ -4,6 +4,7 @@ This file summarizes completed product changes.
 
 ## Unreleased
 
+- Persistent rooms: replacing a room file after a secret rotation or name purge now keeps the last readable version (main file or backup) until the new file is verified in place, so a failed write can no longer leave the room unreadable.
 - Security: the storage diagnostics endpoints (`/api/storage/...`, including a write probe) are now off unless `app.storage.diagnostics.enabled=true` (and FTPS mode).
 - Persistent rooms (backend, behind `features.persistentRooms.enabled`, off by default): a host can make a room permanent
   or create one from the landing page. A permanent room keeps its code, settings, round history (up to 100 rounds) and a

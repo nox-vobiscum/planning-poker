@@ -30,11 +30,10 @@ class FileRoomStoreTest {
         /** When true, delete() reports false and leaves the file (a failing FTP delete). */
         boolean deleteFails;
 
-        @Override public void writeAtomically(String path, byte[] bytes, java.util.function.Predicate<byte[]> good) throws IOException {
+        @Override public void writeAtomically(String path, byte[] bytes, AtomicWrite.Validator good) throws IOException {
             ops = 0;
             AtomicWrite.run(new AtomicWrite.Ops() {
                 @Override public boolean store(String p, byte[] d) { if (!ok()) return false; files.put(p, corruptTmp ? new byte[]{1} : d); return true; }
-                @Override public boolean exists(String p) { return files.containsKey(p); }
                 @Override public byte[] read(String p) throws IOException { if (readFails) throw new IOException("426 data connection"); return files.get(p); }
                 @Override public boolean rename(String from, String to) {
                     if (!ok()) return false;
@@ -130,11 +129,35 @@ class FileRoomStoreTest {
         assertThrows(IOException.class, () -> store.load("alpha"));
     }
 
-    @Test void refusesFilesFromANewerSchema() throws Exception {
-        String future = new String(room("alpha", 1).toJson(), StandardCharsets.UTF_8)
-                .replace("\"schemaVersion\" : 1", "\"schemaVersion\" : 99");
-        storage.files.put("alpha.json", future.getBytes(StandardCharsets.UTF_8));
-        assertThrows(IOException.class, () -> store.load("alpha"));
+    @Test void refusesNewerMainEvenWithAReadableOlderBackup() throws Exception {
+        byte[] future = """
+                {"schemaVersion": 99, "code": "alpha", "settings": ["new format"]}
+                """.getBytes(StandardCharsets.UTF_8);
+        byte[] older = room("alpha", 1).toJson();
+        storage.files.put("alpha.json", future);
+        storage.files.put("alpha.json.bak", older);
+
+        assertThrows(StoredRoom.UnsupportedSchemaException.class, () -> store.load("alpha"));
+        assertThrows(StoredRoom.UnsupportedSchemaException.class, () -> store.save(room("alpha", 2)));
+        assertThrows(StoredRoom.UnsupportedSchemaException.class, () -> store.saveDroppingBackup(room("alpha", 2)));
+        assertArrayEquals(future, storage.files.get("alpha.json"));
+        assertArrayEquals(older, storage.files.get("alpha.json.bak"));
+    }
+
+    @Test void refusesToReplaceOrDropANewerBackup() throws Exception {
+        byte[] future = """
+                {"schemaVersion": 99, "code": "alpha"}
+                """.getBytes(StandardCharsets.UTF_8);
+        storage.files.put("alpha.json.bak", future);
+        assertThrows(StoredRoom.UnsupportedSchemaException.class, () -> store.load("alpha"));
+        assertThrows(StoredRoom.UnsupportedSchemaException.class, () -> store.save(room("alpha", 2)));
+        assertFalse(storage.files.containsKey("alpha.json"));
+
+        byte[] older = room("alpha", 1).toJson();
+        storage.files.put("alpha.json", older);
+        assertThrows(StoredRoom.UnsupportedSchemaException.class, () -> store.saveDroppingBackup(room("alpha", 2)));
+        assertArrayEquals(older, storage.files.get("alpha.json"));
+        assertArrayEquals(future, storage.files.get("alpha.json.bak"));
     }
 
     @Test void ignoresUnknownFieldsOfCompatibleFiles() throws Exception {
@@ -180,7 +203,7 @@ class FileRoomStoreTest {
         store.save(room("alpha", 2));
         List<String> order = new ArrayList<>();
         FileStorage spy = new FileStorage() {
-            @Override public void writeAtomically(String p, byte[] b, java.util.function.Predicate<byte[]> g) { }
+            @Override public void writeAtomically(String p, byte[] b, AtomicWrite.Validator g) { }
             @Override public void putBytes(String p, byte[] b) { }
             @Override public byte[] getBytes(String p) throws IOException { return storage.getBytes(p); }
             @Override public boolean delete(String p) { order.add(p); return storage.delete(p); }
@@ -231,7 +254,7 @@ class FileRoomStoreTest {
 
     @Test void listingFailureIsAnErrorNotAnEmptyIndex() {
         FileStorage failing = new FileStorage() {
-            @Override public void writeAtomically(String p, byte[] b, java.util.function.Predicate<byte[]> g) { }
+            @Override public void writeAtomically(String p, byte[] b, AtomicWrite.Validator g) { }
             @Override public void putBytes(String p, byte[] b) { }
             @Override public byte[] getBytes(String p) { return null; }
             @Override public boolean delete(String p) { return false; }

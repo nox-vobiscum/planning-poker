@@ -20,12 +20,7 @@ final class ClientIp implements jakarta.servlet.ServletRequestListener {
 
     private static final Pattern LITERAL = Pattern.compile("[0-9a-fA-F:.]{2,45}");
 
-    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ClientIp.class);
-    private static final String PROBE = "pp-5b63f1c48b704d2eb6af";
     private final int hops;
-    private String wifiAddress;
-    private boolean wifiRightmost;
-    private boolean probeComplete;
 
     ClientIp(@org.springframework.beans.factory.annotation.Value("${app.security.trusted-proxy-hops:1}") int hops) {
         this.hops = hops;
@@ -39,32 +34,7 @@ final class ClientIp implements jakarta.servlet.ServletRequestListener {
     @Override
     public void requestInitialized(jakarta.servlet.ServletRequestEvent event) {
         if (event.getServletRequest() instanceof HttpServletRequest request) {
-            String address = resolve(request, hops);
-            request.setAttribute(ATTRIBUTE, address);
-            recordProbe(request, address);
-        }
-    }
-
-    /** Temporary production probe. The public response and limiter counters are unchanged. */
-    private void recordProbe(HttpServletRequest request, String address) {
-        if (!"GET".equals(request.getMethod()) || !"/healthz".equals(request.getRequestURI())) return;
-        String query = request.getQueryString();
-        if (!(("ip-check=" + PROBE + "-wifi").equals(query)
-                || ("ip-check=" + PROBE + "-mobile").equals(query))) return;
-        boolean rightmost = hops == 1 && address.equals(resolve(request, 1))
-                && !address.equals(request.getRemoteAddr());
-        synchronized (this) {
-            if (probeComplete) return;
-            if (query.endsWith("-wifi")) {
-                wifiAddress = address;
-                wifiRightmost = rightmost;
-                LOG.info("Koyeb IP probe: wifi captured, selected_forwarded={}", rightmost);
-            } else if (wifiAddress != null) {
-                LOG.info("Koyeb IP probe: distinct_keys={}, wifi_selected_forwarded={}, mobile_selected_forwarded={}",
-                        !wifiAddress.equals(address), wifiRightmost, rightmost);
-                wifiAddress = null;
-                probeComplete = true;
-            }
+            request.setAttribute(ATTRIBUTE, resolve(request, hops));
         }
     }
 

@@ -1566,7 +1566,7 @@ body.votes-revealed #cardGrid{display:none !important}
 #resultRow.consensus .dist-head,#resultRow.consensus .dist-chips,#resultRow.consensus .special-summary{display:none}
 /* No consensus: the result stays prominent in the accent colour (green is reserved for consensus). Only the average is coloured. */
 #resultRow:not(.consensus):not(.is-hidden){background:color-mix(in srgb,var(--accent) 12%,var(--ui-surface));border-color:color-mix(in srgb,var(--accent) 55%,var(--ui-surface-border))}
-#resultRow:not(.consensus) .result-values .stat-average #averageVote{color:var(--link)}
+#resultRow:not(.consensus) .result-values .stat-average #averageVote{color:var(--link);font-weight:800}
 
 /* Participants: compact rows; the silhouette is the host's menu button */
 :root body.page-room #liveParticipantList .participant-row{

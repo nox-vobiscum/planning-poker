@@ -29,6 +29,10 @@ test('result row: accent without consensus, green with consensus, only the avera
     const range = await colorOf(host, '#rangeVote');
     expect(median).toBe(range);        // median and range keep the normal text colour
     expect(avg).not.toBe(median);      // the average is highlighted
+    // The average is as heavy as the consensus value (800), median and range keep the regular weight.
+    const weightOf = (sel: string) => host.locator(sel).evaluate((el: Element) => getComputedStyle(el).fontWeight);
+    expect(await weightOf('#averageVote')).toBe('800');
+    expect(await weightOf('#medianVote')).toBe('700');
 
     // Same votes: consensus, a different (green) frame.
     await host.locator('#resetButton').click();
@@ -37,6 +41,7 @@ test('result row: accent without consensus, green with consensus, only the avera
     await host.locator('#revealButton').click();
     await expect(host.locator('#resultRow')).toHaveClass(/(^|\s)consensus(\s|$)/);
     expect(await borderOf(host)).not.toBe(accentBorder);
+    expect(await weightOf('#averageVote')).toBe('800');   // same weight as without consensus
   } finally {
     await hostCtx.close();
     await guestCtx.close();

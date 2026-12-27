@@ -12,9 +12,10 @@ Lightweight online planning poker with real-time updates, simple UX, and optiona
 https://planning-poker.at/
 
 **Current production baseline**
-Production commit `271f9f7`: single-interface room repolish, responsive mobile
-corrections, refreshed DE/EN user documentation and compact public-page
-typography. Recent release history is maintained in `CHANGELOG.md`.
+Production release `b51ec89` includes the non-consensus result accent, history
+guidance selected by the feature flag and the `PP_FTP_*` environment variable
+names. Persistent rooms are disabled. The health check and two-browser voting
+smoke test passed. See the [release record](DEPLOYMENT.md#production-checkpoint-2026-12-27).
 
 ---
 

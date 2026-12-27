@@ -129,6 +129,14 @@ koyeb app create planning-poker --git github.com/nox-vobiscum/planning-poker
 
 ---
 
+### Production checkpoint (2026-12-27)
+
+- Release `b51ec89` from [PR #42](https://github.com/nox-vobiscum/planning-poker/pull/42) completed on Koyeb as `5582c53d-e253-4b0e-a079-7c63ad450e94` on the first attempt.
+- Previous production release `faa7b2b` and Koyeb deployment `345619b9` are the rollback reference.
+- `/healthz` returned HTTP 200 with `ok`. Two participants joined one quick room in Chromium and Firefox over production WSS, voted, revealed and started a new round.
+- Different votes produced a blue-tinted result row with only the average in blue. Consensus produced a green result. The desktop and mobile menus opened and closed.
+- The history tooltip and manual retained the temporary-storage wording. Permanent-room controls were absent and `GET /api/persistent-rooms/config` returned `404 FEATURE_DISABLED`.
+
 ### Continuous Deployment
 
 **Automatic deployments on push to `main`:**

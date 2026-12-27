@@ -2,6 +2,27 @@
 
 This file summarizes completed product changes.
 
+## 2026-12-27
+
+- Highlight the average and tint the result row in the accent colour when votes differ. Consensus stays green.
+- Show history storage guidance for the active room feature flag.
+- Rename Planning Poker's FTPS environment variables to `PP_FTP_*`.
+
+## 2026-12-26
+
+- Add room history and durable rooms. Durable rooms are disabled in production.
+- Transfer hosting when the host disconnects and a connected successor is available.
+- Give the card dock more prominence and use more screen width on phones.
+
+## 2026-12-24 to 2026-12-25
+
+- Center the application header at 1120 px and align the menu with the shared settings.
+- Place About and Imprint at the end of the menu. [PR #35](https://github.com/nox-vobiscum/planning-poker/pull/35)
+
+## 2026-12-22
+
+- Release the shared 64 px header, responsive insets and 44 × 44 px menu button. [PR #31](https://github.com/nox-vobiscum/planning-poker/pull/31)
+
 ## Unreleased
 
 - Persistent rooms: replacing a room file after a secret rotation or name purge now keeps the last readable version (main file or backup) until the new file is verified in place, so a failed write can no longer leave the room unreadable.

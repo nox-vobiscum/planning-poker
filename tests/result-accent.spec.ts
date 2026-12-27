@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { roomUrlFor, newRoomCode } from './utils/env';
 
 // Without consensus the result row gets the accent colour (only the average); with consensus it stays green.
@@ -14,8 +14,8 @@ test('result row: accent without consensus, green with consensus, only the avera
     await expect(host.locator('#cardGrid')).toBeVisible();
     await expect(guest.locator('#cardGrid')).toBeVisible();
 
-    const colorOf = (p, sel: string) => p.locator(sel).evaluate((el: Element) => getComputedStyle(el).color);
-    const borderOf = (p) => p.locator('#resultRow').evaluate((el: Element) => getComputedStyle(el).borderTopColor);
+    const colorOf = (p: Page, sel: string) => p.locator(sel).evaluate((el: Element) => getComputedStyle(el).color);
+    const borderOf = (p: Page) => p.locator('#resultRow').evaluate((el: Element) => getComputedStyle(el).borderTopColor);
 
     // Different votes: no consensus.
     await host.locator('#cardGrid button[data-value="3"]').click();

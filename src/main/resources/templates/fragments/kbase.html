@@ -54,7 +54,8 @@
       <section>
         <h3 data-i18n="manual.history.title" th:text="#{manual.history.title}">Round history</h3>
         <p data-i18n="manual.history.body" th:text="#{manual.history.body}">The history lists every revealed round with its topic, link and result (average, median, range, distribution, number of estimation rounds) – never names or individual votes. Estimating the same topic again overwrites its entry; a changed topic starts a new one. The host can turn recording off with “Remember history” in the menu.</p>
-        <p data-i18n="manual.history.storage" th:text="#{manual.history.storage}">The history is not stored permanently: it is gone when the room closes or the server restarts. The host can export it as CSV or JSON from the History panel.</p>
+        <p th:unless="${persist}" data-i18n="manual.history.storage" th:text="#{manual.history.storage}">The history is not stored permanently: it is gone when the room closes or the server restarts. The host can export it as CSV or JSON from the History panel.</p>
+        <p th:if="${persist}" data-i18n="manual.history.storage.persistent" th:text="#{manual.history.storage.persistent}">In a quick room the history is gone when the room closes or the server restarts. A permanent room keeps it between meetings. The host can export it as CSV or JSON from the History panel.</p>
       </section>
       <section>
         <h3 data-i18n="manual.appearance.title" th:text="#{manual.appearance.title}">Language and appearance</h3>

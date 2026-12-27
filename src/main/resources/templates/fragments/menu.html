@@ -94,7 +94,7 @@
 
         <!-- History recording toggle -->
         <div class="menu-item switch" role="group" id="rowHistory"
-             th:attr="title=#{hint.history.toggle}" data-i18n-attr="title:hint.history.toggle">
+             th:attr="title=${persist} ? #{hint.history.toggle.persistent} : #{hint.history.toggle},data-i18n-attr=${persist} ? 'title:hint.history.toggle.persistent' : 'title:hint.history.toggle'">
           <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-history"/></svg></span>
           <div class="switch-text">
             <strong data-i18n="menu.history">Remember history</strong>

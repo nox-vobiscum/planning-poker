@@ -137,6 +137,11 @@ koyeb app create planning-poker --git github.com/nox-vobiscum/planning-poker
 - Different votes produced a blue-tinted result row with only the average in blue. Consensus produced a green result. The desktop and mobile menus opened and closed.
 - The history tooltip and manual retained the temporary-storage wording. Permanent-room controls were absent and `GET /api/persistent-rooms/config` returned `404 FEATURE_DISABLED`.
 
+#### Result-weight hotfix
+
+- Commit `7edb4ce` from [PR #44](https://github.com/nox-vobiscum/planning-poker/pull/44) deployed on Koyeb as `9b621706-260b-4dcb-b9b9-55cb5b3fbe8e` on the first attempt. The rollback reference is `b51ec89`.
+- Production health returned HTTP 200 with `ok`, and the room loaded stylesheet v121. A two-participant smoke test in Chromium and Firefox confirmed a blue average at weight 800, median and range at 700 in the normal text colour, and a green consensus value at 800. The persistent-room config endpoint returned `404 FEATURE_DISABLED`.
+
 ### Continuous Deployment
 
 **Automatic deployments on push to `main`:**

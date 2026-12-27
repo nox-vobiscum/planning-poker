@@ -8,6 +8,7 @@ This file summarizes completed product changes.
 - Show history storage guidance for the active room feature flag.
 - Rename Planning Poker's FTPS environment variables to `PP_FTP_*`.
 - Deployed as `b51ec89` ([PR #42](https://github.com/nox-vobiscum/planning-poker/pull/42)). Health, two-browser voting, result colours and the disabled persistent-room flag passed production checks.
+- Give the blue average the same font weight as the consensus value. Released as `7edb4ce`; live checks confirmed stylesheet v121, both result states and the disabled persistent-room flag. [PR #44](https://github.com/nox-vobiscum/planning-poker/pull/44)
 
 ## 2026-12-26
 

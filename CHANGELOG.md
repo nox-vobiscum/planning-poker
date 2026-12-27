@@ -17,11 +17,11 @@ This file summarizes completed product changes.
 ## 2026-12-24 to 2026-12-25
 
 - Center the application header at 1120 px and align the menu with the shared settings.
-- Place About and Imprint at the end of the menu. [PR #35](https://github.com/nox-vobiscum/planning-poker/pull/35)
+- Place About and Imprint at the end of the menu and style Room settings as a section title. Production checks for `a715d04` confirmed `/healthz`, the released stylesheet and Imprint as the last link in the desktop menu. [PR #35](https://github.com/nox-vobiscum/planning-poker/pull/35)
 
 ## 2026-12-22
 
-- Release the shared 64 px header, responsive insets and 44 × 44 px menu button. [PR #31](https://github.com/nox-vobiscum/planning-poker/pull/31)
+- Release the shared 64 px header, responsive insets and 44 × 44 px menu button as `422a69f`. Production health, desktop and touch-emulated mobile menus, and authenticated two-participant WSS room admission passed. [PR #31](https://github.com/nox-vobiscum/planning-poker/pull/31)
 
 ## Unreleased
 

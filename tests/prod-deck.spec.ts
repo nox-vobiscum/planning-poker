@@ -49,6 +49,8 @@ test('Deck composition matches sequence rules in prod', async ({ page }) => {
   const roomCode = newRoomCode('PROD-DECK');
   await page.goto(roomUrlFor('Host', roomCode), { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#cardGrid')).toBeVisible();
+  // The first server state overwrites the menu switches, so wait for it before touching one (the host row proves it arrived).
+  await expect(page.locator('.participant-row.is-host')).toContainText('Host');
 
   // Establish the palette explicitly: coffee is not selected by default.
   await ensureMenuOpen(page);

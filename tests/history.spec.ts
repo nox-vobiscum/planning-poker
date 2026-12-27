@@ -47,6 +47,10 @@ test.describe('Round history', () => {
       const permanent = (await host.request.get('/api/persistent-rooms/config')).status() === 200;
       if (permanent) await expect(host.locator('#historyQuickHint')).toContainText('lost when the room closes');
       else await expect(host.locator('.history-foot')).toContainText('no permanent storage');
+      // The menu tooltip must not claim "no permanent storage" when permanent rooms exist.
+      const tip = (await host.locator('#rowHistory').getAttribute('title')) || '';
+      if (permanent) expect(tip).toContain('permanent room');
+      else expect(tip).toContain('no permanent storage');
       await expect(host.locator('#historyExportBtn')).toBeHidden();
       await host.keyboard.press('Escape');
       await expect(host.locator('#historyDrawer')).toBeHidden();

@@ -137,6 +137,60 @@ The UI is delivered (see CHANGELOG and ARCHITECTURE, "Frontend"). Deliberately s
 
 ---
 
+## [P1] Pending card sequence while a result is shown ⏳ (next feature to implement)
+**Goal:** Choosing a card sequence while the revealed result is displayed must not hide the result or start a new round. The choice takes effect with the next round.
+
+**Today (bug):** `GameService.setSequence` always resets the room, so selecting a sequence in the menu after the reveal clears the votes, hides the result and silently starts the next vote. Selecting the already active sequence does the same.
+
+**Scope**
+- Revealed state: a sequence choice by the host is stored on the room as a pending sequence. Result and cards stay unchanged.
+- Starting a new round (every path, including the two actions in the topic-choice item below) activates the pending sequence and clears it.
+- Voting state: unchanged, a sequence change applies immediately and clears the votes, because votes of another deck do not fit.
+- Choosing the active sequence again cancels the pending one; outside the revealed state it is a no-op without reset.
+- The pending sequence lives on the server room (survives reload, host change and the host watchdog) and is not part of the persisted room file.
+- Server-side validation as for the existing sequence change (host only, sanitized id).
+
+**UX (to be confirmed with an interactive preview, see playbook P-017)**
+- Menu: the active sequence stays marked as current; the pending one gets its own mark and a short note that it applies from the next round.
+- Open decision: show the pending state only to the host (proposed) or to everyone.
+- Optional small marker at the new-round action while a sequence is pending.
+
+**Acceptance**
+- Result stays visible after a sequence choice in the revealed state; no reset, no broadcast of a new round.
+- The next round uses the pending sequence; cancel, host change and reload behave as described.
+- Java tests for the state transitions, Playwright tests for the menu in both states, desktop and mobile.
+
+---
+
+## [P2] Explicit topic choice when starting a new round ⏳
+**Goal:** Prevent several estimation rounds from being attributed to the same topic by accident, which distorts the history.
+
+**Today:** The host's single reset action starts a new round and keeps the topic, so a forgotten topic silently collects further rounds.
+
+**Scope**
+- After the cards are revealed, the host gets two distinct actions:
+  - **Start new round for the same topic:** clears all votes and hides the cards, keeps topic label and link. Use case: re-estimating after discussion.
+  - **Clear topic and start new round:** clears all votes, hides the cards and removes topic label and link. Use case: moving on to the next item.
+- Both actions are host-only, as the current reset is. Participants see only the resulting state.
+- The history records each round with the topic it was played under; a round started with a cleared topic is recorded without one until a new topic is entered.
+- Before the reveal, no new-round action is offered (nothing to decide yet).
+
+**UX proposal (to be confirmed with an interactive preview, see playbook P-017)**
+- Show the two actions only in the revealed state, next to each other in the place of today's reset button, so the decision is made at the moment the result is visible.
+- Make the choice a visible, equal-weight decision. Highlight neither as default, because a default is exactly how the mix-up happens today. Alternatively highlight "clear topic" only when the topic is a link, to be decided in the preview.
+- Mobile (≤600 px): the two actions stack full width above the card dock, with enough spacing to avoid mistaps.
+- No confirmation dialog: both actions are non-destructive in practice (votes are already in the history). Allow no accidental double activation (disable briefly after activation).
+- Keyboard and screen readers: each action has a clear accessible name and description of its effect; focus moves to the vote area after activation.
+- If the topic feature is switched off in the room, only one "new round" action is shown.
+
+**Acceptance**
+- A round can no longer be attributed to an old topic unless the host explicitly chose "same topic".
+- History shows the topic that was actually active for each round.
+- Works with the topic feature on and off, in all deck types, on desktop and mobile; E2E covers both actions.
+- Preview and wording decisions approved by the product owner before implementation.
+
+---
+
 ## Parking lot / Ideas
 - Multi-tracker link patterns (JIRA + others) using a pluggable regex map per room (low priority).
 - Visual diff/“last change by …” badges for topic changes (host-only preview).

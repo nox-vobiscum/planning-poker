@@ -304,11 +304,11 @@ consensus rule, round history and the two-column room layout) are recorded in
 | Property key                         | Env fallback (if any) | Default | Notes |
 |-------------------------------------|------------------------|---------|------|
 | `app.storage.mode`                   | —                      | `ftps`  | Current mode selector |
-| `app.storage.ftps.host`             | `DF_FTP_HOST`          | —       | FTPS host |
-| `app.storage.ftps.port`             | `DF_FTP_PORT`          | `21`    | Port |
-| `app.storage.ftps.user`             | `DF_FTP_USER`          | —       | Username |
-| `app.storage.ftps.pass`             | `DF_FTP_PASS`          | —       | Password |
-| `app.storage.ftps.base-dir`         | `DF_FTP_BASE`          | `rooms` | Root dir for JSON snapshots |
+| `app.storage.ftps.host`             | `PP_FTP_HOST`          | —       | FTPS host |
+| `app.storage.ftps.port`             | `PP_FTP_PORT`          | `21`    | Port |
+| `app.storage.ftps.user`             | `PP_FTP_USER`          | —       | Username |
+| `app.storage.ftps.pass`             | `PP_FTP_PASS`          | —       | Password |
+| `app.storage.ftps.base-dir`         | `PP_FTP_BASE`          | `rooms` | Root dir for JSON snapshots |
 | `app.storage.ftps.passive`          | —                      | `true`  | Passive mode recommended |
 | `app.storage.ftps.implicit-mode`    | —                      | `false` | Explicit FTPS by default |
 | `app.storage.ftps.so-timeout-ms`    | —                      | `15000` | Control/data timeouts |

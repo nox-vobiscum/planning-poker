@@ -185,6 +185,8 @@ test('Specials do not affect average — votes [num, ☕, num] ⇒ mean(numbers)
   await expect(host.locator('#liveParticipantList .host-label')).toHaveCount(1);
   await g1.goto  (roomUrlFor('G1',   room), { waitUntil: 'domcontentloaded' });
   await g2.goto  (roomUrlFor('G2',   room), { waitUntil: 'domcontentloaded' });
+  // Joins broadcast a server state to the host; a state that arrives after the click would revert the switch.
+  await expect(host.locator('#liveParticipantList .participant-row')).toHaveCount(3);
 
   await ensureNumericFriendlyDeck(host);
   await ensureMenuOpenH(host);

@@ -96,10 +96,10 @@ public class StorageProbeService {
     if (cfg == null) throw new IllegalStateException("FTPS config missing");
 
     if (cfg.getUser() == null || cfg.getUser().isBlank()) {
-      throw new IllegalStateException("username missing (check DF_FTP_USER)");
+      throw new IllegalStateException("username missing (check PP_FTP_USER)");
     }
     if (cfg.getPass() == null || cfg.getPass().isBlank()) {
-      throw new IllegalStateException("password missing (check DF_FTP_PASS)");
+      throw new IllegalStateException("password missing (check PP_FTP_PASS)");
     }
 
     FTPSClient c = ftpsSupplier.get();

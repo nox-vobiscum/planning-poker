@@ -567,9 +567,9 @@ const msg = t('my.key', 'Hello');
 
 1. **Configure credentials** (env vars or properties):
 ```bash
-export DF_FTP_HOST=ftp.example.com
-export DF_FTP_USER=myuser
-export DF_FTP_PASS=mypassword
+export PP_FTP_HOST=ftp.example.com
+export PP_FTP_USER=myuser
+export PP_FTP_PASS=mypassword
 ```
 
 2. **Enable feature:**

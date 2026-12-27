@@ -93,11 +93,13 @@ Ensure code is in a GitHub repository accessible to Koyeb.
 **Environment Variables:**
 ```
 SPRING_PROFILES_ACTIVE=prod
-DF_FTP_HOST=<ftps-host>
-DF_FTP_USER=<ftps-user>
-DF_FTP_PASS=<ftps-password>
-DF_FTP_BASE=rooms
+PP_FTP_HOST=<ftps-host>
+PP_FTP_USER=<ftps-user>
+PP_FTP_PASS=<ftps-password>
+PP_FTP_BASE=rooms
 ```
+
+The FTP variables were called `DF_FTP_*` before 2026-12-27 (named after the former provider). The old names are no longer read; platforms that still define them must be updated.
 
 **Via `koyeb.yaml`:**
 
@@ -239,9 +241,9 @@ docker run -p 8080:8080 planning-poker:latest
 ```bash
 docker run -p 8080:8080 \
   -e SPRING_PROFILES_ACTIVE=prod \
-  -e DF_FTP_HOST=ftp.example.com \
-  -e DF_FTP_USER=user \
-  -e DF_FTP_PASS=pass \
+  -e PP_FTP_HOST=ftp.example.com \
+  -e PP_FTP_USER=user \
+  -e PP_FTP_PASS=pass \
   planning-poker:latest
 ```
 
@@ -253,9 +255,9 @@ docker run -p 8080:8080 --env-file .env planning-poker:latest
 **.env example:**
 ```
 SPRING_PROFILES_ACTIVE=prod
-DF_FTP_HOST=ftp.example.com
-DF_FTP_USER=user
-DF_FTP_PASS=pass
+PP_FTP_HOST=ftp.example.com
+PP_FTP_USER=user
+PP_FTP_PASS=pass
 ```
 
 ---
@@ -273,9 +275,9 @@ services:
       - "8080:8080"
     environment:
       - SPRING_PROFILES_ACTIVE=prod
-      - DF_FTP_HOST=${DF_FTP_HOST}
-      - DF_FTP_USER=${DF_FTP_USER}
-      - DF_FTP_PASS=${DF_FTP_PASS}
+      - PP_FTP_HOST=${PP_FTP_HOST}
+      - PP_FTP_USER=${PP_FTP_USER}
+      - PP_FTP_PASS=${PP_FTP_PASS}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]
       interval: 30s
@@ -375,9 +377,9 @@ ExecStart=/usr/bin/java -jar /opt/planningpoker/planningpoker.jar
 Restart=on-failure
 RestartSec=10
 Environment="SPRING_PROFILES_ACTIVE=prod"
-Environment="DF_FTP_HOST=ftp.example.com"
-Environment="DF_FTP_USER=user"
-Environment="DF_FTP_PASS=pass"
+Environment="PP_FTP_HOST=ftp.example.com"
+Environment="PP_FTP_USER=user"
+Environment="PP_FTP_PASS=pass"
 
 [Install]
 WantedBy=multi-user.target
@@ -440,11 +442,11 @@ docker run -e SPRING_PROFILES_ACTIVE=prod planning-poker
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `DF_FTP_HOST` | If FTPS | - | FTPS server hostname |
-| `DF_FTP_PORT` | No | `21` | FTPS server port |
-| `DF_FTP_USER` | If FTPS | - | FTPS username |
-| `DF_FTP_PASS` | If FTPS | - | FTPS password |
-| `DF_FTP_BASE` | No | `rooms` | Base directory for snapshots |
+| `PP_FTP_HOST` | If FTPS | - | FTPS server hostname |
+| `PP_FTP_PORT` | No | `21` | FTPS server port |
+| `PP_FTP_USER` | If FTPS | - | FTPS username |
+| `PP_FTP_PASS` | If FTPS | - | FTPS password |
+| `PP_FTP_BASE` | No | `rooms` | Base directory for snapshots |
 
 #### Features
 
@@ -694,7 +696,7 @@ Persistent rooms stay off (`features.persistentRooms.enabled=false`) until the p
 ```
 features.persistentRooms.enabled=true     # e.g. FEATURES_PERSISTENTROOMS_ENABLED=true
 ROOM_PW_PEPPER=<long random secret>       # required; never stored next to the room files
-DF_FTP_HOST / DF_FTP_USER / DF_FTP_PASS / DF_FTP_BASE=rooms
+PP_FTP_HOST / PP_FTP_USER / PP_FTP_PASS / PP_FTP_BASE=rooms
 ```
 Optional: `app.persistence.retention-days` (180), `max-rooms` (500), `debounce-ms` (2000), `sweep-time` (UTC, 03:30).
 The application refuses to start with the flag on and a blank pepper or `app.storage.mode=none`. Changing the pepper later
@@ -726,7 +728,7 @@ everybody out through the per-room limit alone, but it would merge all users int
 **Manual backup:**
 ```bash
 # Connect via FTPS client
-lftp -u $DF_FTP_USER,$DF_FTP_PASS ftps://$DF_FTP_HOST
+lftp -u $PP_FTP_USER,$PP_FTP_PASS ftps://$PP_FTP_HOST
 mirror rooms/ ./backup/rooms/
 ```
 
@@ -734,7 +736,7 @@ mirror rooms/ ./backup/rooms/
 ```bash
 #!/bin/bash
 # backup-ftps.sh
-lftp -u $DF_FTP_USER,$DF_FTP_PASS ftps://$DF_FTP_HOST <<EOF
+lftp -u $PP_FTP_USER,$PP_FTP_PASS ftps://$PP_FTP_HOST <<EOF
 mirror rooms/ /backup/planning-poker-$(date +%Y%m%d)/
 bye
 EOF
@@ -768,7 +770,7 @@ pg_dump -h $DB_HOST -U $DB_USER planningpoker > backup-$(date +%Y%m%d).sql
 
 2. **Restore FTPS snapshots:**
    ```bash
-   lftp -u $DF_FTP_USER,$DF_FTP_PASS ftps://$DF_FTP_HOST
+   lftp -u $PP_FTP_USER,$PP_FTP_PASS ftps://$PP_FTP_HOST
    mirror -R ./backup/rooms/ rooms/
    ```
 
@@ -836,7 +838,7 @@ app.websocket.allowed-origins=https://planning-poker.at
 
 **Test connection:**
 ```bash
-curl -v -k --ftp-ssl ftps://$DF_FTP_HOST --user $DF_FTP_USER:$DF_FTP_PASS
+curl -v -k --ftp-ssl ftps://$PP_FTP_HOST --user $PP_FTP_USER:$PP_FTP_PASS
 ```
 
 **Common issues:**

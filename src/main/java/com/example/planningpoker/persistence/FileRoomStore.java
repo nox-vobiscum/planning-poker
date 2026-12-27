@@ -39,6 +39,8 @@ public class FileRoomStore implements RoomStore {
         if (bytes != null) {
             try {
                 return Optional.of(StoredRoom.fromJson(bytes));
+            } catch (StoredRoom.UnsupportedSchemaException e) {
+                throw e;
             } catch (IOException e) {
                 mainFailure = e;
             }
@@ -47,6 +49,8 @@ public class FileRoomStore implements RoomStore {
         if (backup != null) {
             try {
                 return Optional.of(StoredRoom.fromJson(backup));
+            } catch (StoredRoom.UnsupportedSchemaException e) {
+                throw e;
             } catch (IOException e) {
                 throw mainFailure != null ? mainFailure : e;
             }
@@ -56,7 +60,7 @@ public class FileRoomStore implements RoomStore {
     }
 
     @Override public void save(StoredRoom room) throws IOException {
-        storage.writeAtomically(path(room.code()), room.toJson(), damagedCheck());
+        storage.writeAtomically(path(room.code()), room.toJson(), FileRoomStore::isReadable);
     }
 
     @Override public void saveDroppingBackup(StoredRoom room) throws IOException {
@@ -71,7 +75,7 @@ public class FileRoomStore implements RoomStore {
         // replaced by the next write (documented residual risk).
         String main = path(room.code());
         byte[] bytes = room.toJson();
-        storage.writeAtomically(main, bytes, damagedCheck());
+        storage.writeAtomically(main, bytes, FileRoomStore::isReadable);
         boolean confirmed;
         try {
             confirmed = java.util.Arrays.equals(bytes, storage.getBytes(main));
@@ -86,10 +90,15 @@ public class FileRoomStore implements RoomStore {
         }
     }
 
-    private static java.util.function.Predicate<byte[]> damagedCheck() {
-        return bytes -> {
-            try { StoredRoom.fromJson(bytes); return true; } catch (IOException damaged) { return false; }
-        };
+    private static boolean isReadable(byte[] bytes) throws IOException {
+        try {
+            StoredRoom.fromJson(bytes);
+            return true;
+        } catch (StoredRoom.UnsupportedSchemaException e) {
+            throw e;
+        } catch (IOException damaged) {
+            return false;
+        }
     }
 
     @Override public void delete(String code) throws IOException {

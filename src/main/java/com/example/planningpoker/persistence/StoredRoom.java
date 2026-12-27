@@ -73,11 +73,23 @@ public record StoredRoom(
         return MAPPER.writerWithDefaultPrettyPrinter().writeValueAsBytes(this);
     }
 
+    static final class UnsupportedSchemaException extends IOException {
+        UnsupportedSchemaException(int version) {
+            super("room file uses unsupported schemaVersion " + version);
+        }
+    }
+
     /** Parses a room file; rejects files written by a newer schema instead of silently dropping fields. */
     public static StoredRoom fromJson(byte[] json) throws IOException {
         StoredRoom room;
         try {
-            room = MAPPER.readValue(json, StoredRoom.class);
+            var tree = MAPPER.readTree(json);
+            if (tree == null || tree.isNull()) throw new IOException("room file is incomplete");
+            var schema = tree.path("schemaVersion");
+            if (schema.isIntegralNumber() && schema.bigIntegerValue().compareTo(java.math.BigInteger.valueOf(SCHEMA_VERSION)) > 0) {
+                throw new UnsupportedSchemaException(schema.asInt(Integer.MAX_VALUE));
+            }
+            room = MAPPER.treeToValue(tree, StoredRoom.class);
         } catch (RuntimeException e) {
             throw new IOException("room file is not readable: " + e.getClass().getSimpleName());
         }
@@ -85,7 +97,7 @@ public record StoredRoom(
             throw new IOException("room file is incomplete");
         }
         if (room.schemaVersion() > SCHEMA_VERSION) {
-            throw new IOException("room file uses unsupported schemaVersion " + room.schemaVersion());
+            throw new UnsupportedSchemaException(room.schemaVersion());
         }
         return room;
     }

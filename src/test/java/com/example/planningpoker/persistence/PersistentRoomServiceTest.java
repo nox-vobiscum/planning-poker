@@ -16,8 +16,11 @@ import java.util.List;
 import java.util.Map;
 import java.io.IOException;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -316,6 +319,50 @@ class PersistentRoomServiceTest {
         code(failure(() -> service.export("quick-one", guest)), "NOT_HOST");
         assertNotNull(service.export("quick-one", host));
         code(failure(() -> service.promote("quick-one", PIN, host)), "CODE_TAKEN");
+    }
+
+    @Test void promoteRechecksHostAfterPreparingTheCredentials() throws Exception {
+        Credential host = join("quick-one", "Ada");
+        join("quick-one", "Bob");
+        var hashing = new CountDownLatch(1);
+        var resume = new CountDownLatch(1);
+        var pausedHasher = new PasswordHasher("test-pepper", 4) {
+            @Override public String hash(String secret) {
+                hashing.countDown();
+                try {
+                    if (!resume.await(10, TimeUnit.SECONDS)) throw new AssertionError("hashing was not resumed");
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError(interrupted);
+                }
+                return super.hash(secret);
+            }
+        };
+        var promoted = serviceOn(store, pausedHasher);
+        var worker = Executors.newSingleThreadExecutor();
+        try {
+            var pending = worker.submit(() -> promoted.promote("quick-one", PIN, host));
+            assertTrue(hashing.await(10, TimeUnit.SECONDS));
+            game.makeHost("quick-one", "Bob");
+            resume.countDown();
+            var rejected = assertThrows(ExecutionException.class, () -> pending.get(10, TimeUnit.SECONDS));
+            code(assertInstanceOf(PersistenceException.class, rejected.getCause()), "NOT_HOST");
+            assertTrue(store.load("quick-one").isEmpty());
+        } finally {
+            resume.countDown();
+            worker.shutdownNow();
+        }
+    }
+
+    @Test void exportRejectsFormerHostAndCredentialsFromAClosedRoom() {
+        Credential former = join("quick-one", "Ada");
+        Credential successor = join("quick-one", "Bob");
+        service.promote("quick-one", PIN, former);
+        game.makeHost("quick-one", "Bob");
+        code(failure(() -> service.export("quick-one", former)), "NOT_HOST");
+        assertNotNull(service.export("quick-one", successor));
+        game.closeRoom("quick-one");
+        code(failure(() -> service.export("quick-one", successor)), "ROOM_NOT_FOUND");
     }
 
     @Test void exportContainsSessionsAndNamesButNoSecrets() {
@@ -668,6 +715,10 @@ class PersistentRoomServiceTest {
     }
 
     private PersistentRoomService serviceOn(RoomStore s) {
+        return serviceOn(s, hasher);
+    }
+
+    private PersistentRoomService serviceOn(RoomStore s, PasswordHasher hasher) {
         PasswordProperties pw = new PasswordProperties();
         pw.setPepper("test-pepper");
         var svc = new PersistentRoomService(game, s, hasher, pw, props, clock, Runnable::run, timer);

@@ -269,7 +269,7 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
 
     /** Landing flow: creates an empty permanent room. The caller joins with the returned grant. */
     public Created create(String code, String pin, String ip) {
-        return register(code, pin, null, ip);
+        return register(code, pin, null, null, ip);
     }
 
     /** Host flow: makes the live room permanent, keeping its settings and history. */
@@ -277,10 +277,10 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
         Room room = gameService.getRoom(code == null ? "" : code.trim());
         if (room == null) throw new PersistenceException("ROOM_NOT_FOUND", 404);
         requireHost(room, credential);
-        return register(room.getCode(), pin, room, null);
+        return register(room.getCode(), pin, room, credential, null);
     }
 
-    private Created register(String code, String pin, Room existing, String ip) {
+    private Created register(String code, String pin, Room existing, Credential credential, String ip) {
         ensureIndex();
         if (!RoomCodes.isValid(code)) throw new PersistenceException("CODE_INVALID", 400);
         checkNewPin(pin);
@@ -299,7 +299,16 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
             }
             if (entries.size() >= props.getMaxRooms()) throw new PersistenceException("ROOM_LIMIT", 409);
 
-            Capture cap = existing != null ? capture(existing) : defaults(code);
+            Capture cap;
+            if (existing == null) {
+                cap = defaults(code);
+            } else {
+                // Capture and authorize one room state. Store I/O runs after releasing the room monitor.
+                synchronized (existing) {
+                    requireHost(existing, credential);
+                    cap = capture(existing);
+                }
+            }
             SessionTracker tracker = newTracker();
             if (existing != null) tracker.activity(cap.present(), cap.rounds(), now);
             StoredRoom initial = new StoredRoom(StoredRoom.SCHEMA_VERSION, code, 1, now, now,
@@ -437,14 +446,19 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
         Room room;
         synchronized (e) { room = e.live; }
         if (room == null) throw new PersistenceException("ROOM_NOT_FOUND", 404);
-        requireHost(room, credential);
-        Capture cap = capture(room);
-        synchronized (e) {
-            if (e.stored == null || e.tracker == null) throw new PersistenceException("ROOM_NOT_FOUND", 404);
-            e.tracker.activity(List.of(), cap.rounds(), clock.instant()); // only closes an idle session
-            return new StoredRoom(StoredRoom.SCHEMA_VERSION, e.code, e.stored.version(), e.stored.createdAt(),
-                    e.lastUsed, e.lastUsed.plus(retention()), null, null, cap.settings(), cap.history(),
-                    e.tracker.snapshot());
+        synchronized (room) {
+            requireHost(room, credential);
+            Capture cap = capture(room);
+            synchronized (e) {
+                if (e.deleted || e.live != room || entries.get(RoomCodes.key(e.code)) != e
+                        || e.stored == null || e.tracker == null) {
+                    throw new PersistenceException("ROOM_NOT_FOUND", 404);
+                }
+                e.tracker.activity(List.of(), cap.rounds(), clock.instant()); // only closes an idle session
+                return new StoredRoom(StoredRoom.SCHEMA_VERSION, e.code, e.stored.version(), e.stored.createdAt(),
+                        e.lastUsed, e.lastUsed.plus(retention()), null, null, cap.settings(), cap.history(),
+                        e.tracker.snapshot());
+            }
         }
     }
 
@@ -1062,6 +1076,7 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
     private void requireHost(Room room, Credential credential) {
         boolean host;
         synchronized (room) {
+            if (gameService.getRoom(room.getCode()) != room) throw new PersistenceException("ROOM_NOT_FOUND", 404);
             host = credential != null && room.identities().validates(credential)
                     && room.getParticipantByCid(credential.participantId().toString())
                     .map(Participant::isHost).orElse(false);

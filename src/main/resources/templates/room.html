@@ -235,7 +235,7 @@
   <div th:replace="~{fragments/persistent :: templates}"></div>
   <script defer th:src="@{/js/identity.js?v=2}"></script>
   <!-- Room connector (bump v-param if clients cache JS) -->
-  <script defer th:src="@{/js/room.js?v=77}"
+  <script defer th:src="@{/js/room.js?v=78}"
           th:attr="data-participant=${participantName},data-room=${roomCode}"></script>
   <script th:if="${persist}" defer th:src="@{/js/persistent-rooms.js?v=1}"></script>
   <script th:if="${persist}" defer th:src="@{/js/persistent-room.js?v=1}"></script>

@@ -130,6 +130,7 @@
     outliers: [],
 
     sequenceId: null,
+    pendingSequenceId: null,   // host choice queued while a result is shown (server state)
     historyEnabled: true,
     history: [],
     topicLabel: '',
@@ -718,8 +719,14 @@
         state.sequenceId = 'fib.scrum';
       }
 
+      // pending sequence (queued by the host while a result is shown; null when none)
+      if (has(m, 'pendingSequenceId')) {
+        state.pendingSequenceId = m.pendingSequenceId ? normalizeSeq(m.pendingSequenceId) : null;
+      }
+
       // mirror into menu radios immediately
-      updateAllSeqRadiosChecked(state.sequenceId);
+      updateAllSeqRadiosChecked(menuSeq());
+      syncSeqPendingHint();
 
       // specials / deck
       let extrasFromServerEmoji = null;
@@ -2066,6 +2073,22 @@
       r.setAttribute('aria-checked', checked ? 'true' : 'false');
     });
   }
+  // Sequence shown as selected in the menu: the host sees a queued choice, everybody else the active deck.
+  function menuSeq() {
+    const active = state.sequenceId || 'fib.scrum';
+    return (state.isHost && state.pendingSequenceId) ? state.pendingSequenceId : active;
+  }
+  // Hint under the sequence list and a mark on the queued option (host only).
+  function syncSeqPendingHint() {
+    const show = !!(state.isHost && state.pendingSequenceId);
+    const hint = document.getElementById('menuSeqPendingHint');
+    if (hint) hint.classList.toggle('hidden', !show);
+    const vars = new Set(show ? seqVariants(state.pendingSequenceId) : []);
+    document.querySelectorAll('input[type="radio"][name="menu-seq"]').forEach(function (r) {
+      const lab = r.closest('label');
+      if (lab) lab.classList.toggle('is-pending', vars.has(String(r.value || '').toLowerCase().trim()));
+    });
+  }
   function syncSequenceRadiosAndMenu() {
     const radios = document.querySelectorAll('input[type="radio"][name="menu-seq"]');
     const shouldDisable = state._hostKnown ? !state.isHost : false;
@@ -2077,7 +2100,8 @@
       if (lab) lab.classList.toggle('disabled', !!shouldDisable);
     });
 
-    updateAllSeqRadiosChecked(state.sequenceId || 'fib.scrum');
+    updateAllSeqRadiosChecked(menuSeq());
+    syncSeqPendingHint();
   }
 
   function domSelectedSeq() {
@@ -2088,10 +2112,10 @@
     const sel = domSelectedSeq();
     if (!sel) return;
     if (state._hostKnown && !state.isHost) {
-      updateAllSeqRadiosChecked(state.sequenceId || 'fib.scrum');
+      updateAllSeqRadiosChecked(menuSeq());
       return;
     }
-    if (sel !== (state.sequenceId || 'fib.scrum')) {
+    if (sel !== menuSeq()) {
       applyLocalSequence(sel);
       notifySequence(sel);
     } else {
@@ -2330,6 +2354,14 @@
     const seq = normalizeSeq(id);
     if (!seq) return;
 
+    // A result is shown: the choice is only queued for the next round (server decides); keep result and deck.
+    if (state.votesRevealed) {
+      state.pendingSequenceId = (seq === (state.sequenceId || 'fib.scrum')) ? null : seq;
+      updateAllSeqRadiosChecked(menuSeq());
+      syncSeqPendingHint();
+      return;
+    }
+
     // short window to ignore old server snapshot
     const now = Date.now();
     state._pendingSeq = seq;
@@ -2374,7 +2406,7 @@
       if (!id) return;
 
       if (state._hostKnown && !state.isHost) {
-        updateAllSeqRadiosChecked(state.sequenceId || 'fib.scrum');
+        updateAllSeqRadiosChecked(menuSeq());
         return;
       }
 
@@ -2419,7 +2451,7 @@
       if (!id) return;
 
       if (state._hostKnown && !state.isHost) {
-        updateAllSeqRadiosChecked(state.sequenceId || 'fib.scrum');
+        updateAllSeqRadiosChecked(menuSeq());
         if (e.preventDefault) e.preventDefault();
         return;
       }

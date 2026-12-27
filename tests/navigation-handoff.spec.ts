@@ -72,11 +72,23 @@ test('lost navigationReleased acknowledgement falls through the bounded timeout'
     };
   });
 
-  const started = Date.now();
+  // The bound under test is the room's own fallback: the time from the click until the page starts to navigate.
+  // Measuring until the home page has loaded would add the load of an unrelated page, which grows with machine load.
+  // Both timestamps live in sessionStorage because the page is replaced; the tab keeps its session storage.
+  await page.evaluate(() => {
+    document.addEventListener('click', () => sessionStorage.setItem('ppNavClickAt', String(Date.now())), true);
+    window.addEventListener('beforeunload', () => sessionStorage.setItem('ppNavStartAt', String(Date.now())));
+  });
   const navigated = page.waitForURL(/\/$/);
   await page.locator('footer a[href="/"]').click();
   await navigated;
-  const elapsed = Date.now() - started;
+  const { clickAt, startAt } = await page.evaluate(() => ({
+    clickAt: Number(sessionStorage.getItem('ppNavClickAt')),
+    startAt: Number(sessionStorage.getItem('ppNavStartAt'))
+  }));
+  expect(clickAt).toBeGreaterThan(0);
+  expect(startAt).toBeGreaterThan(0);
+  const elapsed = startAt - clickAt;
   expect(elapsed).toBeGreaterThanOrEqual(350);
   expect(elapsed).toBeLessThan(2_000);
   await page.locator('#roomReturnLink').click();

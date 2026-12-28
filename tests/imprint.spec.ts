@@ -40,6 +40,14 @@ test('shared footer links to the imprint and the page remains usable on mobile',
   await page.goto('/imprint?lang=en');
   await expect(page.locator('.app-header')).toBeVisible();
   await expect(page.locator('h1')).toBeVisible();
+  const newTabLinks = await page.locator('.app-footer a[target="_blank"]').evaluateAll(links =>
+    links.map(link => [link.getAttribute('href'), link.getAttribute('rel')]));
+  expect(newTabLinks).toEqual([
+    ['https://easytimer.at/', 'noopener noreferrer'],
+    ['https://noxpoll.at/', 'noopener noreferrer'],
+    ['https://rolandseper.at', 'noopener noreferrer'],
+    ['https://rbsnet.at', 'noopener noreferrer'],
+  ]);
   await page.locator('.app-footer').scrollIntoViewIfNeeded();
   await expect(page.locator('.app-footer')).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

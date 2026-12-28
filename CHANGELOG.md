@@ -5,6 +5,7 @@ This file summarizes completed product changes.
 ## Unreleased
 
 - Replace the footer with the shared Toolbox footer (easyTimer, NoxPoll, Planning Poker, credit, imprint). Home and About remain in the header and menu.
+- Open links to the other Toolbox apps and the external credit sites in new tabs. Internal footer links remain in the current tab.
 
 ## 2026-12-27
 

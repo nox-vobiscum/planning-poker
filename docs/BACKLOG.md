@@ -137,7 +137,7 @@ The UI is delivered (see CHANGELOG and ARCHITECTURE, "Frontend"). Deliberately s
 
 ---
 
-## [P1] Pending card sequence while a result is shown ⏳ (next feature to implement)
+## [P1] Pending card sequence while a result is shown 🚧 (implemented on `feature/pending-card-sequence`, awaiting review and merge)
 **Goal:** Choosing a card sequence while the revealed result is displayed must not hide the result or start a new round. The choice takes effect with the next round.
 
 **Today (bug):** `GameService.setSequence` always resets the room, so selecting a sequence in the menu after the reveal clears the votes, hides the result and silently starts the next vote. Selecting the already active sequence does the same.
@@ -150,15 +150,21 @@ The UI is delivered (see CHANGELOG and ARCHITECTURE, "Frontend"). Deliberately s
 - The pending sequence lives on the server room (survives reload, host change and the host watchdog) and is not part of the persisted room file.
 - Server-side validation as for the existing sequence change (host only, sanitized id).
 
-**UX (to be confirmed with an interactive preview, see playbook P-017)**
-- Menu: the active sequence stays marked as current; the pending one gets its own mark and a short note that it applies from the next round.
-- Open decision: show the pending state only to the host (proposed) or to everyone.
-- Optional small marker at the new-round action while a sequence is pending.
+**UX (decided by the product owner: host only, no interactive preview needed)**
+- Host menu: the queued sequence is the selected option, carries its own mark and a short note that it applies from the next round. The active deck stays unchanged in the card dock.
+- Guests see the active sequence in their menu and no hint until the next round starts.
+- Optional small marker at the new-round action while a sequence is pending (not built, see follow-ups).
 
 **Acceptance**
 - Result stays visible after a sequence choice in the revealed state; no reset, no broadcast of a new round.
 - The next round uses the pending sequence; cancel, host change and reload behave as described.
 - Java tests for the state transitions, Playwright tests for the menu in both states, desktop and mobile.
+
+**Implementation notes (branch `feature/pending-card-sequence`)**
+- Decisions taken: the pending choice is shown only in the host's menu (selected option marked, hint "Applies from the next round. The current result stays visible."); participants and the card dock keep the current deck until the next round. Every new-round path goes through `Room.reset()`, which activates and clears the pending sequence.
+- The payload carries `pendingSequenceId` (null when none); the client shows it to the host only. The persisted room format is unchanged.
+- Reveal race: a revealed state is authoritative for the client. If the reveal message reaches the host late and the host picked a sequence from the voting view meanwhile, the client takes the active sequence and deck from the revealed state instead of keeping its optimistic choice (the server only queues it). Covered by a regression test with a held WebSocket.
+- Follow-ups: persist the pending value in the room file (needs a schema decision, today it is lost on a server restart or room wake-up); optional marker at the new-round action while a sequence is pending; the all-visible variant is not built.
 
 ---
 
@@ -188,6 +194,31 @@ The UI is delivered (see CHANGELOG and ARCHITECTURE, "Frontend"). Deliberately s
 - History shows the topic that was actually active for each round.
 - Works with the topic feature on and off, in all deck types, on desktop and mobile; E2E covers both actions.
 - Preview and wording decisions approved by the product owner before implementation.
+
+---
+
+## [P3] Mobile: room chip in the header row ⏳
+**Goal:** Give the voting area more height on phones and keep the room identity visible, by moving the room info out of its own bar into the header.
+
+**Today:** On phones the room name and its status symbols sit in a separate bar below the header. The copy-invite button already moved from the room chip into the "Invite" group of the menu, which freed space in the chip.
+
+**Scope (≤600 px only)**
+- The header row shows, from left to right: logo, room chip (`# ROOM-NAME` with the copy-link icon), history icon with its badge, menu button.
+- The separate room bar below the header goes away on phones. Desktop and tablet stay unchanged.
+- The chip keeps all current information: room name, permanent-room status symbols (when persistent rooms are enabled), and the own-role hint if it is shown there today.
+
+**Open questions (decide with an interactive preview, see playbook P-017)**
+- Behaviour with long room names (truncate with ellipsis, tap to show the full name?) and with the permanent-room status symbols at 320 px width.
+- Where the role hint ("You are …") goes once the bar is gone.
+- Whether the copy-link icon stays in the chip or only in the menu's "Invite" group (see the earlier decision on the copy button).
+- Behaviour with the menu open and with the history drawer open.
+
+**Origin:** Visualised in the first interactive layout concepts (mobile frame, room "SPRINT-42") but never recorded as a decision. The concepts are archived outside the repo, see the PO's concept archive (`planning-poker/2026-12-25_01_room-view-layout-concepts` and following).
+
+**Acceptance**
+- Preview approved by the product owner before implementation.
+- Header stays on one row from 320 px up, in both themes and with long room names.
+- E2E covers the phone header (room chip visible, copy/menu/history reachable) plus a screenshot check at 320 and 390 px.
 
 ---
 

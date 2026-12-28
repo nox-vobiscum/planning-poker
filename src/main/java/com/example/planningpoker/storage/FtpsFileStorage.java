@@ -144,7 +144,7 @@ public class FtpsFileStorage implements FileStorage {
 
   /** One connection: tmp file, then rename sequence. A failure leaves either the old file or the backup readable. */
   @Override
-  public void writeAtomically(String remotePath, byte[] bytes, java.util.function.Predicate<byte[]> currentIsGood)
+  public void writeAtomically(String remotePath, byte[] bytes, AtomicWrite.Validator currentIsGood)
       throws IOException {
     Objects.requireNonNull(remotePath, "remotePath");
     FTPSClient c = open();
@@ -153,9 +153,6 @@ public class FtpsFileStorage implements FileStorage {
       AtomicWrite.run(new AtomicWrite.Ops() {
         @Override public boolean store(String path, byte[] data) throws IOException {
           try (var in = new ByteArrayInputStream(data)) { return c.storeFile(path, in); }
-        }
-        @Override public boolean exists(String path) throws IOException {
-          return read(path) != null;
         }
         @Override public byte[] read(String path) throws IOException {
           var out = new ByteArrayOutputStream();

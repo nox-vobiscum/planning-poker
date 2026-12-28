@@ -19,7 +19,6 @@ public final class AtomicWrite {
      */
     public interface Ops {
         boolean store(String path, byte[] data) throws IOException;
-        boolean exists(String path) throws IOException;
         /** Content of the file, or null if it does not exist; throws if it cannot be read. */
         byte[] read(String path) throws IOException;
         boolean rename(String from, String to) throws IOException;
@@ -27,31 +26,31 @@ public final class AtomicWrite {
         boolean delete(String path) throws IOException;
     }
 
+    @FunctionalInterface
+    public interface Validator {
+        /** Returns false for damaged content and throws for content that must be preserved. */
+        boolean isReadable(byte[] data) throws IOException;
+    }
+
     private AtomicWrite() {}
 
-    public static void run(Ops ops, String path, byte[] data, java.util.function.Predicate<byte[]> currentIsGood)
+    public static void run(Ops ops, String path, byte[] data, Validator validator)
             throws IOException {
         String tmp = path + ".tmp";
         String bak = path + ".bak";
         if (!ops.store(tmp, data)) throw new IOException("storing the temporary file failed");
         // The new copy must be readable back before anything of the old state is touched.
         if (!java.util.Arrays.equals(data, ops.read(tmp))) throw new IOException("the temporary file does not verify");
-        if (ops.exists(path)) {
-            byte[] current = ops.read(path); // throws when unreadable: an unknown state is never "damaged"
-            if (current != null && currentIsGood.test(current)) {
-                ops.delete(bak); // may not exist
-                if (!ops.rename(path, bak)) throw new IOException("keeping the backup failed");
+        byte[] current = ops.read(path);
+        boolean currentIsGood = current != null && validator.isReadable(current);
+        byte[] backup = ops.read(bak);
+        boolean backupIsGood = backup != null && validator.isReadable(backup);
+        if (current != null) {
+            if (!currentIsGood && backupIsGood) {
+                if (!ops.delete(path)) throw new IOException("removing the damaged file failed");
             } else {
-                byte[] backup = ops.read(bak); // null: no backup; throws when unreadable
-                if (backup != null && currentIsGood.test(backup)) {
-                    // Damaged main, good backup: keep the backup and do not rotate the damage over it.
-                    if (!ops.delete(path)) throw new IOException("removing the damaged file failed");
-                } else {
-                    // No usable backup: keep even the damaged file (as backup) rather than risk having nothing if
-                    // the final rename fails. An unusable old backup is replaced.
-                    if (backup != null) ops.delete(bak);
-                    if (!ops.rename(path, bak)) throw new IOException("keeping the damaged file failed");
-                }
+                if (backup != null && !ops.delete(bak)) throw new IOException("removing the old backup failed");
+                if (!ops.rename(path, bak)) throw new IOException("keeping the previous file failed");
             }
         }
         if (!ops.rename(tmp, path)) throw new IOException("renaming the temporary file failed");

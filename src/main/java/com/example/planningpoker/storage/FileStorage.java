@@ -13,7 +13,7 @@ public interface FileStorage {
    * file to {@code remotePath + ".bak"} (only if {@code currentIsGood} accepts it, so a damaged file never replaces a
    * good backup), then renames the temp file into place (see {@link AtomicWrite}).
    */
-  void writeAtomically(String remotePath, byte[] bytes, java.util.function.Predicate<byte[]> currentIsGood) throws IOException;
+  void writeAtomically(String remotePath, byte[] bytes, AtomicWrite.Validator currentIsGood) throws IOException;
 
   /** Returns the bytes of the file or null if not found. */
   byte[] getBytes(String remotePath) throws IOException;

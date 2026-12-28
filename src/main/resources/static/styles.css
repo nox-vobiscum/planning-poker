@@ -283,6 +283,8 @@ strong{color:var(--text-strong)}
 .radio-row span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .radio-row:hover{background:var(--panel-2-hover);border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,122,204,.12)}
 .radio-row.disabled{opacity:.55;cursor:not-allowed}
+.menu-seq-pending{margin:6px 2px 0;font-size:.8rem;line-height:1.35;color:var(--text-dim)}
+.radio-row.is-pending{border-color:var(--accent)}
 .radio-row:has(input[type="radio"]:checked){border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,122,204,.20);background:color-mix(in srgb,var(--panel-2) 84%, var(--accent) 16%)}
 
 /* Switches */
@@ -1566,7 +1568,7 @@ body.votes-revealed #cardGrid{display:none !important}
 #resultRow.consensus .dist-head,#resultRow.consensus .dist-chips,#resultRow.consensus .special-summary{display:none}
 /* No consensus: the result stays prominent in the accent colour (green is reserved for consensus). Only the average is coloured. */
 #resultRow:not(.consensus):not(.is-hidden){background:color-mix(in srgb,var(--accent) 12%,var(--ui-surface));border-color:color-mix(in srgb,var(--accent) 55%,var(--ui-surface-border))}
-#resultRow:not(.consensus) .result-values .stat-average #averageVote{color:var(--link)}
+#resultRow:not(.consensus) .result-values .stat-average #averageVote{color:var(--link);font-weight:800}
 
 /* Participants: compact rows; the silhouette is the host's menu button */
 :root body.page-room #liveParticipantList .participant-row{

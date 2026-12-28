@@ -41,7 +41,8 @@ for (const lang of ['en', 'de']) {
         expect(data.aggregateRating).toBeUndefined();
         await expect(page.locator('#joinForm')).toBeVisible();
         await expect(page.locator('main > .app-title, .container > .app-title')).toHaveCount(0);
-        await expect(page.locator('#planning-poker-heading')).toHaveJSProperty('tagName', 'H1');
+        await expect(page.locator('h1')).toHaveText('Estimate together.');
+        await expect(page.locator('#planning-poker-heading')).toHaveJSProperty('tagName', 'H2');
         const content = page.locator('.landing-explainer');
         const words = (await content.innerText()).trim().split(/\s+/).length;
         expect(words).toBeGreaterThanOrEqual(250);
@@ -126,9 +127,13 @@ test('product branding is consistent in both languages and manifest', async ({ p
           await page.locator('#menuButton').click();
   await page.locator(lang === 'en' ? '#menuLangEN' : '#menuLangDE').click();
   await page.keyboard.press('Escape');
-          await expect(page.locator('h1')).toHaveText(lang === 'en'
+          await expect(page.locator('h1')).toHaveText('Estimate together.');
+          await expect(page.locator('#planning-poker-heading')).toHaveText(lang === 'en'
             ? 'Free Online Planning Poker for Agile Teams'
             : 'Kostenloses Online Planning Poker für agile Teams');
+          await expect(page.locator('.join-lead')).toHaveText(lang === 'en'
+            ? 'Join a room, share the code, reveal together. No sign-up.'
+            : 'Raum betreten, Code teilen, gleichzeitig aufdecken. Ohne Anmeldung.');
         } else {
           await expect(page.locator('h1')).toHaveClass(/sr-only/);
           await expect(page.locator('h1')).not.toHaveText('Planning Poker');

@@ -4,6 +4,10 @@ This file summarizes completed product changes.
 
 ## Unreleased
 
+- Give the landing page the top shared with the other Toolbox apps: claim and punchline, an accent-coloured dot after the wordmark, a 26 px brand with a 32 px mark, and a short explanation line in the join card. The search heading in the explainer is now a second-level heading.
+
+## 2026-12-28
+
 - Replace the footer with the shared Toolbox footer (easyTimer, NoxPoll, Planning Poker, credit, imprint). Home and About remain in the header and menu.
 - Open links to the other Toolbox apps and the external credit sites in new tabs. Internal footer links remain in the current tab.
 

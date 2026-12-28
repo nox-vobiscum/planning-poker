@@ -12,10 +12,10 @@ Lightweight online planning poker with real-time updates, simple UX, and optiona
 https://planning-poker.at/
 
 **Current production baseline**
-Production commit `17791c6` (2026-12-28): shared Toolbox footer and external
-links that open in new tabs. Live checks verified home, imprint, a quick room
-and the health endpoint at deployment. Recent release history is maintained
-in `CHANGELOG.md`.
+Production commit `291fc5e` (2026-12-28, PR #55): shared landing page top, on
+top of the shared Toolbox footer. The production E2E run #52404129804 passed
+and the Product Owner confirmed the page live, including on an iPhone. Recent
+release history is maintained in `CHANGELOG.md`.
 
 ---
 

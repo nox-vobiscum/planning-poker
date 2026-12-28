@@ -48,6 +48,9 @@ public class Room {
     /** Sequence identifier (normalized by CardSequences). */
     private String sequenceId = CardSequences.DEFAULT_SEQUENCE_ID;
 
+    /** Sequence queued for the next round while a result is shown (null = none). Not persisted. */
+    private String pendingSequenceId;
+
     /** Whether votes are currently revealed. */
     private boolean cardsRevealed = false;
 
@@ -149,6 +152,24 @@ public class Room {
 
     public void setSequenceId(String sequenceId) {
         this.sequenceId = CardSequences.normalizeSequenceId(sequenceId);
+    }
+
+    /**
+     * Sequence chosen by the host while a result is shown; null = none. It is activated by the next
+     * {@link #reset()} and is deliberately not part of the persisted room data.
+     */
+    public String getPendingSequenceId() {
+        return pendingSequenceId;
+    }
+
+    /** Stores (or with null clears) the pending sequence; a value equal to the active one is dropped. */
+    public void setPendingSequenceId(String pendingSequenceId) {
+        if (pendingSequenceId == null) {
+            this.pendingSequenceId = null;
+            return;
+        }
+        String normalized = CardSequences.normalizeSequenceId(pendingSequenceId);
+        this.pendingSequenceId = normalized.equals(this.sequenceId) ? null : normalized;
     }
 
     public boolean areVotesRevealed() {
@@ -448,8 +469,15 @@ public class Room {
     // Room-level actions
     // ---------------------------------------------------------------------
 
-    /** Clears all votes and hides cards (keeps participants and host). */
+    /**
+     * Clears all votes and hides cards (keeps participants and host).
+     * Starts the next round, so a pending sequence becomes the active one here.
+     */
     public void reset() {
+        if (pendingSequenceId != null) {
+            sequenceId = pendingSequenceId;
+            pendingSequenceId = null;
+        }
         for (Participant p : participants.values()) {
             if (p == null) continue;
             p.setVote(null);

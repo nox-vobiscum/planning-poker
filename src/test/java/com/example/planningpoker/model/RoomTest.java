@@ -341,4 +341,20 @@ class RoomTest {
         assertFalse(copy.isActive());
         assertEquals(since, copy.getInactiveSince());
     }
+
+    @Test
+    void pendingSequenceIsActivatedByResetAndDroppedWhenEqualToTheActiveOne() {
+        Room r = new Room("X");
+        r.setPendingSequenceId("pow2");
+        assertEquals("pow2", r.getPendingSequenceId());
+        assertEquals("fib.scrum", r.getSequenceId());
+
+        r.setPendingSequenceId("fib.scrum");
+        assertNull(r.getPendingSequenceId(), "a value equal to the active sequence is not pending");
+
+        r.setPendingSequenceId("tshirt");
+        r.reset();
+        assertEquals("tshirt", r.getSequenceId());
+        assertNull(r.getPendingSequenceId());
+    }
 }

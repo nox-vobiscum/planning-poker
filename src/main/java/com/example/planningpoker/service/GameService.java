@@ -563,12 +563,26 @@ public class GameService {
         }
     }
 
+    /**
+     * Host action: choose the card sequence.
+     * - Revealed: the choice is queued as pending (or cancelled when it equals the active one); the result stays.
+     * - Voting: a different sequence applies immediately and clears the votes (they do not fit another deck);
+     *   choosing the active one is a no-op.
+     */
     public void setSequence(String roomCode, String sequenceId) {
         Room room = getOrCreateRoom(roomCode);
         synchronized (room) {
             String normalized = sanitizeSequenceId(sequenceId);
-            room.setSequenceId(normalized);
-            room.reset();
+            boolean same = normalized.equals(room.getSequenceId());
+            if (room.areVotesRevealed()) {
+                room.setPendingSequenceId(same ? null : normalized);
+            } else if (!same) {
+                room.setPendingSequenceId(null);
+                room.setSequenceId(normalized);
+                room.reset();
+            } else {
+                return; // nothing changed, no broadcast
+            }
         }
         broadcastRoomState(room);
         snapshot(room, "ws");
@@ -928,6 +942,8 @@ public class GameService {
         payload.put("hasInfinity", revealed && hasInfinityVote(room));
 
         payload.put("sequenceId", room.getSequenceId());
+        // Host-only in the UI; null when nothing is queued. Never persisted.
+        payload.put("pendingSequenceId", room.getPendingSequenceId());
 
         // Deck: start with room's base deck and filter specials depending on selection
         List<String> baseDeck = new ArrayList<>(room.getCurrentCards());

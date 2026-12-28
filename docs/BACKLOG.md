@@ -137,7 +137,7 @@ The UI is delivered (see CHANGELOG and ARCHITECTURE, "Frontend"). Deliberately s
 
 ---
 
-## [P1] Pending card sequence while a result is shown ⏳ (next feature to implement)
+## [P1] Pending card sequence while a result is shown 🚧 (implemented on `feature/pending-card-sequence`, awaiting review and merge)
 **Goal:** Choosing a card sequence while the revealed result is displayed must not hide the result or start a new round. The choice takes effect with the next round.
 
 **Today (bug):** `GameService.setSequence` always resets the room, so selecting a sequence in the menu after the reveal clears the votes, hides the result and silently starts the next vote. Selecting the already active sequence does the same.
@@ -150,15 +150,21 @@ The UI is delivered (see CHANGELOG and ARCHITECTURE, "Frontend"). Deliberately s
 - The pending sequence lives on the server room (survives reload, host change and the host watchdog) and is not part of the persisted room file.
 - Server-side validation as for the existing sequence change (host only, sanitized id).
 
-**UX (to be confirmed with an interactive preview, see playbook P-017)**
-- Menu: the active sequence stays marked as current; the pending one gets its own mark and a short note that it applies from the next round.
-- Open decision: show the pending state only to the host (proposed) or to everyone.
-- Optional small marker at the new-round action while a sequence is pending.
+**UX (decided by the product owner: host only, no interactive preview needed)**
+- Host menu: the queued sequence is the selected option, carries its own mark and a short note that it applies from the next round. The active deck stays unchanged in the card dock.
+- Guests see the active sequence in their menu and no hint until the next round starts.
+- Optional small marker at the new-round action while a sequence is pending (not built, see follow-ups).
 
 **Acceptance**
 - Result stays visible after a sequence choice in the revealed state; no reset, no broadcast of a new round.
 - The next round uses the pending sequence; cancel, host change and reload behave as described.
 - Java tests for the state transitions, Playwright tests for the menu in both states, desktop and mobile.
+
+**Implementation notes (branch `feature/pending-card-sequence`)**
+- Decisions taken: the pending choice is shown only in the host's menu (selected option marked, hint "Applies from the next round. The current result stays visible."); participants and the card dock keep the current deck until the next round. Every new-round path goes through `Room.reset()`, which activates and clears the pending sequence.
+- The payload carries `pendingSequenceId` (null when none); the client shows it to the host only. The persisted room format is unchanged.
+- Reveal race: a revealed state is authoritative for the client. If the reveal message reaches the host late and the host picked a sequence from the voting view meanwhile, the client takes the active sequence and deck from the revealed state instead of keeping its optimistic choice (the server only queues it). Covered by a regression test with a held WebSocket.
+- Follow-ups: persist the pending value in the room file (needs a schema decision, today it is lost on a server restart or room wake-up); optional marker at the new-round action while a sequence is pending; the all-visible variant is not built.
 
 ---
 

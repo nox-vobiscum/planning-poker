@@ -2,6 +2,10 @@
 
 This file summarizes completed product changes.
 
+## Unreleased
+
+- Replace the footer with the shared Toolbox footer (easyTimer, NoxPoll, Planning Poker, credit, imprint). Home and About remain in the header and menu.
+
 ## 2026-12-27
 
 - Highlight the average and tint the result row in the accent colour when votes differ. Consensus stays green.

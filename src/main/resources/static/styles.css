@@ -885,38 +885,41 @@ body.page-landing {
 }
 
 /* ===================================================================
-   Footer Navigation & Landing CTA
+   Shared Toolbox footer & Landing CTA
    =================================================================== */
 
+/* Tools and credit share one line on wide screens, two or more on narrow ones. */
 .app-footer {
   margin-top: 3rem;
-  padding: 10px 1rem;
+  padding: 7px 1rem;
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px 32px;
+  font-size: .75rem;
+  line-height: 1.5;
 }
-
-.footer-nav {
-  margin-bottom: 6px;
-  font-size: 0.9rem;
+.tbx-tools, .tbx-meta { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; column-gap:8px; }
+.tbx-meta { font-size:.92em; }
+.tbx-app { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+.tbx-app + .tbx-app::before { content:"·" / ""; opacity:.5; margin-right:3px; }
+.tbx-app img { width:14px; height:14px; filter:grayscale(1); opacity:.65; }
+.tbx-app:hover img, .tbx-app:focus-visible img, .tbx-here img { filter:none; opacity:1; }
+.app-footer a { text-decoration:none; }
+.app-footer a:hover { text-decoration:underline; }
+.app-footer .tbx-here { color:var(--link); font-weight:700; }
+.footer-heart { font-family:Arial,sans-serif; }
+@media (min-width:900px) {
+  .app-footer { flex-direction:row; justify-content:center; }
 }
-
-.footer-nav a {
-  color: var(--color-text-muted, #888);
-  text-decoration: none;
-  transition: color 0.2s;
-}
-
-.footer-nav a:hover {
-  color: var(--color-text, #fff);
-  text-decoration: underline;
-}
-
-.footer-nav .sep {
-  margin: 0 0.5rem;
-  color: var(--color-text-muted, #888);
-}
-
-.app-footer .footer-credit-link {
-  text-decoration: none;
+@media (max-width:600px) {
+  .app-footer { gap:0; line-height:1.35; }
+  .tbx-label { display:none; }
+  .tbx-tools, .tbx-meta { column-gap:5px; }
+  .tbx-app { gap:3px; }
+  .tbx-app img { width:12px; height:12px; }
+  .tbx-legal { flex-basis:100%; }
 }
 
 .landing-cta {

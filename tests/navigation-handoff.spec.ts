@@ -103,7 +103,8 @@ for (const engine of ['chromium', 'webkit'] as const) {
       const room = newRoomCode('HISTORY');
       await page.goto(roomUrlFor('History', room));
       await expect(page.locator('.participant-row.is-host')).toContainText('History');
-      await page.locator('footer a[href="/about"]').click();
+      await page.locator('#menuButton').click();
+      await page.locator('a[href="/about"]').first().click();
       await expect(page).toHaveURL(/\/about$/);
       await page.goBack({ waitUntil: 'domcontentloaded' });
       await expect(page.locator('.participant-row.is-host')).toContainText('History');

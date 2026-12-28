@@ -20,7 +20,7 @@ for (const width of [320, 375, 768, 769, 1280]) {
       await expect(header.locator('.app-brand img')).toHaveAttribute('width', '48');
       await expect(header.locator('.app-brand img')).toHaveAttribute('height', '48');
       const brandFontSize = await header.locator('.app-brand').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
-      expect(brandFontSize).toBeCloseTo(width <= 768 ? 22.4 : 28.8, 1);
+      expect(brandFontSize).toBeCloseTo(width <= 768 ? 22 : 26, 1);
       await expect(trigger).toBeVisible();
       expect(await header.evaluate(el => getComputedStyle(el).position)).toBe('static');
       const brand = await header.locator('.app-brand').boundingBox();
@@ -28,8 +28,8 @@ for (const width of [320, 375, 768, 769, 1280]) {
       const headerBox = await header.boundingBox();
       expect(headerBox!.x).toBeCloseTo(0, 1);
       expect(headerBox!.width).toBeCloseTo(width, 1);
-      expect(brand!.x).toBeGreaterThanOrEqual(width <= 768 ? 16 : 24);
-      expect(width - (menu!.x + menu!.width)).toBeGreaterThanOrEqual(width <= 768 ? 16 : 24);
+      expect(brand!.x).toBeGreaterThanOrEqual(16);
+      expect(width - (menu!.x + menu!.width)).toBeGreaterThanOrEqual(16);
       expect(brand!.x + brand!.width).toBeLessThanOrEqual(menu!.x);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await expect(page.locator('#hcLangEN')).toHaveCount(1);

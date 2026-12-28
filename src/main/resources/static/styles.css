@@ -159,8 +159,8 @@ strong{color:var(--text-strong)}
 .app-title .logo{border-radius:6px;vertical-align:middle;object-fit:contain}
 .page-landing .app-title{justify-content:center;text-align:center}
 .landing-explainer{font-size:.92rem;line-height:1.6}
-.landing-explainer h1{font-size:.94rem;margin:1.2rem 0 .8rem}
 .landing-explainer h2{font-size:.9rem;color:var(--text-strong);margin:1rem 0 .5rem}
+.landing-explainer h2.landing-explainer-title{font-size:.94rem;margin:1.2rem 0 .8rem}
 @media (max-width:560px){.app-title{justify-content:center;text-align:center}}
 
 /* Room metadata */
@@ -1173,13 +1173,13 @@ h1,h2,h3{font-weight:var(--ui-heading-weight)}
 :root .room-manual-details > summary{padding:14px 16px}
 :root .room-manual-body{padding:16px;border-color:var(--ui-surface-border)}
 :root .landing-explainer{line-height:1.75}
-:root .landing-explainer h1{font-size:1.1rem;line-height:1.45;margin-top:.25rem;margin-bottom:1rem}
 :root .landing-explainer h2{font-size:1.05rem;margin:1.2rem 0 .6rem}
+:root .landing-explainer h2.landing-explainer-title{font-size:1.1rem;line-height:1.45;margin-top:.25rem;margin-bottom:1rem}
 
 /* Shared header shell; final preference controls are separate redesign stories. */
 .app-header{
   display:flex;align-items:center;justify-content:space-between;gap:16px;
-  --header-pad:24px;--header-max:1120px;
+  --header-pad:16px;--header-max:1152px;
   box-sizing:border-box;height:64px;
   width:calc(100% + 4rem);max-width:none;margin:-2rem -2rem 0;
   /* % resolves against the body content box, which is 4rem narrower than this header. */
@@ -1187,9 +1187,10 @@ h1,h2,h3{font-weight:var(--ui-heading-weight)}
 }
 .app-brand{
   display:flex;align-items:center;gap:8px;min-width:0;
-  color:var(--text-strong);text-decoration:none;font-size:1.8em;font-weight:700;
+  color:var(--text-strong);text-decoration:none;font-size:26px;font-weight:750;letter-spacing:-.045em;
 }
-.app-brand img{flex:none;object-fit:contain}
+.app-brand img{flex:none;width:32px;height:32px;object-fit:contain}
+.app-brand .brand-dot{color:var(--link)}
 .app-brand span{overflow-wrap:anywhere}
 .app-utilities{display:flex;align-items:center;gap:10px;flex:none}
 .app-header .header-controls{position:static}
@@ -1203,7 +1204,7 @@ h1,h2,h3{font-weight:var(--ui-heading-weight)}
 :root .menu-preferences .preference-control [aria-pressed="true"]{color:var(--accent);background:var(--panel);box-shadow:none}
 @media (max-width:768px){
   .app-header{gap:8px;--header-pad:16px}
-  .app-brand{font-size:1.4em}
+  .app-brand{font-size:22px}
   .desktop-language{display:none}
   .desktop-theme{display:none}
   .mobile-language{display:flex}
@@ -1374,7 +1375,7 @@ html.menu-scroll-locked, .menu-scroll-locked body{overflow:hidden}
 /* Settings menu: framed popover below the header (same layout as NoxPoll), compact rows. */
 .menu-overlay .menu-backdrop{background:rgba(0,0,0,.28);backdrop-filter:none}
 .menu-overlay .menu-panel{
-  --menu-edge:max(24px,calc((100vw - 1120px) / 2));
+  --menu-edge:max(16px,calc((100vw - 1152px) / 2));
   top:calc(64px + 8px + env(safe-area-inset-top));right:var(--menu-edge);bottom:auto;
   width:min(400px,calc(100vw - 24px));height:auto;
   max-height:calc(100dvh - 64px - 20px - env(safe-area-inset-top));
@@ -1861,3 +1862,20 @@ div.pp-menu-info:hover{background:transparent;border-color:transparent;box-shado
 .about-permanent .faq-item[open]{background:var(--ui-surface-raised)}
 .about-permanent .faq-item summary{cursor:pointer;padding:12px 0;font-weight:650;color:var(--text-strong);list-style-position:outside}
 .about-permanent .faq-item p{margin:0 0 .8rem}
+
+/* Landing page top shared with the other Toolbox apps. */
+body:not(.page-room) .app-header{border-bottom:1px solid var(--border)}
+:root body.page-landing .app-header .menu-button{border-color:transparent;background:transparent;box-shadow:none}
+:root body.page-landing .app-header .menu-button:hover{border-color:var(--accent);background:var(--panel-hover)}
+.landing-hero{margin:40px auto 32px;text-align:center}
+.landing-hero h1{margin:0 0 8px;font-size:43px;font-weight:750;letter-spacing:-.05em;line-height:1.15;text-wrap:balance}
+.landing-hero p{margin:0;color:var(--text-dim);font-size:18px;font-weight:400;line-height:1.55}
+.page-landing .home-container{padding-top:0}
+.page-landing .join-form .join-lead{width:100%;margin:0 0 calc(10px - 1.1rem);color:var(--text-dim);font-size:14px;line-height:1.45;text-align:left;text-wrap:pretty}
+@media (min-width:601px) and (max-height:760px){.landing-hero{margin:16px auto 20px}}
+@media (max-width:600px){
+  .landing-hero{margin:24px auto 32px}
+  .landing-hero h1{font-size:28px}
+  .landing-hero p{font-size:16px}
+  .page-landing .join-form .join-lead{margin-bottom:calc(8px - 1.1rem);font-size:13px}
+}

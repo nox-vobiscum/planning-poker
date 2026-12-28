@@ -10,12 +10,20 @@
   <th:block th:replace="~{fragments/app-header :: headerScripts}"></th:block>
 
   <main>
+  <!-- Claim and punchline are fixed English copy, shared in style with the other Toolbox apps. -->
+  <div class="landing-hero" lang="en">
+    <h1>Estimate together.</h1>
+    <p>Disagree in sync.</p>
+  </div>
+
   <div class="container home-container">
     <!-- Permanent rooms: Quick | Permanent switch (renders only with the feature flag) -->
     <div th:replace="~{fragments/persistent :: landingTabs}"></div>
 
     <!-- Join form (posts to /join like invite.html) -->
     <form id="joinForm" class="join-form" th:action="@{/join}" method="post" novalidate>
+      <p class="join-lead" th:text="#{landing.lead}" data-i18n="landing.lead">Join a room, share the code, reveal together. No sign-up.</p>
+
       <div class="form-row">
         <label for="nameInput">
           <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-person"/></svg></span>
@@ -53,7 +61,7 @@
   </div>
 
   <section class="container landing-explainer" aria-labelledby="planning-poker-heading">
-    <h1 id="planning-poker-heading" th:text="#{seo.home.heading}" data-i18n="seo.home.heading">Free Online Planning Poker for Agile Teams</h1>
+    <h2 id="planning-poker-heading" class="landing-explainer-title" th:text="#{seo.home.heading}" data-i18n="seo.home.heading">Free Online Planning Poker for Agile Teams</h2>
     <p th:text="#{seo.home.intro}" data-i18n="seo.home.intro"></p>
     <h2 th:text="#{seo.home.free.heading}" data-i18n="seo.home.free.heading">Free &amp; no registration</h2>
     <p th:text="#{seo.home.free.text}" data-i18n="seo.home.free.text"></p>

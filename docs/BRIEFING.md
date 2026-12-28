@@ -12,11 +12,9 @@ Lightweight online planning poker with real-time updates, simple UX, and optiona
 https://planning-poker.at/
 
 **Current production baseline**
-Production commit `7edb4ce` gives the non-consensus average the same font
-weight as the consensus value. It follows `b51ec89`, which added the result
-accent, flag-dependent history guidance and the `PP_FTP_*` environment variable
-names. Persistent rooms are disabled. The health check, stylesheet v121 and
-two-browser voting smoke test passed. See the [release record](DEPLOYMENT.md#production-checkpoint-2026-12-27).
+The latest application release is `674c9e9` (queued card sequences). Permanent
+rooms are enabled in the production environment. Koyeb health and a two-browser
+WebSocket smoke test passed. See the [release record](DEPLOYMENT.md#production-checkpoint-2026-12-28).
 
 ---
 

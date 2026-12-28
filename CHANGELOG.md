@@ -2,6 +2,11 @@
 
 This file summarizes completed product changes.
 
+## 2026-12-28
+
+- Enable permanent rooms in production following verification of PIN admission, FTPS cold recovery, and client IP selection behind Koyeb.
+- Queue a host's deck choice while a result is shown. The next round applies the queued deck. Selecting the active deck cancels the queued choice or leaves the current vote unchanged. The queue lives in the running room and is lost on restart or rematerialization. [PR #52](https://github.com/nox-vobiscum/planning-poker/pull/52)
+
 ## 2026-12-27
 
 - Highlight the average and tint the result row in the accent colour when votes differ. Consensus stays green.
@@ -12,7 +17,7 @@ This file summarizes completed product changes.
 
 ## 2026-12-26
 
-- Add room history and durable rooms. Durable rooms are disabled in production.
+- Add room history and permanent rooms behind a feature flag.
 - Transfer hosting when the host disconnects and a connected successor is available.
 - Give the card dock more prominence and use more screen width on phones.
 

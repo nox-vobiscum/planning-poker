@@ -705,7 +705,17 @@
       if (has(m, 'sequenceId')) {
         const incoming = normalizeSeq(m.sequenceId);
         const now = Date.now();
-        if (state._pendingSeq && now < state._pendingSeqUntil) {
+        // A revealed state is authoritative: while a result is shown the server keeps the active deck and only
+        // queues a choice (pendingSequenceId). An optimistic choice made on the voting view before this state
+        // arrived must not override it, otherwise the deck (e.g. the infinity card) would differ from the server's.
+        const revealedIncoming = !!(has(m, 'votesRevealed') ? m.votesRevealed
+                                  : has(m, 'cardsRevealed') ? m.cardsRevealed
+                                  : m.revealed);
+        if (revealedIncoming) {
+          state.sequenceId = incoming;
+          state._pendingSeq = null;
+          state._pendingSeqUntil = 0;
+        } else if (state._pendingSeq && now < state._pendingSeqUntil) {
           // Ignore mismatching old server snapshot during short pending window
           if (incoming === state._pendingSeq) {
             state.sequenceId = incoming;       // server confirms our choice

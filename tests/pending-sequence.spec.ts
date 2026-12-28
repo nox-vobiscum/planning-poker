@@ -136,3 +136,84 @@ for (const vp of viewports) {
     });
   });
 }
+
+// Race: the reveal reaches the guest but is still on its way to the host when the host picks a sequence
+// from the (still open) voting view. The server queues the choice and keeps the active sequence. When
+// the held messages arrive, the host must take the active sequence and deck from the authoritative state.
+test.describe('pending card sequence (delayed reveal)', () => {
+  test('a sequence picked before the delayed reveal arrives is queued and the deck is kept', async ({ browser }) => {
+    const vp = viewports[0];
+    const room = newRoomCode('PENDRACE');
+    const hostCtx = await browser.newContext({ viewport: vp });
+    const guestCtx = await browser.newContext({ viewport: vp });
+    const host = await hostCtx.newPage();
+    const guest = await guestCtx.newPage();
+
+    // Hold server-to-host messages on demand (kept in order), everything else passes through.
+    let hold = false;
+    const held: Array<string | Buffer> = [];
+    let toHost: ((m: string | Buffer) => void) | null = null;
+    await host.routeWebSocket(/\/gameSocket/, (ws) => {
+      const server = ws.connectToServer();
+      toHost = (m) => ws.send(m);
+      ws.onMessage((m) => server.send(m));
+      server.onMessage((m) => { if (hold) held.push(m); else ws.send(m); });
+    });
+
+    try {
+      await host.goto(roomUrlFor('Host', room) + '&lang=en');
+      await expect(host.locator('body')).toHaveClass(/is-host/);
+      await guest.goto(roomUrlFor('Guest', room) + '&lang=en');
+      await expect(host.locator('#liveParticipantList .participant-row')).toHaveCount(2);
+
+      // Active sequence with the infinity card, confirmed on both sides.
+      await chooseSequence(host, 'fib.enh');
+      const infinity = (page: Page) => page.locator('#cardGrid button').filter({ hasText: /^(♾️|∞)$/ });
+      await expect(infinity(host)).toHaveCount(1);
+      await expect(infinity(guest)).toHaveCount(1);
+      await host.locator('#cardGrid button[data-value="5"]').click();
+
+      // From here on the host receives nothing from the server. The guest still sees everything.
+      hold = true;
+      await host.locator('#revealButton').click();
+      await expect(guest.locator('#resultRow')).not.toHaveClass(/is-hidden/);
+      await expect(host.locator('#resultRow')).toHaveClass(/is-hidden/);
+
+      // The host still looks at the voting view and picks pow2.
+      await chooseSequence(host, 'pow2');
+      await expect.poll(() => held.length).toBeGreaterThanOrEqual(2); // reveal state and the queued choice
+
+      // The delayed messages arrive in their original order.
+      hold = false;
+      for (const m of held.splice(0)) toHost!(m);
+
+      // Result and infinity card are kept for host and guest; the server-side deck did not change.
+      await expect(host.locator('#resultRow')).not.toHaveClass(/is-hidden/);
+      await expect(guest.locator('#resultRow')).not.toHaveClass(/is-hidden/);
+      await expect(infinity(host)).toHaveCount(1);
+      await expect(infinity(guest)).toHaveCount(1);
+      await expect(host.locator('#cardGrid button[data-value="64"]')).toHaveCount(0);
+
+      // pow2 is queued: marked in the host menu only, the guest menu shows the active sequence.
+      await openMenu(host);
+      await expect(seqInput(host, 'pow2')).toBeChecked();
+      await expect(seqRow(host, 'pow2')).toHaveClass(/is-pending/);
+      await expect(host.locator('#menuSeqPendingHint')).toBeVisible();
+      await closeMenu(host);
+      await openMenu(guest);
+      await expect(seqInput(guest, 'fib.enh')).toBeChecked();
+      await expect(guest.locator('#menuSeqPendingHint')).toBeHidden();
+      await closeMenu(guest);
+
+      // Only the next round switches to pow2, for everyone.
+      await host.locator('#resetButton').click();
+      await expect(host.locator('#cardGrid button[data-value="64"]')).toHaveCount(1);
+      await expect(guest.locator('#cardGrid button[data-value="64"]')).toHaveCount(1);
+      await expect(infinity(host)).toHaveCount(0);
+      await expect(infinity(guest)).toHaveCount(0);
+    } finally {
+      await hostCtx.close();
+      await guestCtx.close();
+    }
+  });
+});

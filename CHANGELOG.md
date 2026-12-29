@@ -5,6 +5,7 @@ This file summarizes completed product changes.
 ## Unreleased
 
 - Put the room tabs and the join forms on one shared card on the landing page, with the three cards of the brand mark fanned out behind it. The fan is decorative and hidden below 900 px.
+- Fix the room tabs overlapping on phones. Each tab is now as wide as its label needs, and the join card lines up with the card below it.
 - Change the contact address on the imprint page to `kontakt@rbsnet.at`.
 
 - Give the landing page the top shared with the other Toolbox apps: claim and punchline, an accent-coloured dot after the wordmark, a 26 px brand with a 32 px mark, and a short explanation line in the join card. The search heading in the explainer is now a second-level heading.

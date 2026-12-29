@@ -1886,6 +1886,15 @@ body:not(.page-room) .app-header{border-bottom:1px solid var(--border)}
 .landing-card .pp-tabs{max-width:none;margin:0 0 1rem;border:0;background:var(--landing-tabs-track)}
 .landing-card .pp-tab{white-space:nowrap;padding-inline:6px}
 .landing-card .pp-tab[aria-pressed="true"]{background:var(--landing-tabs-active)}
+/* Each tab is as wide as its label needs. Labels that do not fit side by side stack instead of overlapping. */
+.landing-card .pp-tabs{display:flex;flex-wrap:wrap}
+.landing-card .pp-tab{flex:1 1 auto}
+@media (max-width:600px){
+  /* The join card lines up with the explainer card below it. */
+  .page-landing .home-container{padding-inline:0}
+  :root .page-landing .landing-card{padding:16px}
+  .landing-card .pp-tab{gap:4px;padding-inline:4px;font-size:13px}
+}
 /* Anchored to the top edge, so the cards stay put when the form height changes. */
 .landing-fan{position:absolute;left:0;top:233px;overflow:visible;pointer-events:none}
 .landing-stage:not(:has(.pp-tabs)) .landing-fan{top:167px}

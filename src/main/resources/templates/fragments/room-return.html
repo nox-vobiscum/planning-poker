@@ -1,10 +1,35 @@
-<div xmlns:th="http://www.thymeleaf.org" th:fragment="roomReturn(sfx)" th:id="'roomReturn' + ${sfx}" id="roomReturn" class="room-return" hidden>
-  <a th:id="'roomReturnLink' + ${sfx}" id="roomReturnLink" href="/room">
-    <svg class="room-return-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-      <path d="M19 12H5m6-6-6 6 6 6"/>
-    </svg>
+<th:block xmlns:th="http://www.thymeleaf.org">
+<svg th:fragment="arrow" class="room-return-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <path d="M19 12H5m6-6-6 6 6 6"/>
+</svg>
+
+<!-- Home and invitation: only visible while this tab still belongs to a room. -->
+<div th:fragment="roomReturn" id="roomReturn" class="room-return" hidden>
+  <a id="roomReturnLink" href="/room">
+    <svg th:replace="~{fragments/room-return :: arrow}"></svg>
     <span class="room-return-label" th:text="#{room.return.label}" data-i18n="room.return.label">Return to room</span>
-    <strong th:id="'roomReturnName' + ${sfx}" id="roomReturnName" class="room-return-name"></strong>
+    <strong id="roomReturnName" class="room-return-name"></strong>
   </a>
 </div>
+
+<!-- Information pages: always visible and scrolls along; room-return.js picks the page visited before. -->
+<div th:fragment="infoReturn" id="roomReturn" class="info-return">
+  <a id="roomReturnLink" href="/">
+    <svg th:replace="~{fragments/room-return :: arrow}"></svg>
+    <span class="room-return-label" data-return="start" th:text="#{info.return.start}" data-i18n="info.return.start">Go to the start page</span>
+    <span class="room-return-label" data-return="home" hidden th:text="#{info.return.home}" data-i18n="info.return.home">Back to the start page</span>
+    <span class="room-return-label" data-return="invite" hidden th:text="#{info.return.invite}" data-i18n="info.return.invite">Back to the invitation</span>
+    <span class="room-return-label" data-return="room" hidden th:text="#{room.return.label}" data-i18n="room.return.label">Return to room</span>
+    <strong id="roomReturnName" class="room-return-name" data-return="room" hidden></strong>
+  </a>
+</div>
+
+<!-- Same links in the same order in the menu and below every information page. -->
+<th:block th:fragment="infoLinks" th:with="current=${page ?: ''}">
+  <a th:href="@{/about}" th:attr="aria-current=${current == 'about' ? 'page' : null}" th:text="#{footer.about}" data-i18n="footer.about">About</a>
+  <a th:href="@{/faq}" th:attr="aria-current=${current == 'faq' ? 'page' : null}" th:text="#{footer.faq}" data-i18n="footer.faq">FAQ</a>
+  <a th:href="@{/imprint}" th:attr="aria-current=${current == 'imprint' ? 'page' : null}" th:text="#{footer.imprint}" data-i18n="footer.imprint">Imprint</a>
+  <a th:href="@{/privacy}" th:attr="aria-current=${current == 'privacy' ? 'page' : null}" th:text="#{footer.privacy}" data-i18n="footer.privacy">Privacy</a>
+</th:block>
+</th:block>

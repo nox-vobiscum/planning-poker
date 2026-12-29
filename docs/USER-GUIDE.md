@@ -78,7 +78,7 @@ Jedes Aufdecken fügt der Historie einen Eintrag hinzu: Thema, optionaler Link, 
 - Die Historie behält die letzten 100 Runden. Der Host kann die Aufzeichnung ausschalten („Historie merken“); bestehende Einträge bleiben.
 - **Export (Host):** CSV (Semikolon, UTF-8, Dezimalzeichen nach Oberflächensprache) oder JSON. Der Export enthält zusätzlich den Zeitpunkt des Aufdeckens.
 
-**Wird die Historie dauerhaft gespeichert?** In einem Schnellraum nicht: Sie liegt nur im Speicher, solange der Raum aktiv ist, und ist nach dem Schließen des Raums oder einem Server-Neustart weg. Vorher exportieren. Ein dauerhafter Raum (nur wenn die Funktion auf dem Server eingeschaltet ist) behält die Historie zwischen den Treffen.
+**Wird die Historie dauerhaft gespeichert?** In einem Schnellraum nicht: Sie liegt nur im Speicher des Servers und ist weg, wenn der Host den Raum schließt, 48 Stunden nachdem zuletzt jemand im Raum war oder wenn der Server neu startet. Vorher exportieren. Ein dauerhafter Raum (nur wenn die Funktion auf dem Server eingeschaltet ist) behält die Historie zwischen den Treffen.
 
 ## Verbindung, Rückkehr und Raumdaten
 

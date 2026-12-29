@@ -1,21 +1,27 @@
 import { test, expect } from '@playwright/test';
 
-const loaderSelector = 'script[src="https://www.googletagmanager.com/gtag/js?id=G-8Q9XZ0H39G"]';
-
-test('Google Analytics is configured once on public content pages', async ({ page }) => {
-  for (const path of ['/', '/about', '/imprint']) {
-    await page.goto(path, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator(loaderSelector)).toHaveCount(1);
-    await expect(page.locator(loaderSelector)).toHaveAttribute('async', '');
-    const configCount = await page.locator('head script:not([src])').evaluateAll(scripts =>
-      scripts.filter(script => script.textContent?.includes("gtag('config', 'G-8Q9XZ0H39G')")).length);
-    expect(configCount).toBe(1);
+// The privacy page promises: no visitor statistics and no embedded third-party content.
+test('no page contacts another provider or sets analytics cookies', async ({ page, context, baseURL }) => {
+  const own = new URL(baseURL!).host;
+  const foreign: string[] = [];
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (/^(https?|wss?):$/.test(url.protocol) && url.host !== own) foreign.push(request.url());
+  });
+  for (const path of ['/', '/about', '/faq', '/imprint', '/privacy', '/invite?roomCode=private-room',
+    '/room?roomCode=private-room&participantName=Private']) {
+    await page.goto(path);
+    await expect(page.locator('html')).not.toContainText(/googletagmanager|gtag\(/);
   }
+  expect(foreign).toEqual([]);
+  expect((await context.cookies()).map(cookie => cookie.name)).toEqual(['JSESSIONID']);
 });
 
-test('room and invitation URLs are not exposed to Google Analytics', async ({ page }) => {
-  for (const path of ['/invite?roomCode=private-room', '/room?roomCode=private-room&participantName=Private']) {
-    await page.goto(path, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator(loaderSelector)).toHaveCount(0);
-  }
+test('analytics cookies of earlier versions are removed', async ({ page, context, baseURL }) => {
+  const { hostname } = new URL(baseURL!);
+  await context.addCookies(['_ga', '_ga_EXAMPLE', 'other_ga'].map(name => ({ name, value: '1', domain: hostname, path: '/' })));
+  await page.goto('/');
+  const names = (await context.cookies()).map(cookie => cookie.name);
+  expect(names).toContain('other_ga');
+  expect(names.filter(name => name.startsWith('_ga'))).toEqual([]);
 });

@@ -785,103 +785,70 @@ html.light .vote-chip.heat, body.light .vote-chip.heat,
 
 
 /* ===================================================================
-   About Page Styles
+   Information pages: About, FAQ, Imprint, Privacy
    =================================================================== */
 
-body.page-about,
+body.page-info,
 body.page-landing {
   height: auto;
   min-height: 100%;
   padding-bottom: 0;
 }
 
-.page-about .app-footer,
+.page-info .app-footer,
 .page-landing .app-footer {
   position: static;
   margin-inline: -2rem;
 }
 
-.page-about .about-container {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 2rem 1rem;
-  font-size: 0.92rem;
-}
-
-.page-about .about-intro {
-  margin-bottom: 2rem;
-}
-
-.page-about .lead {
-  font-size: 1.05rem;
-  line-height: 1.6;
-  color: var(--color-text-muted, #888);
-  margin: 0;
-}
-
-.page-about .about-section {
-  margin: 2.5rem 0;
-}
-
-.page-about .about-section h2 {
-  font-size: 1.35rem;
-  margin-bottom: 1rem;
-  color: var(--text-strong);
-}
-
-.page-about .about-section p {
-  line-height: 1.7;
-  margin-bottom: 1rem;
-}
-
-.page-about .feature-list {
-  list-style: none;
-  padding: 0;
-  margin: 1rem 0;
-}
-
-.page-about .feature-list li {
-  padding: 0.5rem 0;
-  line-height: 1.6;
-  font-size: 0.92rem;
-}
-
-.page-about .feature-icon {
-  display: inline-block;
-  width: 1.5rem;
-  margin-right: 0.5rem;
-}
-
-.page-about .steps-list {
-  padding-left: 1.5rem;
-  margin: 1rem 0;
-}
-
-.page-about .steps-list li {
-  padding: 0.5rem 0;
-  line-height: 1.6;
-  font-size: 0.92rem;
-}
-
-.page-about .about-cta {
-  margin: 3rem 0 2rem;
-  text-align: center;
-}
-.about-cta .room-return{margin:0 auto 16px;padding:0}
-
-.page-about .button-primary {
-  background: var(--color-primary, #2563eb);
-  color: white;
-  padding: 0.75rem 2rem;
-  border-radius: var(--ui-button-radius);
-  text-decoration: none;
-  display: inline-block;
-  font-weight: 500;
-  transition: background 0.2s;
-}
-
-.page-about .button-primary:hover {
-  background: var(--color-primary-hover, #1d4ed8);
+body.page-info{background-image:none}
+.info-main,.info-links{width:min(100% - 40px,46rem - 40px);margin-inline:auto}
+/* The way back scrolls along, so it is in reach at every point of a long text. */
+.info-return{position:sticky;top:0;z-index:3;padding-block:10px;background:var(--bg)}
+.info-return a{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text);text-decoration:none;font-size:14px;font-weight:600}
+.info-return a:hover{border-color:var(--link);background:var(--panel-2)}
+.info-return [hidden]{display:none}
+.info-article{padding-block:12px 28px;font-size:16px;line-height:1.6;overflow-wrap:break-word}
+:root .info-article h1{margin:0 0 10px;font-size:28px;line-height:1.25;font-weight:750;letter-spacing:-.02em}
+:root .info-article h2{margin:34px 0 8px;padding-top:18px;border-top:1px solid var(--border);font-size:19px;line-height:1.35;font-weight:700}
+:root .info-article h3{margin:0 0 4px;font-size:16px}
+.info-article p{margin:0 0 12px}
+.info-article .info-lead{margin-bottom:8px;color:var(--text-dim);font-size:18px;line-height:1.5}
+.info-article a{text-underline-offset:.2em}
+.info-article :is(ul,ol){margin:0 0 12px;padding-left:22px}
+.info-article ul{list-style:disc}
+.info-article ol{list-style:decimal}
+.info-article li{margin-bottom:6px}
+.info-article dl{margin:0 0 14px}
+.info-article dt{margin-top:10px;font-weight:650}
+.info-article dt small{display:inline-block;margin-left:6px;color:var(--text-dim);font-size:13px;font-weight:400}
+.info-article dd{margin:0;color:var(--text-dim)}
+.info-article .info-note{margin:16px 0;padding:14px 18px;border:1px solid var(--border);border-radius:12px;background:var(--panel)}
+:root .info-article .info-note h2{margin:0 0 6px;padding:0;border:0;font-size:17px}
+.info-article .info-note :last-child{margin-bottom:0}
+.info-article .info-date{margin-top:20px;color:var(--text-dim);font-size:14px}
+.info-article details{border-bottom:1px solid var(--border)}
+.info-article details:is(:has(+ h2),:has(+ div)){border-bottom:0}
+.info-article summary{position:relative;padding:12px 26px 12px 0;font-weight:600;list-style:none;cursor:pointer}
+.info-article summary::-webkit-details-marker{display:none}
+.info-article summary::after{content:"";position:absolute;top:19px;right:6px;width:8px;height:8px;border:solid var(--text-dim);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.info-article details[open] > summary::after{top:23px;transform:rotate(225deg)}
+.info-article summary:hover{color:var(--link)}
+.info-article details > div{padding-bottom:6px}
+/* Keyboard focus and link targets must not end up below the sticky bar. */
+.info-article :is(a,summary,h2){scroll-margin-top:76px}
+.info-links{display:flex;flex-wrap:wrap;gap:0 20px;padding-block:6px;border-top:1px solid var(--border)}
+.info-links a{display:inline-flex;align-items:center;min-height:44px;color:var(--text-dim);font-size:14px;text-decoration:none}
+.info-links a:hover{color:var(--link);text-decoration:underline}
+.info-links a[aria-current]{color:var(--text);font-weight:700}
+.page-info .app-footer{margin-top:0}
+@media (max-width:600px){
+  body.page-info{padding-inline:0}
+  body.page-info .app-header{width:100%;margin-inline:0;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+  .page-info .app-footer{margin-inline:0}
+  .info-main,.info-links{width:calc(100% - 32px)}
+  :root .info-article h1{font-size:25px}
+  .info-article .info-lead{font-size:17px}
 }
 
 /* ===================================================================
@@ -906,6 +873,7 @@ body.page-landing {
 .tbx-app + .tbx-app::before { content:"·" / ""; opacity:.5; margin-right:3px; }
 .tbx-app img { width:14px; height:14px; filter:grayscale(1); opacity:.65; }
 .tbx-app:hover img, .tbx-app:focus-visible img, .tbx-here img { filter:none; opacity:1; }
+.tbx-legal a + a::before { content:"·" / ""; opacity:.5; margin-inline:8px; }
 .app-footer a { text-decoration:none; }
 .app-footer a:hover { text-decoration:underline; }
 .app-footer .tbx-here { color:var(--link); font-weight:700; }
@@ -936,21 +904,6 @@ body.page-landing {
 }
 
 .landing-cta a:hover {
-  text-decoration: underline;
-}
-
-.page-about .about-cta .hint {
-  margin-top: 1rem;
-  font-size: 0.95rem;
-  color: var(--color-text-muted, #888);
-}
-
-.page-about .about-cta .hint a {
-  color: var(--link);
-  text-decoration: none;
-}
-
-.page-about .about-cta .hint a:hover {
   text-decoration: underline;
 }
 
@@ -1082,8 +1035,6 @@ h1,h2,h3{font-weight:var(--ui-heading-weight)}
 :root h2{font-size:1.1rem;line-height:1.45}
 :root .participant-heading{font-size:var(--ui-meta-label-size);line-height:var(--ui-meta-label-line-height)}
 :root h3{line-height:1.45}
-:root .page-about .about-section h2{font-size:1.4rem}
-:root .page-about .about-section p{line-height:1.8}
 
 /* Raised controls retain their existing focus and disabled affordances. */
 :root .button{padding-inline:1.4rem;box-shadow:var(--ui-shadow-sm);font-weight:600}
@@ -1146,25 +1097,6 @@ h1,h2,h3{font-weight:var(--ui-heading-weight)}
 :root .menu-button{border-color:var(--ui-surface-border);box-shadow:var(--ui-shadow-sm)}
 :root .menu-button:hover{border-color:var(--accent);box-shadow:var(--ui-shadow-md)}
 
-/* Explanatory content gets a softer surface and clearer reading rhythm. */
-:root .page-about :is(.about-intro,.about-section){
-  border:1px solid var(--ui-surface-border);
-  border-radius:var(--ui-large-radius);
-  background:var(--ui-surface);
-  padding:clamp(16px,2vw,24px);
-  box-shadow:var(--ui-shadow-sm);
-}
-:root .page-about .about-intro{
-  background:linear-gradient(135deg,color-mix(in srgb,var(--ui-surface) 92%,var(--accent)),var(--ui-surface));
-}
-:root .page-about .about-container{font-size:.78rem}
-:root .page-about .about-container > .app-title{font-size:1.05rem;line-height:1.4}
-:root .page-about .lead{color:var(--text);font-size:.86rem;line-height:1.55}
-:root .page-about .about-section h2{font-size:.98rem;line-height:1.4}
-:root .page-about .about-section p{font-size:.78rem;line-height:1.6}
-:root .page-about :is(.feature-list li,.steps-list li){font-size:.78rem;line-height:1.5}
-:root .page-about .about-cta .hint{font-size:.78rem}
-:root .page-about .about-cta .button-primary{font-size:.85rem}
 :root :is(.room-manual-details,.landing-explainer){
   border-radius:var(--ui-large-radius);background:var(--ui-surface);
   border:1px solid var(--ui-surface-border);padding:20px;box-shadow:var(--ui-shadow-md);
@@ -1201,6 +1133,7 @@ h1,h2,h3{font-weight:var(--ui-heading-weight)}
 .menu-panel .menu-label{font-size:.68rem;font-weight:740;letter-spacing:.04em;text-transform:uppercase}
 .menu-panel .menu-information{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;margin-top:12px;padding:8px 4px 0;border-top:1px solid var(--border)}
 .menu-panel .menu-information a{display:flex;align-items:center;min-height:44px;text-decoration:none}
+.menu-panel .menu-information a[aria-current]{font-weight:700}
 :root .menu-preferences .preference-control [aria-pressed="true"]{color:var(--accent);background:var(--panel);box-shadow:none}
 @media (max-width:768px){
   .app-header{gap:8px;--header-pad:16px}
@@ -1854,14 +1787,6 @@ div.pp-menu-info:hover{background:transparent;border-color:transparent;box-shado
 .pp-danger{color:#f87171}
 .pp-danger .pp-menu-text small{color:color-mix(in srgb,#f87171 70%,var(--text-dim))}
 :root[data-theme="light"] .pp-danger{color:#b91c1c}
-
-/* About: permanent rooms */
-.about-teaser{margin:.8rem 0 0}
-.about-permanent .faq-list{display:flex;flex-direction:column;gap:8px;margin-top:1rem}
-.about-permanent .faq-item{border:1px solid var(--ui-surface-border);border-radius:var(--ui-control-radius);background:var(--ui-surface);padding:0 14px}
-.about-permanent .faq-item[open]{background:var(--ui-surface-raised)}
-.about-permanent .faq-item summary{cursor:pointer;padding:12px 0;font-weight:650;color:var(--text-strong);list-style-position:outside}
-.about-permanent .faq-item p{margin:0 0 .8rem}
 
 /* Landing page top shared with the other Toolbox apps. */
 body:not(.page-room) .app-header{border-bottom:1px solid var(--border)}

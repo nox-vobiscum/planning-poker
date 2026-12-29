@@ -5,7 +5,7 @@
 
   <!-- App menu (index: no seq/room controls) -->
   <div th:replace="~{fragments/app-header :: appHeader}"></div>
-  <div th:replace="~{fragments/room-return :: roomReturn('')}"></div>
+  <div th:replace="~{fragments/room-return :: roomReturn}"></div>
   <div th:replace="~{fragments/menu :: appMenu(showSeq=${false}, showAuto=${false}, showRoom=${false})}"></div>
   <th:block th:replace="~{fragments/app-header :: headerScripts}"></th:block>
 
@@ -83,7 +83,7 @@
   </main>
 
   <div th:replace="~{fragments/persistent :: templates}"></div>
-  <script src="/js/identity.js?v=2"></script>
+  <script src="/js/identity.js?v=3"></script>
   <script th:if="${persist}" defer src="/js/persistent-rooms.js?v=1"></script>
   <script>
   (function(){

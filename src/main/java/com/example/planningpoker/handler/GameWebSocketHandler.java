@@ -113,7 +113,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             if ("ping".equals(payload)) {
                 try { gameService.touch(roomCode, cid); } catch (Throwable ignore) {}
                 try { gameService.sendText(session, "pong"); }
-                catch (Exception e) { log.warn("WS pong send failed (room={}, name={}, cid={}): {}", roomCode, c.name, cid, e.toString()); }
+                catch (Exception e) { log.warn("WS pong send failed: {}", e.toString()); }
                 return;
             }
 
@@ -268,10 +268,6 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
 
                 String target = resolveTargetName(roomCode, targetRaw);
 
-                log.info("WS CMD {} by={} targetRaw='{}' -> resolved='{}' flag={}",
-                        (byParticipating ? "setParticipating" : "setSpectator"),
-                        c.name, targetRaw, target, flag);
-
                 if (target == null || target.isBlank() || target.equals(c.name)) return;
                 Room targetRoom = gameService.getRoom(roomCode);
                 Participant targetParticipant = targetRoom == null ? null : targetRoom.getParticipant(target);
@@ -307,7 +303,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                         Participant host = room.getHost();
                         boolean isHost = (host != null && Objects.equals(host.getName(), c.name));
                         if (isHost) gameService.closeRoom(room);
-                        else log.warn("closeRoom ignored: {} is not host of {}", c.name, roomCode);
+                        else log.warn("closeRoom ignored: sender is not the host");
                     }
                     return;
                 }
@@ -315,7 +311,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 default -> log.debug("Ignored unsupported command");
             }
         } catch (Throwable t) {
-            log.error("WS command failed (room={}, name={})", roomCode, c.name);
+            log.error("WS command failed: {}", t.getClass().getSimpleName());
             gameService.closeSocket(session, CloseStatus.SERVER_ERROR);
             throw t;
         }
@@ -412,10 +408,10 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             try {
                 gameService.sendText(session, "participantJoined:" + name);
             } catch (Exception e) {
-                log.warn("WS ROSTER send failed to {} for {}: {}", receiverName, name, e.toString());
+                log.warn("WS ROSTER send failed: {}", e.toString());
             }
         }
-        log.info("WS ROSTER replay to {} ({}): {}", receiverName, names.size(), names);
+        log.debug("WS ROSTER replay: {} names", names.size());
     }
 
     /** Extract active participant names from Room using reflection-friendly fallbacks. */

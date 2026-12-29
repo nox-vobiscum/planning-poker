@@ -14,7 +14,9 @@ for (const width of [375, 768, 1280]) {
         await expect(page.locator('body')).toHaveCSS('background-color',
           theme === 'dark' ? 'rgb(30, 30, 30)' : 'rgb(246, 247, 249)');
         const backgroundImage = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundImage);
-        expect(backgroundImage).not.toBe('none');
+        // Information pages stay plain, otherwise the bar that scrolls along would show as a stripe.
+        if (path.startsWith('/about')) expect(backgroundImage).toBe('none');
+        else expect(backgroundImage).not.toBe('none');
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await page.locator('#menuButton').click();
         await expect(page.locator('#menuTheme')).toBeVisible();

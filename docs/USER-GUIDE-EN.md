@@ -78,7 +78,7 @@ Every reveal adds an entry to the history: topic, optional link, average, median
 - The history keeps the last 100 rounds. Hosts can turn recording off (“Remember history”); existing entries stay.
 - **Export (host):** CSV (semicolon-separated, UTF-8, decimal separator follows the interface language) or JSON. The export also contains the reveal time.
 
-**Is the history stored permanently?** No. It exists only in memory while the room is active and is gone when the room closes or the server restarts. Export it before leaving.
+**Is the history stored permanently?** No. It exists only in the server’s memory and is gone when the host closes the room, 48 hours after someone was last in it, or when the server restarts. Export it before leaving.
 
 ## Connection, return and room data
 

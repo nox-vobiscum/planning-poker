@@ -45,7 +45,7 @@ test.describe('Round history', () => {
       await expect(host.locator('#historyEmpty')).toBeVisible();
       // Permanent rooms enabled: quick rooms say the history is lost on close; otherwise the classic footer.
       const permanent = (await host.request.get('/api/persistent-rooms/config')).status() === 200;
-      if (permanent) await expect(host.locator('#historyQuickHint')).toContainText('lost when the room closes');
+      if (permanent) await expect(host.locator('#historyQuickHint')).toContainText('deleted together with the room');
       else await expect(host.locator('.history-foot')).toContainText('no permanent storage');
       // The menu tooltip must not claim "no permanent storage" when permanent rooms exist.
       const tip = (await host.locator('#rowHistory').getAttribute('title')) || '';

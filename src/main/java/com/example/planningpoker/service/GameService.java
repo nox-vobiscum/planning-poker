@@ -134,6 +134,11 @@ public class GameService {
     @Value("${app.presence.host-watchdog.grace-ms:15000}")
     private long hostWatchdogGraceMs = 15_000L;
 
+    /** Quick rooms live in memory only; this is how long an abandoned one is kept (privacy page: 48 hours). */
+    @Value("${app.rooms.quick-retention-hours:48}")
+    private long quickRetentionHours = 48L;
+    private static final long QUICK_ROOM_SWEEP_MINUTES = 5L;
+
     private ScheduledExecutorService scheduler =
             Executors.newSingleThreadScheduledExecutor(r -> {
                 Thread t = new Thread(r, "presence-grace");
@@ -186,12 +191,16 @@ public class GameService {
     }
 
     // --- ws session tracking ---
-    public void addSession(WebSocketSession session, Room room) { sessionToRoomMap.put(session, room); }
+    public void addSession(WebSocketSession session, Room room) {
+        sessionToRoomMap.put(session, room);
+        room.markActivity(System.currentTimeMillis());
+    }
     public void trackParticipant(WebSocketSession session, String participantName) { sessionToParticipantMap.put(session, participantName); }
     public Room getRoomForSession(WebSocketSession session) { return sessionToRoomMap.get(session); }
     public String getParticipantName(WebSocketSession session) { return sessionToParticipantMap.get(session); }
     public void removeSession(WebSocketSession session) {
-        sessionToRoomMap.remove(session);
+        Room room = sessionToRoomMap.remove(session);
+        if (room != null) room.markActivity(System.currentTimeMillis());
         sessionToParticipantMap.remove(session);
     }
 
@@ -443,7 +452,7 @@ public class GameService {
             }
         }
         if (flippedToRevealed && log.isDebugEnabled()) {
-            log.debug("Auto-reveal: immediately revealing room={} (all votes present)", roomCode);
+            log.debug("Auto-reveal: immediately revealing (all votes present)");
         }
         broadcastRoomState(room);
         snapshot(room, "ws");
@@ -539,8 +548,6 @@ public class GameService {
             p.bumpLastSeen();
             actor = p.getName();
         }
-        log.info("setSpectator room={} target={} spectator={} (participating={})",
-                roomCode, nameOrCid, spectator, !spectator);
         broadcastRoomState(room);
         snapshot(room, actor);
     }
@@ -630,7 +637,7 @@ public class GameService {
                 try {
                     roomTransaction(room, () -> ensureHost(room, System.currentTimeMillis()));
                 } catch (RuntimeException e) {
-                    log.warn("host watchdog failed for room {}", room.getCode(), e);
+                    log.warn("host watchdog failed for one room: {}", e.getClass().getSimpleName());
                 }
             }
         } catch (Throwable t) {
@@ -664,7 +671,7 @@ public class GameService {
         Participant target = room.getParticipant(next);
         target.setHost(true);
         target.bumpLastSeen();
-        log.info("host watchdog: room={} host {} -> {}{}", room.getCode(), old, next, ghost ? " (ownerless host)" : "");
+        log.info("host watchdog: host role handed over{}", ghost ? " (ownerless host)" : "");
         broadcastHostChange(room, old, next);
         broadcastRoomState(room);
         snapshot(room, next);
@@ -681,6 +688,44 @@ public class GameService {
             room.getParticipantByCid(id.toString()).ifPresent(out::add);
         }
         return out;
+    }
+
+    /** Closes quick rooms nobody has been connected to for the retention time. */
+    void sweepQuickRooms(long now) {
+        try {
+            Set<Room> connected = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            sessionToRoomMap.forEach((session, room) -> { if (session.isOpen()) connected.add(room); });
+            long retentionMs = TimeUnit.HOURS.toMillis(quickRetentionHours);
+            for (Room room : rooms.values()) {
+                try {
+                    if (connected.contains(room)) { room.markActivity(now); continue; }
+                    if (now - room.getLastActivityAt() < retentionMs || isPersistent(room)) continue;
+                    // Joins run in the same transaction and re-check that their room is still the live one.
+                    roomTransaction(room, () -> {
+                        if (now - room.getLastActivityAt() >= retentionMs) closeRoom(room);
+                    });
+                } catch (RuntimeException e) {
+                    log.warn("quick room cleanup failed for one room: {}", e.getClass().getSimpleName());
+                }
+            }
+        } catch (Throwable t) {
+            // A thrown exception would cancel all further runs of the fixed-delay task.
+            log.error("quick room cleanup run failed", t);
+        }
+    }
+
+    /** Persistent rooms have their own life cycle (idle eviction with a final save). */
+    private boolean isPersistent(Room room) {
+        PersistenceHook h = hook();
+        return h != null && Boolean.TRUE.equals(h.roomState(room).get("persistent"));
+    }
+
+    @PostConstruct
+    void startQuickRoomCleanup() {
+        if (quickRetentionHours > 0) {
+            scheduler.scheduleWithFixedDelay(() -> sweepQuickRooms(System.currentTimeMillis()),
+                    QUICK_ROOM_SWEEP_MINUTES, QUICK_ROOM_SWEEP_MINUTES, TimeUnit.MINUTES);
+        }
     }
 
     @PostConstruct

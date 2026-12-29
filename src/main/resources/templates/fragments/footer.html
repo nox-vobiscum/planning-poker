@@ -11,7 +11,7 @@
       </nav>
       <div class="tbx-meta">
         <span>Crafted with <span class="footer-heart" role="img" aria-label="love">&#x2665;&#xFE0E;</span> by <a class="footer-credit-link" href="https://rolandseper.at" target="_blank" rel="noopener noreferrer">Roland B. Seper</a> | <a class="footer-credit-link" href="https://rbsnet.at" target="_blank" rel="noopener noreferrer">rbsnet.at</a> © <span th:text="${#calendars.format(#calendars.createNow(),'yyyy')}">2026</span></span>
-        <span class="tbx-legal"><a th:href="@{/imprint}" th:text="#{footer.imprint}" data-i18n="footer.imprint">Imprint</a></span>
+        <span class="tbx-legal"><a th:href="@{/imprint}" th:text="#{footer.imprint}" data-i18n="footer.imprint">Imprint</a><a th:href="@{/privacy}" th:text="#{footer.privacy}" data-i18n="footer.privacy">Privacy</a></span>
       </div>
     </footer>
   </body>

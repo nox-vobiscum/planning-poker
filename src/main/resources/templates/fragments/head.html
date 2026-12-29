@@ -3,19 +3,10 @@
      <head th:replace="~{fragments/head :: head(page='home')}"></head>
 -->
 <th:block th:fragment="head(page)"
-          th:with="publicPage=${page == 'home' or page == 'about' or page == 'imprint'}, titleKey=${page == 'imprint' ? 'seo.imprint.title' : (page == 'about' ? 'seo.about.title' : (page == 'home' ? 'seo.home.title' : 'app.title.short'))}, descriptionKey=${page == 'imprint' ? 'seo.imprint.description' : (page == 'about' ? 'seo.about.description' : 'seo.home.description')}, canonicalUrl=${page == 'imprint' ? 'https://planning-poker.at/imprint' : (page == 'about' ? 'https://planning-poker.at/about' : 'https://planning-poker.at/')}">
+          th:with="infoPage=${{'about','faq','imprint','privacy'}.contains(page)}, publicPage=${page == 'home' or infoPage}, titleKey=${publicPage ? 'seo.' + page + '.title' : 'app.title.short'}, descriptionKey=${'seo.' + (infoPage ? page : 'home') + '.description'}, canonicalUrl=${'https://planning-poker.at/' + (infoPage ? page : '')}">
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="dark light"/>
-
-  <!-- Analytics stays on public content pages so room identities never reach Google. -->
-  <script th:if="${publicPage}" async src="https://www.googletagmanager.com/gtag/js?id=G-8Q9XZ0H39G"></script>
-  <script th:if="${publicPage}">
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-8Q9XZ0H39G');
-  </script>
 
   <!-- Page-specific metadata uses the existing runtime translation attributes. -->
   <title th:text="${#messages.msg(titleKey)}" th:attr="data-i18n=${titleKey}">RBS' Planning Poker</title>
@@ -103,11 +94,11 @@
   <!-- Web App Manifest -->
   <link rel="manifest" th:href="@{/manifest.json}"/>
 
-  <script th:src="@{/js/storage.js?v=3}"></script>
-  <script th:src="@{/js/room-return.js?v=2}"></script>
+  <script th:src="@{/js/storage.js?v=4}"></script>
+  <script th:src="@{/js/room-return.js?v=3}"></script>
 
   <script th:src="@{/js/ui-preferences.js?v=2}"></script>
 
   <!-- Base styles -->
-  <link rel="stylesheet" th:href="@{/styles.css?v=124}"/>
+  <link rel="stylesheet" th:href="@{/styles.css?v=125}"/>
 </th:block>

@@ -506,7 +506,7 @@ contract for clients is in [API.md](API.md), section "Persistent rooms". Everyth
 
 ### What a persistent room is
 
-A normal ("quick") room disappears when the last person leaves. A persistent room keeps its code, settings
+A normal ("quick") room is deleted when the host closes it, 48 hours after somebody was last connected, or on a restart. A persistent room keeps its code, settings
 (deck, specials, auto-reveal, "remember history"), the round history (up to 100 entries, exactly what the live room
 holds) and a list of meetings (sessions). It is protected by a 6-digit PIN. The host decides whether a room becomes
 persistent: either "make this room permanent" inside a live room, or "create permanent room" on the landing page
@@ -635,12 +635,24 @@ Data handling:
 - The recovery code is shown once. Until the host ticks "I saved it" it sits in `sessionStorage`
   (`pp-recovery-pending:<code>`): the menu then shows "Save your recovery code" and keeps Change PIN, New recovery code and
   Delete disabled. Export needs no recovery code and stays open. Closing the tab with a pending code loses it.
-- Analytics only runs on the public pages (home, About, imprint); the invite and room pages, which carry room codes and the PIN fragment, have none.
+- No page uses analytics or contacts another provider (`tests/analytics.spec.ts`); the privacy page promises this.
 
 Phones (up to 600 px): the copy-link button leaves the room chip (CSS, `body.pp-persist`) and the menu shows the
 self-contained **Invite** group (`#ppMenuInvite`) at the top: copy link, and for the host of a permanent room copy link
 with PIN (asks for the PIN once when this browser does not know it). Desktop keeps the button; the group is hidden
 there. To move the group, move the one `th:replace` line for `menuInvite` in `fragments/menu.html`.
+
+---
+
+### Information pages and data retention
+
+- `/about`, `/faq`, `/imprint` and `/privacy` share `templates/info.html`. The texts are plain HTML in `templates/info/<page>.html`, one fragment per language; `tests/info-pages.spec.ts` checks that both have the same structure. `info-page.js` swaps the languages without a page load.
+- **The privacy page describes the code.** A change to stored data, cookies, browser storage, retention, logging, hosting or external requests needs a matching change there, in both languages.
+- `room-return.js` keeps the page visited before the information pages in `sessionStorage` (`pp-info-origin`) and labels the way back.
+- `GameService.sweepQuickRooms` closes quick rooms without a connection for `app.rooms.quick-retention-hours` (48). An open connection counts as activity. Persistent rooms keep their own life cycle.
+- `storage.js` removes room codes, resume proofs and the way back to a room 48 hours after the last use when a page loads. `pp-room-activity` holds the last use per room; `room.js` renews it with every heartbeat.
+- Log statements must not contain names, room codes, votes or topics: the hosting provider keeps the log longer than 48 hours.
+- **Before persistent rooms are enabled in production**, the privacy page needs the name and country of the web space provider (now "a hosting provider").
 
 ---
 
@@ -654,7 +666,7 @@ Recorded so that reviews and later changes have a yardstick. Rationale in bracke
 - **Recovery code:** always generated, shown once, only a peppered hash is stored. It manages the room (new PIN, new code, delete) and never grants entry. Export is a host action in the live room and needs no code.
 - **What is stored:** settings, round history (max 100, no names, no votes) and a session list (start, duration, rounds, participant count, participant names). Names appear only as attendance, are visible only in the host export, are removed after 12 months, and at most 200 sessions are kept. Individual votes are never stored. All clients see a note that attendance is recorded.
 - **Storage stays replaceable:** `RoomStore` plus a versioned JSON schema; FTPS is the first implementation.
-- **History in quick rooms** stays available during the meeting and is lost when the room closes (hint in the history drawer).
+- **History in quick rooms** stays available during the meeting and is deleted together with the room (hint in the history drawer).
 - **Seamless UX:** one switch in the room menu, a short dialog that does not interrupt the round, a quiet status pill. On phones the copy-invite button moves from the chip into an "Invite" menu group at the top (placement to be reviewed by the owner later).
 - **Rollout:** the feature flag stays off in production until FTP credentials and the pepper are configured (see DEPLOYMENT.md).
 - **Still open:** a limit on permanent rooms per owner (only the global cap exists); whether to confirm recovery-code actions with a device token (P2).

@@ -30,7 +30,6 @@ Status tags:
 
 **Scope**
 - `invite.generic` is used by `invite.html` but defined in neither `messages.properties` nor `messages_de.properties` (the room-less invite page would show a placeholder key).
-- Align fallbacks with the messages in `imprint.html` (`imprint.owner.title`, `imprint.purpose.title`, `imprint.purpose.text`, `imprint.disclaimer.text`) and `about.html` (`about.what.p2`); decide per case which wording is authoritative.
 - Consider a small check script (like `scripts/check-menu-toggle-events.js`) that compares fallbacks and keys.
 
 ---

@@ -18,6 +18,9 @@ test('returns from About and Home with the same room and identity', async ({ pag
   await expect(link).toBeVisible();
   await page.goto('/');
   await expect(link).toBeVisible();
+  await page.goto('/about');
+  await expect(link).toHaveAttribute('href', '/');
+  await page.goto('/');
   await link.click();
   await expect(page).toHaveURL(new RegExp(`/room\\?roomCode=${code}&participantName=Returner$`));
   await expect(page.locator('#youName')).toHaveText('Returner');
@@ -42,7 +45,8 @@ test('separate tabs keep independent targets and a new tab has no return', async
   await expect(second.locator('#roomReturnLink')).toContainText(secondCode);
   const fresh = await context.newPage();
   await fresh.goto('/about');
-  await expect(fresh.locator('#roomReturn')).toBeHidden();
+  await expect(fresh.locator('#roomReturnLink')).toHaveAttribute('href', '/');
+  await expect(fresh.locator('#roomReturnName')).toBeHidden();
   await context.close();
 });
 
@@ -51,7 +55,8 @@ test('a tab opened from an active room does not inherit its return action', asyn
   const popupPromise = page.waitForEvent('popup');
   await page.evaluate(() => window.open('/about', '_blank'));
   const popup = await popupPromise;
-  await expect(popup.locator('#roomReturn')).toBeHidden();
+  await expect(popup.locator('#roomReturnLink')).toHaveAttribute('href', '/');
+  await expect(popup.locator('#roomReturnName')).toBeHidden();
 });
 
 test('closed room clears its return action', async ({ page }) => {

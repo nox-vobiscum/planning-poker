@@ -145,7 +145,7 @@
       auto    : t('hint.autoreveal',   'Automatically reveal once everyone voted'),
       history : document.body.classList.contains('pp-persist')
         ? t('hint.history.toggle.persistent', 'Remember topic, link and result of every revealed round (no names, no individual votes). A quick room keeps it until it closes, a permanent room between meetings.')
-        : t('hint.history.toggle', 'Remember topic, link and result of every revealed round (no names, no individual votes). Kept only while the room is active \u2013 no permanent storage.'),
+        : t('hint.history.toggle', 'Remember topic, link and result of every revealed round (no names, no individual votes). Kept only as long as the room exists \u2013 no permanent storage.'),
       hard    : t('hint.hardmode',     'Reveal only when everyone voted'),
       part    : t('hint.participation','Toggle between estimator and spectator'),
       lang    : t('title.lang.to',     'Switch language \u2192 {0}', {0: isDe() ? 'English' : 'Deutsch'}),

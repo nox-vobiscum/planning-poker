@@ -363,6 +363,7 @@
     hbTimer = setInterval(function () {
       if (state.ws && state.ws.readyState === 1) {
         try { state.ws.send('ping'); } catch {}
+        if (state.connected) window.PPStorage?.touchRoom(state.roomCode);
       }
     }, HEARTBEAT_MS);
   }
@@ -514,6 +515,7 @@
             setText('#youName', state.youName);
             canonicalizeRoomUrl();
           }
+          window.PPStorage?.touchRoom(state.roomCode);
           resetReconnectBackoff(); startHeartbeat(); startWatchdog();
           send('requestSync');
           if (exitRequested) send('intentionalLeave');
@@ -897,8 +899,6 @@
       renderTopic();
       renderHistory();
       renderAutoReveal();
-
-      try { (state.participants || []).forEach(function (p) { if (p && !p.disconnected) markAlive(p.name); }); } catch {}
 
       requestAnimationFrame(function () { syncMenuFromState(); syncSequenceInMenu(); syncSpecialsPaletteFromState(); });
       if (!document.documentElement.hasAttribute('data-ready')) {
@@ -2610,10 +2610,6 @@
       renderCards();
     });
   }
-
-  // Presence guard (suppress join/leave toasts for self + rapid flaps)
-  const PRESENCE_KEY = function (n) { return 'pp-presence:' + encodeURIComponent(n); };
-  function markAlive(name) { if (!name) return; try { localStorage.setItem(PRESENCE_KEY(name), String(Date.now())); } catch {} }
 
   // Wrap long tooltips by injecting \n
   function wrapForTitle(text, max) {

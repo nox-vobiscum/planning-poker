@@ -15,6 +15,12 @@ public class Room {
 
     private final String code;
 
+    /** Last moment somebody was connected to this room; quick rooms are removed a fixed time after it. */
+    private volatile long lastActivityAt = System.currentTimeMillis();
+
+    public long getLastActivityAt() { return lastActivityAt; }
+    public void markActivity(long epochMillis) { lastActivityAt = epochMillis; }
+
     // Pending grants share the live Room monitor and are never snapshot state.
     private final Map<String, String> pendingNames = new HashMap<>();
 

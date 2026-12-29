@@ -129,6 +129,25 @@ koyeb app create planning-poker --git github.com/nox-vobiscum/planning-poker
 
 ---
 
+### Production checkpoint (2026-12-27)
+
+- Release `b51ec89` from [PR #42](https://github.com/nox-vobiscum/planning-poker/pull/42) completed on Koyeb as `5582c53d-e253-4b0e-a079-7c63ad450e94` on the first attempt.
+- Previous production release `faa7b2b` and Koyeb deployment `345619b9` are the rollback reference.
+- `/healthz` returned HTTP 200 with `ok`. Two participants joined one quick room in Chromium and Firefox over production WSS, voted, revealed and started a new round.
+- Different votes produced a blue-tinted result row with only the average in blue. Consensus produced a green result. The desktop and mobile menus opened and closed.
+- The history tooltip and manual retained the temporary-storage wording. Permanent-room controls were absent and `GET /api/persistent-rooms/config` returned `404 FEATURE_DISABLED`.
+
+#### Result-weight hotfix
+
+- Commit `7edb4ce` from [PR #44](https://github.com/nox-vobiscum/planning-poker/pull/44) deployed on Koyeb as `9b621706-260b-4dcb-b9b9-55cb5b3fbe8e` on the first attempt. The rollback reference is `b51ec89`.
+- Production health returned HTTP 200 with `ok`, and the room loaded stylesheet v121. A two-participant smoke test in Chromium and Firefox confirmed a blue average at weight 800, median and range at 700 in the normal text colour, and a green consensus value at 800. The persistent-room config endpoint returned `404 FEATURE_DISABLED`.
+
+### Production checkpoint (2026-12-28)
+
+- Permanent rooms were enabled on `d37e4c1`. Production smoke checks covered PIN admission over WSS, PIN and recovery-code rotation, deletion, and FTPS cold recovery of a previously saved round and session.
+- A production probe confirmed distinct limiter keys for Wi-Fi and mobile data, with both requests selecting the forwarded address. The temporary probe was removed in [PR #51](https://github.com/nox-vobiscum/planning-poker/pull/51).
+- Application release `674c9e9` ([PR #52](https://github.com/nox-vobiscum/planning-poker/pull/52)) deployed as Koyeb deployment `22300b28-8381-4c57-9c60-04f5b5518305`. Health and two-browser voting passed. The host could queue a deck without disturbing the revealed result, and both browsers switched decks on the next round.
+
 ### Continuous Deployment
 
 **Automatic deployments on push to `main`:**
@@ -690,7 +709,7 @@ as a separate infrastructure change with WebSocket and cache validation.
 
 ## Persistent rooms rollout
 
-**Status (2026-12-29):** enabled in production, stored on ALL-INKL web space, as stated by the Product Owner. The live privacy page shows the section that renders only with the flag on. Results of the client IP check and the manual FTPS checks below are not recorded here.
+**Status:** enabled in production since 2026-12-28, stored on ALL-INKL web space. The [checkpoint of that day](#production-checkpoint-2026-12-28) records what was verified: PIN admission, PIN and recovery-code rotation, deletion, cold recovery over FTPS and the client IP behind Koyeb. It does not mention step 4 of the manual check below (losing FTP access while a room is open).
 
 The repository default stays off (`features.persistentRooms.enabled=false`); a new environment needs the settings below first.
 
@@ -711,10 +730,10 @@ makes Spring's `ForwardedHeaderFilter` remove the `X-Forwarded-*` headers before
 (`ClientIp`) reads the raw `X-Forwarded-For` before any filter and stores the result as a request attribute: the entry `app.security.trusted-proxy-hops`
 (default `1`) places from the right, never the left-most one (clients can forge that). This assumes exactly one proxy that
 *appends* the connecting address. If the platform adds more hops, raise the value; if it overwrites the header with a single
-address, `1` is also right. Verify on Koyeb before enabling the flag: `curl -s -H 'X-Forwarded-For: 6.6.6.6' https://<app>/api/persistent-rooms/xyz`
-repeated with five wrong joins from two different networks, and check that the lock of one network does not affect the other;
-or temporarily log the resolved value once. The per-IP limit is lenient (30 failures) so a wrong hop count never locks
-everybody out through the per-room limit alone, but it would merge all users into one IP bucket.
+address, `1` is also right. After an ingress change, repeat a scoped comparison
+from two independent networks and check the resolved limiter keys. The room lock
+is shared across networks and cannot verify client IP separation. The per-IP
+limit starts its back-off after 30 failed attempts.
 
 **Manual check against the real FTPS space (not covered by automated tests):**
 1. Create a permanent room, join it from a second browser with the PIN, reveal a round, close the room.

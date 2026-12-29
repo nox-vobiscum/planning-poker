@@ -22,27 +22,31 @@ This file summarizes completed product changes.
 - Give the landing page the top shared with the other Toolbox apps: claim and punchline, an accent-coloured dot after the wordmark, a 26 px brand with a 32 px mark, and a short explanation line in the join card. The search heading in the explainer is now a second-level heading. Production commit `291fc5e` (PR #55).
 - Replace the footer with the shared Toolbox footer (easyTimer, NoxPoll, Planning Poker, credit, imprint). Home and About remain in the header and menu.
 - Open links to the other Toolbox apps and the external credit sites in new tabs. Internal footer links remain in the current tab.
+- Enable permanent rooms in production following verification of PIN admission, FTPS cold recovery, and client IP selection behind Koyeb.
+- Queue a host's deck choice while a result is shown. The next round applies the queued deck. Selecting the active deck cancels the queued choice or leaves the current vote unchanged. The queue lives in the running room and is lost on restart or rematerialization. [PR #52](https://github.com/nox-vobiscum/planning-poker/pull/52)
 
 ## 2026-12-27
 
 - Highlight the average and tint the result row in the accent colour when votes differ. Consensus stays green.
 - Show history storage guidance for the active room feature flag.
 - Rename Planning Poker's FTPS environment variables to `PP_FTP_*`.
+- Deployed as `b51ec89` ([PR #42](https://github.com/nox-vobiscum/planning-poker/pull/42)). Health, two-browser voting, result colours and the disabled persistent-room flag passed production checks.
+- Give the blue average the same font weight as the consensus value. Released as `7edb4ce`; live checks confirmed stylesheet v121, both result states and the disabled persistent-room flag. [PR #44](https://github.com/nox-vobiscum/planning-poker/pull/44)
 
 ## 2026-12-26
 
-- Add room history and durable rooms. Durable rooms are disabled in production.
+- Add room history and permanent rooms behind a feature flag.
 - Transfer hosting when the host disconnects and a connected successor is available.
 - Give the card dock more prominence and use more screen width on phones.
 
 ## 2026-12-24 to 2026-12-25
 
 - Center the application header at 1120 px and align the menu with the shared settings.
-- Place About and Imprint at the end of the menu. [PR #35](https://github.com/nox-vobiscum/planning-poker/pull/35)
+- Place About and Imprint at the end of the menu and style Room settings as a section title. Production checks for `a715d04` confirmed `/healthz`, the released stylesheet and Imprint as the last link in the desktop menu. [PR #35](https://github.com/nox-vobiscum/planning-poker/pull/35)
 
 ## 2026-12-22
 
-- Release the shared 64 px header, responsive insets and 44 × 44 px menu button. [PR #31](https://github.com/nox-vobiscum/planning-poker/pull/31)
+- Release the shared 64 px header, responsive insets and 44 × 44 px menu button as `422a69f`. Production health, desktop and touch-emulated mobile menus, and authenticated two-participant WSS room admission passed. [PR #31](https://github.com/nox-vobiscum/planning-poker/pull/31)
 
 ## Unreleased
 

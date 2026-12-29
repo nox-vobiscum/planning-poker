@@ -14,7 +14,8 @@ https://planning-poker.at/
 **Current production baseline**
 Production commit `da0d8af` (2026-12-29, PR #61): shared information pages, no
 analytics, quick rooms deleted 48 hours after the last connection. The Product
-Owner confirmed the release live. Persistent rooms are enabled in production.
+Owner confirmed the release live. Persistent rooms are enabled in production
+since 2026-12-28, see the [release record](DEPLOYMENT.md#production-checkpoint-2026-12-28).
 Recent release history is maintained in `CHANGELOG.md`.
 
 ---

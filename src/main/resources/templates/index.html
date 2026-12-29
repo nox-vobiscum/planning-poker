@@ -17,6 +17,14 @@
   </div>
 
   <div class="container home-container">
+    <div class="landing-stage">
+      <!-- Decorative: the three cards of the brand mark, fanned out behind the join card. -->
+      <svg class="landing-fan" width="1" height="1" aria-hidden="true" focusable="false">
+        <rect class="fan-back" x="-134" y="-104" width="164" height="240" rx="22" transform="rotate(-60 -52 16)"/>
+        <rect class="fan-middle" x="-109" y="-159" width="164" height="240" rx="22" transform="rotate(-41 -27 -39)"/>
+        <rect class="fan-front" x="-50" y="-157" width="164" height="240" rx="22" transform="rotate(-25 32 -37)"/>
+      </svg>
+      <div class="landing-card">
     <!-- Permanent rooms: Quick | Permanent switch (renders only with the feature flag) -->
     <div th:replace="~{fragments/persistent :: landingTabs}"></div>
 
@@ -52,6 +60,8 @@
       </div>
     </form>
     <template th:replace="~{fragments/persistent :: landingPanel}"></template>
+      </div>
+    </div>
 
     <!-- CTA for new users -->
     <p class="landing-cta">

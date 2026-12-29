@@ -4,9 +4,12 @@ This file summarizes completed product changes.
 
 ## Unreleased
 
-- Change the contact address on the imprint page to `kontakt@rbsnet.at`.
-
 - Give the landing page the top shared with the other Toolbox apps: claim and punchline, an accent-coloured dot after the wordmark, a 26 px brand with a 32 px mark, and a short explanation line in the join card. The search heading in the explainer is now a second-level heading.
+
+## 2026-12-29
+
+- Change the contact address on the imprint page to `kontakt@rbsnet.at`.
+- Production commit `25bc7ed` (PR #57). The German and English imprint pages show the new address as text and as a mailto link.
 
 ## 2026-12-28
 

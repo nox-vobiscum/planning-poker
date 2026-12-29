@@ -8,7 +8,7 @@ test('imprint is public, bilingual and linked from the shared footer', async ({ 
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
   await expect(page.locator('h1')).toHaveText('Imprint');
   await expect(page.locator('main').getByText('Roland B. Seper', { exact: false })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'noxvobiscum@gmail.com' })).toHaveAttribute('href', 'mailto:noxvobiscum@gmail.com');
+  await expect(page.getByRole('link', { name: 'kontakt@rbsnet.at' })).toHaveAttribute('href', 'mailto:kontakt@rbsnet.at');
   await expect(page.locator('.tbx-tools a')).toHaveText(['easyTimer', 'NoxPoll', 'Planning Poker']);
   await expect(page.locator('.tbx-legal a')).toHaveText(['Imprint']);
 

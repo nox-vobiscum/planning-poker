@@ -71,7 +71,7 @@ behavior, WebSocket payloads and persistence contracts.
   - Apex CNAME flattening allows `planning-poker.at` to point to Koyeb
 - **Hosting:** Koyeb (PaaS)
 - **TLS:** Managed by Koyeb for `planning-poker.at`
-- **Persistence:** FTPS (DomainFactory file storage)
+- **Persistence:** FTPS (ALL-INKL web space, Germany)
 - **Container:** Docker (multi-stage build)
 
 ---
@@ -137,7 +137,7 @@ behavior, WebSocket payloads and persistence contracts.
                ▼                                          │ │
      ┌──────────────────────┐                            │ │
      │   FTPS File Storage  │                            │ │
-     │  (DomainFactory)     │                            │ │
+     │  (ALL-INKL)          │                            │ │
      │  - Room Snapshots    │                            │ │
      └──────────────────────┘                            │ │
                                                           │ │
@@ -157,7 +157,7 @@ directly and manages the TLS certificate.
 
 This separation provides:
 
-- **ALL-INKL:** domain registration
+- **ALL-INKL:** domain registration and web space for persistent rooms
 - **Cloudflare:** authoritative DNS and apex CNAME flattening
 - **Koyeb:** application hosting, HTTPS/WSS and TLS
 
@@ -652,7 +652,7 @@ there. To move the group, move the one `th:replace` line for `menuInvite` in `fr
 - `GameService.sweepQuickRooms` closes quick rooms without a connection for `app.rooms.quick-retention-hours` (48). An open connection counts as activity. Persistent rooms keep their own life cycle.
 - `storage.js` removes room codes, resume proofs and the way back to a room 48 hours after the last use when a page loads. `pp-room-activity` holds the last use per room; `room.js` renews it with every heartbeat.
 - Log statements must not contain names, room codes, votes or topics: the hosting provider keeps the log longer than 48 hours.
-- **Before persistent rooms are enabled in production**, the privacy page needs the name and country of the web space provider (now "a hosting provider").
+- The privacy page names Koyeb (Frankfurt) as the host and ALL-INKL (Germany) as the store of persistent rooms, including its backups of about four weeks. Moving either one changes that text.
 
 ---
 

@@ -66,6 +66,26 @@ test.describe('Permanent rooms: landing and create flow', () => {
     await expect(page.locator('#joinForm')).toBeVisible();
   });
 
+  test('room tabs never overlap or cut off their labels on phones', async ({ page }) => {
+    for (const lang of ['en', 'de']) {
+      for (const width of [320, 360, 393, 430]) {
+        await page.setViewportSize({ width, height: 852 });
+        await page.goto(`/?lang=${lang}`);
+        const boxes = await page.locator('#ppTabs .pp-tab').evaluateAll(tabs => tabs.map(tab => {
+          const range = document.createRange();
+          range.selectNodeContents(tab);
+          const label = range.getBoundingClientRect(), box = tab.getBoundingClientRect();
+          return { left: label.left - box.left, right: box.right - label.right };
+        }));
+        expect(boxes).toHaveLength(2);
+        for (const box of boxes) {
+          expect(box.left, `${lang} ${width}`).toBeGreaterThanOrEqual(4);
+          expect(box.right, `${lang} ${width}`).toBeGreaterThanOrEqual(4);
+        }
+      }
+    }
+  });
+
   test('create: availability check, recovery code shown once, enter room as host', async ({ browser }) => {
     const { context, page } = await newPage(browser);
     const roomCode = code();

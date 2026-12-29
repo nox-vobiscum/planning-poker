@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale}" lang="en">
+<!-- Shared page for /about, /faq, /imprint and /privacy. The texts live in templates/info/<page>.html. -->
+<head th:replace="~{fragments/head :: head(page=${page})}"></head>
+<body class="page-info">
+  <div th:replace="~{fragments/app-header :: appHeader}"></div>
+  <div th:replace="~{fragments/menu :: appMenu(showSeq=${false}, showAuto=${false}, showRoom=${false})}"></div>
+  <th:block th:replace="~{fragments/app-header :: headerScripts}"></th:block>
+  <script defer src="/js/info-page.js?v=1"></script>
+
+  <main class="info-main"
+        th:with="persist=${@environment.getProperty('features.persistentRooms.enabled', 'false') == 'true'}, lang=${#locale.language == 'de' ? 'de' : 'en'}, other=${#locale.language == 'de' ? 'en' : 'de'}, texts=${'info/' + page}">
+    <div th:replace="~{fragments/room-return :: infoReturn}"></div>
+    <article class="info-article" th:lang="${lang}"><th:block th:replace="~{__${texts}__ :: __${lang}__}"></th:block></article>
+    <!-- The other language waits here, so the language switch needs no page load. -->
+    <template id="infoOtherLanguage" th:attr="lang=${other}"><th:block th:replace="~{__${texts}__ :: __${other}__}"></th:block></template>
+  </main>
+  <nav class="info-links" th:attr="aria-label=#{menu.information}" data-i18n-attr="aria-label:menu.information" aria-label="Information">
+    <th:block th:replace="~{fragments/room-return :: infoLinks}"></th:block>
+  </nav>
+  <div th:replace="~{fragments/footer :: footer}"></div>
+</body>
+</html>

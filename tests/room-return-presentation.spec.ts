@@ -13,7 +13,9 @@ for (const mode of ['light', 'dark', 'system-light', 'system-dark']) {
     for (const [width, lang] of [[320, 'de'], [1280, 'en']] as const) {
       await page.setViewportSize({ width, height: 800 });
       let position: { x: number; y: number } | undefined;
-      for (const path of ['/', '/about', '/invite', '/imprint']) {
+      for (const path of ['/', '/invite', '/about', '/imprint']) {
+        // Information pages lead to the page visited last, so they are opened from the room.
+        if (path === '/about') { await page.goto(roomUrlFor('Returner', room)); await expect(page.locator('#youName')).toHaveText('Returner'); position = undefined; }
         await page.goto(path);
         // Consume the existing preference API; navigation state remains untouched.
         await page.evaluate(lang => (window as any).PPUI.setLanguage(lang), lang);
@@ -22,15 +24,6 @@ for (const mode of ['light', 'dark', 'system-light', 'system-dark']) {
         await expect(link).toHaveAccessibleName(`${lang === 'de' ? 'Zurück zu Raum' : 'Return to room'} ${room}`);
         await expect(name).toHaveText(room);
         await expect(link).toHaveAttribute('href', `/room?roomCode=${room}&participantName=Returner`);
-        if (path === '/about') {
-          // The long about page repeats the way back next to the bottom call-to-action.
-          const bottom = page.locator('#roomReturnLinkBottom');
-          await bottom.scrollIntoViewIfNeeded();
-          await expect(bottom).toBeVisible();
-          await expect(bottom).toHaveAttribute('href', `/room?roomCode=${room}&participantName=Returner`);
-          await expect(page.locator('#roomReturnNameBottom')).toHaveText(room);
-          await page.evaluate(() => window.scrollTo(0, 0));
-        }
         await expect(link).toBeInViewport();
         await expect(link).toHaveCSS('text-decoration-line', 'none');
         await expect(name).toHaveCSS('text-overflow', 'ellipsis');

@@ -222,7 +222,7 @@
           <span th:text="#{history.empty.body}" data-i18n="history.empty.body">Every reveal adds an entry here – topic, link and result. No names, no individual votes.</span>
         </div>
         <ol id="historyList" class="history-list"></ol>
-        <p id="historyFoot" class="history-foot" th:text="#{history.footer}" data-i18n="history.footer">Kept only while the room is active – no permanent storage. The host can export CSV or JSON.</p>
+        <p id="historyFoot" class="history-foot" th:text="#{history.footer}" data-i18n="history.footer">Kept only as long as the room exists – no permanent storage. The host can export CSV or JSON.</p>
         <p id="historyQuickHint" class="history-quick-hint" th:if="${persist}" hidden th:text="#{pr.history.quickHint}" data-i18n="pr.history.quickHint">The history is lost when the room closes. Export it, or make the room permanent.</p>
       </section>
     </div>
@@ -233,9 +233,9 @@
 
   <div th:replace="~{fragments/persistent :: dialogShell}"></div>
   <div th:replace="~{fragments/persistent :: templates}"></div>
-  <script defer th:src="@{/js/identity.js?v=2}"></script>
+  <script defer th:src="@{/js/identity.js?v=3}"></script>
   <!-- Room connector (bump v-param if clients cache JS) -->
-  <script defer th:src="@{/js/room.js?v=79}"
+  <script defer th:src="@{/js/room.js?v=80}"
           th:attr="data-participant=${participantName},data-room=${roomCode}"></script>
   <script th:if="${persist}" defer th:src="@{/js/persistent-rooms.js?v=1}"></script>
   <script th:if="${persist}" defer th:src="@{/js/persistent-room.js?v=1}"></script>

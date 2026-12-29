@@ -1,0 +1,231 @@
+<!-- Both languages of /faq. Keep them equivalent; templates/info.html renders them. -->
+<th:block xmlns:th="http://www.thymeleaf.org">
+<th:block th:fragment="de">
+<h1>Häufige Fragen</h1>
+<h2>Raum und Einladung</h2>
+<details><summary>Brauche ich ein Konto?</summary>
+<div>
+<p>Nein. Ein Name und ein Raumcode reichen.</p></div>
+</details>
+<details><summary>Wie lade ich mein Team ein?</summary>
+<div>
+<p>Kopiere den Link neben dem Raumcode, am Smartphone im Menü, und verschicke ihn. Du kannst auch einfach den Raumcode nennen.</p></div>
+</details>
+<details><summary>Wer kann in meinen Raum?</summary>
+<div>
+<p>Jeder, der den Raumcode kennt oder errät. Es gibt keine öffentliche Liste der Räume. Nimm am besten einen Code, der nicht leicht zu erraten ist, und gib nichts Vertrauliches ein.</p></div>
+</details>
+<details><summary>Was darf der Host?</summary>
+<div>
+<p>Der Host deckt auf, startet Runden, wählt den Kartensatz und legt das Thema fest. Er kann Personen entfernen und die Rolle weitergeben. Verlässt er den Raum, übernimmt automatisch jemand anderes.</p></div>
+</details>
+<h2>Schätzen</h2>
+<details><summary>Was bedeuten die Zahlen?</summary>
+<div>
+<p>Sie vergleichen Aufgaben miteinander: Eine 8 ist deutlich aufwendiger als eine 3. Es sind keine Stunden. Einigt euch zuerst auf eine bekannte Aufgabe als Maßstab.</p></div>
+</details>
+<details><summary>Welchen Kartensatz soll ich nehmen?</summary>
+<div>
+<p>Im Zweifel „Fibonacci (Scrum basic)“. T-Shirt-Größen passen gut für eine erste, grobe Einschätzung.</p></div>
+</details>
+<details><summary>Was bedeuten die Spezialkarten?</summary>
+<div>
+<p>Mit dem Fragezeichen sagst du, dass du nicht schätzen kannst. Die Tasse steht für eine Pause. Weitere Karten weisen auf Gesprächsbedarf, Risiken oder Abhängigkeiten hin. Der Host legt fest, welche es gibt. Sie zählen nicht zum Durchschnitt.</p></div>
+</details>
+<details><summary>Was sagen Durchschnitt, Median, Spanne und Konsens?</summary>
+<div>
+<ul>
+<li><b>Durchschnitt:</b> Mittelwert aller Zahlen</li>
+<li><b>Median:</b> die Schätzung in der Mitte, unempfindlich gegen Ausreißer</li>
+<li><b>Spanne:</b> niedrigste bis höchste Schätzung</li>
+<li><b>Konsens:</b> Mindestens zwei haben geschätzt, alle dieselbe Zahl</li></ul>
+</div>
+</details>
+<details><summary>Was ist der „Hard Mode“?</summary>
+<div>
+<p>Der Host kann dann erst aufdecken, wenn alle gewählt haben. Mit „Auto-Reveal“ wird sofort aufgedeckt, sobald alle eine Zahl gewählt haben.</p></div>
+</details>
+<h2>Verlassen und wiederkommen</h2>
+<details><summary>Was passiert, wenn ich die Seite neu lade?</summary>
+<div>
+<p>Du kommst im selben Browser wieder in deinen Raum, auch deine Karte bleibt erhalten.</p></div>
+</details>
+<details><summary>Bleibt der Verlauf erhalten?</summary>
+<div>
+<p>Nur solange es den Raum gibt. Der Host kann den Verlauf vorher als Datei exportieren. Er enthält Themen und Ergebnisse, aber keine Namen und keine Einzelstimmen.</p></div>
+</details>
+<details open="open"><summary>Wann wird ein Raum gelöscht?</summary>
+<div>
+<p>Sofort, wenn der Host ihn schließt. Sonst 48 Stunden, nachdem zuletzt jemand im Raum war.</p>
+<p>Wird der Server aktualisiert oder neu gestartet, enden laufende Räume ebenfalls.</p></div>
+</details>
+<details><summary>Es klappt nicht. Was kann ich tun?</summary>
+<div>
+<p>Lade die Seite neu und prüfe den Raumcode. In manchen Firmennetzen ist die nötige Verbindung (WebSocket) gesperrt. Versuche es dann mit einem anderen Netz.</p></div>
+</details>
+<div th:if="${persist}">
+<h2 id="permanent-rooms">Dauerhafte Räume</h2>
+<details><summary>Was ist ein dauerhafter Raum?</summary>
+<div>
+<p>Ein dauerhafter Raum ist der eigene Raum deines Teams, der auch beim nächsten Mal noch da ist. Er behält den Raumcode, eure Einstellungen (Kartenset, Sonderkarten, Auto-Aufdecken) und den Verlauf eurer Runden.</p>
+<p>Ein Konto oder eine Anmeldung braucht es dafür nicht. Ein schneller Raum funktioniert genau wie bisher.</p></div>
+</details>
+<details><summary>Wie mache ich meinen Raum dauerhaft?</summary>
+<div>
+<p>Das kann nur der Host. Öffne im Raum das Menü und wähle „Diesen Raum dauerhaft machen“. Du legst eine PIN fest und sicherst einen Wiederherstellungscode. Das dauert etwa eine halbe Minute, die laufende Runde wird dabei nicht unterbrochen.</p></div>
+</details>
+<details><summary>Wofür ist die PIN?</summary>
+<div>
+<p>Die PIN hat sechs Ziffern. Wer einem dauerhaften Raum beitritt, braucht sie, denn der Raumcode allein reicht nicht. So kommt nicht herein, wer nur einen Code errät.</p>
+<p>Du kannst die Einladung mit oder ohne PIN kopieren. Ein Link mit PIN lässt dein Team mit einem Klick hinein. Geh damit um wie mit einem Schlüssel und teile ihn nur im Team.</p>
+<p>Sei dabei realistisch: Die PIN ist ein Schloss an der Tür, kein Tresor. Sie hält Neugierige draußen. Für Geheimnisse ist sie nicht gedacht. Nach mehreren Fehlversuchen bittet der Raum, eine Weile zu warten.</p></div>
+</details>
+<details><summary>Was ist der Wiederherstellungscode?</summary>
+<div>
+<p>Stell ihn dir als Ersatzschlüssel für die Verwaltung des Raums vor. Er sieht so aus: RK7M-4QXD-93TA. Du siehst ihn genau einmal, direkt nachdem du den Raum dauerhaft gemacht hast. Bitte bewahre ihn in einem Passwortmanager oder an einem sicheren Ort auf.</p>
+<p>Mit dem Wiederherstellungscode kannst du eine neue PIN setzen, den Raum löschen oder den Raum an jemand anderen übergeben, etwa wenn die Scrum-Master-Rolle wechselt. In den Raum kommst du damit nicht hinein, das macht die PIN. So kann sich das Team treffen, ohne dass jemand den Raum ändern oder löschen kann.</p>
+<p>Wenn du ihn verlierst, geht nichts kaputt. Der Raum und die PIN funktionieren weiter. Du kannst nur selbst keine neue PIN mehr setzen und den Raum nicht löschen. Und der Raum wird automatisch entfernt, wenn er 180 Tage lang nicht benutzt wurde. Wenn es eilt, nutze den Kontakt im Impressum.</p>
+<p>Wir speichern nur einen Fingerabdruck des Codes, nicht den Code selbst. Deshalb können wir ihn dir nicht noch einmal anzeigen.</p></div>
+</details>
+<details><summary>Was wird genau gespeichert?</summary>
+<div>
+<p>Gespeichert werden: der Raumcode, eure Einstellungen, der Rundenverlauf (Thema, Link, Ergebnis und Verteilung von bis zu 100 Runden) und eine Liste eurer Meetings. Zu jedem Meeting merken wir uns Datum, Dauer, Anzahl der Runden, Anzahl der Teilnehmenden und deren Namen.</p>
+<p>Nie gespeichert werden: einzelne Stimmen. Niemand kann hinterher nachvollziehen, wer was gewählt hat, auch wir nicht.</p>
+<p>PIN und Wiederherstellungscode werden nur als Fingerabdruck gespeichert, aus dem sich das Original nicht zurückrechnen lässt.</p>
+<p>Die Namen stehen nur als „hat teilgenommen“ in der Raumdatei. Nur der Host sieht sie, und zwar im Export der Raumdatei. Wir behalten die letzten 200 Meetings. Namen werden nach 12 Monaten entfernt, Datum und Zahlen bleiben. Ein Hinweis im Raum sagt allen, dass die Teilnahme festgehalten wird.</p>
+<p>Themen und Links werden so gespeichert, wie ihr sie eingebt. Bitte gebt dort keine vertraulichen oder personenbezogenen Daten ein.</p></div>
+</details>
+<details><summary>Wie lange bleibt der Raum erhalten?</summary>
+<div>
+<p>180 Tage nach der letzten Nutzung. Jeder Besuch startet die 180 Tage neu. Ein Raum, in dem ihr euch alle zwei Wochen trefft, läuft also nie ab.</p>
+<p>Ein Raum, den 180 Tage lang niemand geöffnet hat, wird automatisch gelöscht. Danach ist der Raumcode wieder frei. Der Host kann den Raum auch jederzeit selbst löschen.</p></div>
+</details>
+<details><summary>Wir haben die PIN vergessen. Was jetzt?</summary>
+<div>
+<p>Frag zuerst die Person, die den Raum eingerichtet hat. Wenn niemand die PIN mehr weiß, setzt du mit dem Wiederherstellungscode eine neue.</p></div>
+</details>
+<details><summary>Was passiert, wenn das Speichern nicht klappt?</summary>
+<div>
+<p>Euer Meeting ist davon nicht betroffen. Der Raum läuft weiter, und neben dem Raumcode erscheint ein kleines „Nicht gespeichert“. Der Host kann den Verlauf sofort exportieren, um auf Nummer sicher zu gehen. Sobald das Speichern wieder klappt, verschwindet der Hinweis.</p></div>
+</details>
+<details><summary>Warum hat das Öffnen des Raums einen Moment gedauert?</summary>
+<div>
+<p>Nach einer längeren Pause muss dein Raum erst geladen werden. Das kann ein paar Sekunden dauern, dann sind Einstellungen und Verlauf wieder da. Schnelle Räume sind davon nicht betroffen.</p></div>
+</details>
+</div>
+</th:block>
+<th:block th:fragment="en">
+<h1>Frequently asked questions</h1>
+<h2>Room and invitation</h2>
+<details><summary>Do I need an account?</summary>
+<div>
+<p>No. A name and a room code are enough.</p></div>
+</details>
+<details><summary>How do I invite my team?</summary>
+<div>
+<p>Copy the link next to the room code, on a smartphone in the menu, and send it. You can also simply tell people the room code.</p></div>
+</details>
+<details><summary>Who can enter my room?</summary>
+<div>
+<p>Anyone who knows or guesses the room code. There is no public list of rooms. It is best to pick a code that is hard to guess, and not to enter anything confidential.</p></div>
+</details>
+<details><summary>What can the host do?</summary>
+<div>
+<p>The host reveals the cards, starts rounds, picks the card deck and sets the topic. The host can remove people and hand over the role. If the host leaves the room, someone else takes over automatically.</p></div>
+</details>
+<h2>Estimating</h2>
+<details><summary>What do the numbers mean?</summary>
+<div>
+<p>They compare tasks with each other: an 8 takes clearly more effort than a 3. They are not hours. First agree on a familiar task as your yardstick.</p></div>
+</details>
+<details><summary>Which card deck should I use?</summary>
+<div>
+<p>If in doubt, “Fibonacci (Scrum basic)”. T-shirt sizes work well for a first, rough estimate.</p></div>
+</details>
+<details><summary>What do the special cards mean?</summary>
+<div>
+<p>The question mark says that you cannot estimate. The cup stands for a break. Other cards point to a need to talk, risks or dependencies. The host decides which ones are available. They do not count towards the average.</p></div>
+</details>
+<details><summary>What do average, median, range and consensus tell me?</summary>
+<div>
+<ul>
+<li><b>Average:</b> the mean of all numbers</li>
+<li><b>Median:</b> the estimate in the middle, not affected by outliers</li>
+<li><b>Range:</b> lowest to highest estimate</li>
+<li><b>Consensus:</b> at least two people estimated, and all chose the same number</li></ul>
+</div>
+</details>
+<details><summary>What is “Hard mode”?</summary>
+<div>
+<p>The host can then only reveal once everyone has picked a card. With “Auto-reveal”, the cards are revealed as soon as everyone has picked a number.</p></div>
+</details>
+<h2>Leaving and coming back</h2>
+<details><summary>What happens if I reload the page?</summary>
+<div>
+<p>In the same browser you return to your room, and your card is kept too.</p></div>
+</details>
+<details><summary>Is the history kept?</summary>
+<div>
+<p>Only as long as the room exists. The host can export the history as a file before that. It contains topics and results, but no names and no individual votes.</p></div>
+</details>
+<details open="open"><summary>When is a room deleted?</summary>
+<div>
+<p>Immediately when the host closes it. Otherwise 48 hours after someone was last in the room.</p>
+<p>If the server is updated or restarted, running rooms end as well.</p></div>
+</details>
+<details><summary>It does not work. What can I do?</summary>
+<div>
+<p>Reload the page and check the room code. Some company networks block the connection it needs (WebSocket). In that case try a different network.</p></div>
+</details>
+<div th:if="${persist}">
+<h2 id="permanent-rooms">Permanent rooms</h2>
+<details><summary>What is a permanent room?</summary>
+<div>
+<p>A permanent room is your team's own room that is still there next time. It keeps the room code, your settings (card deck, special cards, auto-reveal) and the history of your rounds.</p>
+<p>There is no account and no sign-up. A quick room works exactly as before.</p></div>
+</details>
+<details><summary>How do I make my room permanent?</summary>
+<div>
+<p>Only the host can do this. Open the menu in your room and choose “Make this room permanent”. You pick a PIN and save a recovery code. That takes about half a minute, and the current round is not interrupted.</p></div>
+</details>
+<details><summary>What is the PIN for?</summary>
+<div>
+<p>The PIN has six digits. Everyone who joins a permanent room needs it, because the room code alone is not enough. This keeps people out who just guess a code.</p>
+<p>You can copy the invitation with or without the PIN. A link with the PIN lets your team in with one click, so treat it like a key and share it only inside your team.</p>
+<p>Be realistic about it: the PIN is a lock on the door, not a safe. It keeps out the curious. It is not meant for secrets. After several wrong tries, the room asks to wait for a while.</p></div>
+</details>
+<details><summary>What is the recovery code?</summary>
+<div>
+<p>Think of it as the spare key for running the room. It looks like this: RK7M-4QXD-93TA. You see it exactly once, right after you make the room permanent. Please keep it in a password manager or somewhere safe.</p>
+<p>With the recovery code you can set a new PIN, delete the room or hand the room over to someone else, for example when the Scrum Master changes. It does not let you into the room; that is what the PIN does. So the team can meet without anyone being able to change or delete the room.</p>
+<p>If you lose it, nothing breaks. The room keeps working and the PIN keeps working. You just cannot change the PIN or delete the room yourself anymore, and the room is removed automatically once it has been unused for 180 days. If it is urgent, use the contact in the imprint.</p>
+<p>We only store a fingerprint of the code, not the code itself, so we cannot show it to you again.</p></div>
+</details>
+<details><summary>What exactly is stored?</summary>
+<div>
+<p>Stored: the room code, your settings, the round history (topic, link, result and distribution of up to 100 rounds), and a list of your meetings. For each meeting we note the date, the duration, the number of rounds, the number of participants and their names.</p>
+<p>Never stored: individual votes. Nobody can tell afterwards who voted what, not even we.</p>
+<p>PIN and recovery code are stored only as fingerprints that cannot be turned back into the original.</p>
+<p>The names appear only as “took part”. Only the host sees them, in the export of the room file. We keep the last 200 meetings, and names are removed after 12 months while dates and numbers stay. A note in the room tells everyone that attendance is recorded.</p>
+<p>Topics and links are saved as you typed them. Please do not put confidential or personal data into them.</p></div>
+</details>
+<details><summary>How long is the room kept?</summary>
+<div>
+<p>For 180 days after the last time someone used it. Every visit starts the 180 days again, so a room that meets every two weeks never expires.</p>
+<p>A room that nobody has opened for 180 days is deleted automatically. After that, the room code is free again. The host can also delete the room at any time.</p></div>
+</details>
+<details><summary>We forgot the PIN. What now?</summary>
+<div>
+<p>First ask the person who set the room up. If nobody knows it anymore, use the recovery code to set a new PIN.</p></div>
+</details>
+<details><summary>What happens if saving does not work?</summary>
+<div>
+<p>Your meeting is not affected. The room keeps running, and a small “Not saved” label appears next to the room code. The host can export the history right away to be safe. As soon as saving works again, the label disappears.</p></div>
+</details>
+<details><summary>Why did opening the room take a moment?</summary>
+<div>
+<p>After a longer break, your room has to be loaded first. That can take a few seconds, then settings and history are back. Quick rooms are not affected.</p></div>
+</details>
+</div>
+</th:block>
+</th:block>

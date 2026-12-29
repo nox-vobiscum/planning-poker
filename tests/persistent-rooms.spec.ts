@@ -98,7 +98,7 @@ test.describe('Permanent rooms: landing and create flow', () => {
       await expect(page.locator('[data-pp="later"]')).toBeVisible();
       await expect(page.locator('[data-pp="copyWithPin"]')).toBeVisible();
       await expect(page.locator('[data-pp="copyWithoutPin"]')).toBeVisible();
-      await expect(page.locator('#permForm [data-view="recovery"] a[href="/about#permanent-rooms"]')).toBeVisible();
+      await expect(page.locator('#permForm [data-view="recovery"] a[href="/faq#permanent-rooms"]')).toBeVisible();
       await page.locator('[data-pp="saved"]').check();
       await page.locator('[data-pp="enter"]').click();
       await expect(page).toHaveURL(/\/room\?/);
@@ -499,7 +499,7 @@ test.describe('Permanent rooms: room page, menu and host actions', () => {
       await expect(quick.page.locator('#ppLock')).toBeHidden();
       await quick.page.locator('#historyTab').click();
       await expect(quick.page.locator('#historyQuickHint')).toBeVisible();
-      await expect(quick.page.locator('#historyQuickHint')).toContainText('lost when the room closes');
+      await expect(quick.page.locator('#historyQuickHint')).toContainText('deleted together with the room');
     } finally { await quick.context.close(); }
   });
 });
@@ -612,25 +612,25 @@ test.describe('Permanent rooms: phones and desktop invite entry points', () => {
   });
 });
 
-test.describe('Permanent rooms: About page and languages', () => {
+test.describe('Permanent rooms: information pages and languages', () => {
   for (const language of ['en', 'de'] as const) {
-    test(`About has the Permanent rooms section with collapsible questions (${language})`, async ({ page }) => {
-      await page.goto(`/about?lang=${language}`);
+    test(`FAQ has the Permanent rooms section with collapsible questions (${language})`, async ({ page }) => {
       const en = language === 'en';
-      const section = page.locator('#permanent-rooms');
-      await expect(section.getByRole('heading', { name: en ? 'Permanent rooms' : 'Dauerhafte Räume' })).toBeVisible();
-      await expect(section.locator('details.faq-item')).toHaveCount(10);
-      const recovery = section.locator('#faq-recovery');
-      await expect(recovery.locator('summary')).toHaveText(en ? 'What is the recovery code?' : 'Was ist der Wiederherstellungscode?');
+      await page.goto(`/faq?lang=${language}#permanent-rooms`);
+      const heading = page.locator('#permanent-rooms');
+      await expect(heading).toHaveText(en ? 'Permanent rooms' : 'Dauerhafte Räume');
+      await expect(heading).toBeInViewport();
+      await expect(page.locator('#permanent-rooms ~ details')).toHaveCount(9);
+      const recovery = page.locator('details').filter({ hasText: en ? 'What is the recovery code?' : 'Was ist der Wiederherstellungscode?' });
       await expect(recovery.locator('p')).toHaveCount(4);
       await expect(recovery.locator('p').first()).toBeHidden();
       await recovery.locator('summary').click();
       await expect(recovery.locator('p').first()).toBeVisible();
       await expect(recovery).toContainText(en ? 'spare key' : 'Ersatzschlüssel');
-      await expect(page.locator('[data-i18n="about.features.history.persistent"]'))
-        .toContainText(en ? 'permanently in permanent rooms' : 'in dauerhaften Räumen dauerhaft');
-      await expect(page.locator('[data-i18n="about.features.persistent"]')).toBeVisible();
-      await expect(page.locator('a[href="#permanent-rooms"]')).toBeVisible();
+      await page.goto(`/about?lang=${language}`);
+      await expect(page.locator('.info-article')).toContainText(en ? 'Permanent rooms that keep' : 'Dauerhafte Räume, die');
+      await page.goto(`/privacy?lang=${language}`);
+      await expect(page.locator('.info-article')).toContainText(en ? 'Names are removed after 12 months' : 'Namen werden nach 12 Monaten entfernt');
     });
   }
 

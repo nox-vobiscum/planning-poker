@@ -14,45 +14,34 @@ function contrast(first: string, second: string): number {
 }
 
 for (const theme of ['light', 'dark', 'system']) {
-  test(`about surfaces stay readable and bounded in ${theme}`, async ({ page }, testInfo) => {
+  test(`info page surfaces stay readable and bounded in ${theme}`, async ({ page }, testInfo) => {
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await page.addInitScript(({ theme }) => {
       localStorage.setItem('planningpoker-theme', theme);
     }, { theme });
     for (const width of [375, 1280]) {
       await page.setViewportSize({ width, height: 700 });
-      await page.goto('/about?lang=en');
-      const sections = page.locator('.page-about .about-section');
-      const count = await sections.count();
-      expect(count).toBeGreaterThan(1);
-      const surface = sections.first();
+      await page.goto('/privacy?lang=en');
+      const surface = page.locator('.info-note').first();
       const colors = await surface.evaluate(el => {
-        const card = getComputedStyle(el), text = getComputedStyle(el.querySelector('p')!);
+        const card = getComputedStyle(el), text = getComputedStyle(el.querySelector('li')!);
         return { background: card.backgroundColor, text: text.color, border: card.borderTopStyle };
       });
       const bodyBackground = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
+      const muted = await page.locator('.info-article dd').first().evaluate(el => getComputedStyle(el).color);
       expect(colors.background).not.toBe(bodyBackground);
       expect(colors.border).toBe('solid');
       expect(contrast(colors.background, colors.text)).toBeGreaterThanOrEqual(4.5);
-      await expect(page.locator('.page-about .about-intro')).toHaveCSS('background-image', /linear-gradient/);
-      await expect(surface).toHaveCSS('animation-duration', '0s');
-      await expect(surface).toHaveCSS('transition-duration', '0s');
+      expect(contrast(bodyBackground, muted)).toBeGreaterThanOrEqual(4.5);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      const intro = (await page.locator('.page-about .about-intro').boundingBox())!;
-      const first = (await sections.first().boundingBox())!;
-      const last = (await sections.last().boundingBox())!;
-      expect(intro.y + intro.height).toBeLessThan(first.y);
-      expect(first.y + first.height).toBeLessThan(last.y);
-      await sections.last().scrollIntoViewIfNeeded();
-      await expect(sections.last()).toBeInViewport();
       if (width === 375 && theme !== 'system') {
-        await page.screenshot({ path: testInfo.outputPath(`${theme}-about.png`), fullPage: true, animations: 'disabled' });
+        await page.screenshot({ path: testInfo.outputPath(`${theme}-privacy.png`), fullPage: true, animations: 'disabled' });
       }
     }
     if (theme === 'system') {
-      const before = await page.locator('.page-about .about-section').first().evaluate(el => getComputedStyle(el).backgroundColor);
+      const before = await page.locator('.info-note').first().evaluate(el => getComputedStyle(el).backgroundColor);
       await page.emulateMedia({ colorScheme: 'dark' });
-      const after = await page.locator('.page-about .about-section').first().evaluate(el => getComputedStyle(el).backgroundColor);
+      const after = await page.locator('.info-note').first().evaluate(el => getComputedStyle(el).backgroundColor);
       expect(after).not.toBe(before);
       await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
     }

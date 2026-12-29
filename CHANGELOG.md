@@ -4,6 +4,12 @@ This file summarizes completed product changes.
 
 ## Unreleased
 
+- Add a FAQ page and a privacy page. About, FAQ, Imprint and Privacy now share one plain layout, the same order in the menu and below each page, and shorter, plainer texts in German and English. The imprint is reduced to the disclosure that section 25 of the Austrian Media Act requires.
+- Information pages have one way back that scrolls along. It names the page visited before (room, invitation or start page); a direct visit leads to the start page.
+- Remove Google Analytics completely. No page contacts another provider, and analytics cookies left by earlier versions are deleted on the next visit.
+- Delete quick rooms 48 hours after somebody was last connected (`app.rooms.quick-retention-hours`). Before, an abandoned room stayed in memory until the next restart.
+- Remove room codes and resume proofs from the browser 48 hours after the last use, on the next visit. A room code stays while the PIN of that permanent room is remembered. The names of other participants are no longer written to browser storage.
+- Keep names and room codes out of the server log.
 - Put the room tabs and the join forms on one shared card on the landing page, with the three cards of the brand mark fanned out behind it. The fan is decorative and hidden below 900 px.
 - Fix the room tabs overlapping on phones. Each tab is now as wide as its label needs, and the join card lines up with the card below it.
 - Change the contact address on the imprint page to `kontakt@rbsnet.at`.

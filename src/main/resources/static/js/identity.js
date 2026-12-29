@@ -59,6 +59,7 @@
     if (!valid(value)) throw new Error('Invalid identity response');
     const stored = credential(value);
     memory.set(room, stored);
+    window.PPStorage?.touchRoom(room);
     if (put('localStorage', key(room), stored)) {
       remove('sessionStorage', key(room));
       return 'localStorage';

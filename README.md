@@ -18,7 +18,7 @@ No accounts, no heavy SPA — just fast joins, real-time updates, and a clean UI
   individual Leave room action
 - Participant list with a compact live count of displayed room members
 - Real-time updates for votes, participants, and topic changes
-- Minimal client code and server-rendered HTML; public content pages use Google Analytics
+- Minimal client code and server-rendered HTML; no analytics, no third-party requests
 
 ## Why
 Planning sessions should be fast, predictable, and low-friction.

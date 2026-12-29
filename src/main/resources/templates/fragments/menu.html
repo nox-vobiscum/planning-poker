@@ -212,15 +212,14 @@
       <!-- Information links: last item, after a divider -->
       <nav class="menu-information" th:attr="aria-label=#{menu.information}"
            data-i18n-attr="aria-label:menu.information" aria-label="Information">
-        <a th:href="@{/about}" data-i18n="footer.about">About</a>
-        <a th:href="@{/imprint}" data-i18n="footer.imprint">Imprint</a>
+        <th:block th:replace="~{fragments/room-return :: infoLinks}"></th:block>
       </nav>
     </div>
   </div>
 
 
     <!-- Load JS -->
-  <script defer src="/js/menu.js?v=55"></script>
+  <script defer src="/js/menu.js?v=56"></script>
   <script defer src="/js/specials-bridge.js?v=3"></script>
 
 </th:block>

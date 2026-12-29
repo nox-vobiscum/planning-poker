@@ -10,15 +10,16 @@ test('imprint is public, bilingual and linked from the shared footer', async ({ 
   await expect(page.locator('main').getByText('Roland B. Seper', { exact: false })).toBeVisible();
   await expect(page.getByRole('link', { name: 'kontakt@rbsnet.at' })).toHaveAttribute('href', 'mailto:kontakt@rbsnet.at');
   await expect(page.locator('.tbx-tools a')).toHaveText(['easyTimer', 'NoxPoll', 'Planning Poker']);
-  await expect(page.locator('.tbx-legal a')).toHaveText(['Imprint']);
+  await expect(page.locator('.tbx-legal a')).toHaveText(['Imprint', 'Privacy']);
 
   await page.locator('#menuButton').click();
   await page.locator('#menuLangDE').click();
   await page.keyboard.press('Escape');
   await expect(page).toHaveTitle("Impressum | RBS' Planning Poker");
   await expect(page.locator('h1')).toHaveText('Impressum');
-  await expect(page.getByText('Medieninhaber, Betreiber und für den Inhalt verantwortlich')).toBeVisible();
-  await expect(page.locator('.tbx-legal a')).toHaveText(['Impressum']);
+  await expect(page.getByRole('heading', { name: 'Medieninhaber und Betreiber' })).toBeVisible();
+  await expect(page.locator('main')).toContainText('§ 25 Mediengesetz');
+  await expect(page.locator('.tbx-legal a')).toHaveText(['Impressum', 'Datenschutz']);
 });
 
 test('imprint offers the contextual return to an active room', async ({ page }) => {
@@ -35,6 +36,7 @@ test('shared footer links to the imprint and the page remains usable on mobile',
   for (const path of ['/', '/about', '/invite', '/room?roomCode=footer-check&participantName=Check']) {
     await page.goto(path);
     await expect(page.locator('.tbx-legal a[href="/imprint"]')).toHaveCount(1);
+    await expect(page.locator('.tbx-legal a[href="/privacy"]')).toHaveCount(1);
   }
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/imprint?lang=en');

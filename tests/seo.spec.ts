@@ -55,6 +55,17 @@ for (const lang of ['en', 'de']) {
   }
 }
 
+test('every information page has its own title, description and canonical address', async ({ page }) => {
+  const seen = new Set<string>();
+  for (const path of ['/about', '/faq', '/imprint', '/privacy']) {
+    await page.goto(`${path}?lang=de`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', origin + path);
+    seen.add(await page.title());
+    seen.add((await page.locator('meta[name="description"]').getAttribute('content'))!);
+  }
+  expect(seen.size).toBe(8);
+});
+
 test('room and room invitations are noindex without public metadata', async ({ page }) => {
   for (const path of ['/room?roomCode=seo-check&participantName=Seo',
     '/room?roomCode=seo-check', '/invite?roomCode=seo-check']) {
@@ -91,7 +102,7 @@ test('crawl files and social image are served correctly', async ({ request, page
       urls: Array.from(doc.querySelectorAll('loc')).map(el => el.textContent) };
   }, xml);
   expect(parsed).toEqual({ errors: 0, namespace: 'http://www.sitemaps.org/schemas/sitemap/0.9',
-    urls: [origin + '/', origin + '/about', origin + '/imprint'] });
+    urls: ['/', '/about', '/faq', '/imprint', '/privacy'].map(path => origin + path) });
   const image = await request.get('/assets/branding/pwa/icon-512x512.png');
   expect(image.status()).toBe(200);
   expect(image.headers()['content-type']).toContain('image/png');
@@ -121,7 +132,7 @@ test('product branding is consistent in both languages and manifest', async ({ p
       await expect(page.locator('.app-brand img')).toHaveCount(1);
       await expect(page.locator('.container img[src*="brandmark-rbs"]')).toHaveCount(0);
       if (path === '/about') {
-        await expect(page.locator('[data-i18n="about.intro"]')).toContainText("RBS' Planning Poker");
+        await expect(page.locator('h1')).toHaveText(lang === 'en' ? 'About Planning Poker' : 'Über Planning Poker');
       } else {
         if (path === '/') {
           await page.locator('#menuButton').click();

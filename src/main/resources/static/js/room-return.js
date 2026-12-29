@@ -3,6 +3,21 @@
   'use strict';
   const key = 'pp-room-return';
   const tabKey = 'pp-room-return-tab';
+  // Page visited before the information pages: 'home', 'room' or the address of the invitation.
+  const originKey = 'pp-info-origin';
+
+  function rememberOrigin(origin) {
+    try { sessionStorage.setItem(originKey, origin); } catch {}
+  }
+
+  function rememberThisPage() {
+    if (location.pathname === '/' || location.pathname === '/home') rememberOrigin('home');
+    else if (location.pathname === '/invite') rememberOrigin(location.pathname + location.search);
+  }
+
+  function origin() {
+    try { return sessionStorage.getItem(originKey) || ''; } catch { return ''; }
+  }
 
   function tabId() {
     try {
@@ -42,6 +57,7 @@
     window.name = 'pp-room-return:' + id;
     const url = '/room?roomCode=' + encodeURIComponent(roomCode) + '&participantName=' + encodeURIComponent(participantName);
     try { sessionStorage.setItem(key, JSON.stringify({ roomCode, participantName, url, tabId: id })); } catch {}
+    rememberOrigin('room');
   }
 
   function render() {
@@ -58,7 +74,26 @@
     });
   }
 
+  // Information pages always offer a way back; a direct visit leads to the start page.
+  function renderInfo() {
+    const row = document.querySelector('.info-return');
+    if (!row) return;
+    const context = read();
+    const from = origin();
+    let kind = 'start', href = '/';
+    if (from === 'room' && context) { kind = 'room'; href = context.url; }
+    else if (/^\/invite(\?|$)/.test(from)) { kind = 'invite'; href = from; }
+    else if (from === 'home') kind = 'home';
+    row.querySelector('a').href = href;
+    row.querySelector('.room-return-name').textContent = kind === 'room' ? context.roomCode : '';
+    row.querySelectorAll('[data-return]').forEach(part => { part.hidden = part.dataset.return !== kind; });
+  }
+
+  function start() { render(); renderInfo(); }
+
   window.PPRoomReturn = Object.freeze({ remember, clear });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render);
-  else render();
+  // pageshow also covers pages that the browser restores with its Back button.
+  window.addEventListener('pageshow', rememberThisPage);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
 })();

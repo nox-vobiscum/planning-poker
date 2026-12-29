@@ -27,7 +27,7 @@ accounts, registry packages or filesystem paths. FTPS room paths are unchanged.
 
 **Hosting:** Koyeb (PaaS)  
 **DNS:** Cloudflare DNS-only; HTTP proxy/CDN disabled
-**Persistence:** FTPS (DomainFactory)  
+**Persistence:** FTPS (ALL-INKL)  
 **Domain:** https://planning-poker.at/
 
 ### Deployment Architecture
@@ -52,7 +52,7 @@ accounts, registry packages or filesystem paths. FTPS room paths are unchanged.
                ▼
 ┌──────────────────────────────────────────────┐
 │        FTPS File Storage                     │
-│  (DomainFactory)                             │
+│  (ALL-INKL)                                  │
 │  - Room Snapshots                            │
 └──────────────────────────────────────────────┘
 ```

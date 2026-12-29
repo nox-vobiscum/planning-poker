@@ -899,6 +899,7 @@
       renderTopic();
       renderHistory();
       renderAutoReveal();
+      settleNewRound();
 
       requestAnimationFrame(function () { syncMenuFromState(); syncSequenceInMenu(); syncSpecialsPaletteFromState(); });
       if (!document.documentElement.hasAttribute('data-ready')) {
@@ -1400,12 +1401,10 @@
     }
 
     const revealBtn = $('#revealButton');
-    const resetBtn  = $('#resetButton');
     const hardGateOK = !state.hardMode || allEligibleVoted();
 
     // Optimistic: until host is known, do not hide the reveal button.
     const showReveal = (!state.votesRevealed && (state.isHost || !state._hostKnown));
-    const showReset  = ( state.votesRevealed && state.isHost);
 
     if (revealBtn) {
       revealBtn.hidden   = !showReveal;
@@ -1424,9 +1423,7 @@
       }
     }
 
-    if (resetBtn) {
-      resetBtn.hidden = !showReset;
-    }
+    renderRoundActions();
     const dock = $('.vote-dock');
     if (dock) {
       // Nothing to show for guests once the result is revealed (the cards are hidden then).
@@ -1436,6 +1433,39 @@
     renderVoteMeta();
     updateCardScroller();
   } // end renderCards()
+
+  // New-round actions (host, revealed state only). With a topic the host has to decide between keeping and
+  // removing it; without one there is nothing to decide and a single button remains.
+  function renderRoundActions() {
+    const same = $('#resetButton');
+    const fresh = $('#resetNewTopicButton');
+    const show = !!(state.votesRevealed && state.isHost);
+    const choice = show && !!(state.topicLabel || state.topicUrl);
+    if (same) {
+      const key = choice ? 'button.reset.sameTopic' : 'button.reset';
+      same.hidden = !show;
+      if (same.getAttribute('data-i18n') !== key) {
+        same.setAttribute('data-i18n', key);                       // later language switches use the same key
+        same.setAttribute('data-i18n-attr', 'title:' + key + '.hint');
+        same.textContent = t(key, choice ? 'New round, same topic' : 'New round');
+        same.title = t(key + '.hint', '');
+      }
+    }
+    if (fresh) fresh.hidden = !choice;
+    const row = $('.vote-actions');
+    if (row) row.classList.toggle('has-topic-choice', choice);
+  }
+
+  // Runs after the whole room is rendered: the card group is hidden (not focusable) before that.
+  function settleNewRound() {
+    if (state.votesRevealed || !newRoundPending) return;
+    endNewRoundPending();
+    newRoundStartedAt = Date.now();
+    // The used button is gone now: continue in the vote area. The group itself takes the focus, not a card,
+    // so a second Enter does not cast a vote.
+    const grid = $('#cardGrid');
+    if (grid) grid.focus({ preventScroll: true });
+  }
 
   // Keep the result announcement localized and outside the hidden visual row.
   function announceResultForSR() {
@@ -1754,6 +1784,7 @@
 
     // Ensure a single delegate is bound
     ensureTopicDelegates();
+    renderRoundActions(); // the choice depends on whether a topic is set
 
     const ticketLink = row.querySelector('#topicTicketLink');
 
@@ -2275,15 +2306,46 @@
 
   /*** ---------- Global actions ---------- ***/
   function revealCards() {
+    // Tail of a double click on a new-round button; with a vote in the new round the reveal is intended.
+    if (Date.now() - newRoundStartedAt < DOUBLE_CLICK_GUARD_MS && mySelectedValue() == null && !voteCounts().voted.length) return;
     if (state.hardMode && !allEligibleVoted()) {
       showToast(t('reveal.gate', isDe() ? 'Erst aufdecken, wenn alle gewählt haben.' : 'Reveal only after everyone voted.'));
       return;
     }
     send('revealCards');
   }
-  function resetRoom() { send('resetRoom'); }
+  // Starting a round is locked from the click until the new state arrives (the timeout covers a lost command).
+  // The reveal button then appears in the same place, so it ignores the tail of a double click as well.
+  const NEW_ROUND_TIMEOUT_MS = 3000;
+  const DOUBLE_CLICK_GUARD_MS = 400;
+  let newRoundPending = null;
+  let newRoundStartedAt = 0;
+  function setRoundActionsDisabled(on) {
+    ['#resetButton', '#resetNewTopicButton'].forEach(function (sel) { const b = $(sel); if (b) b.disabled = on; });
+  }
+  function endNewRoundPending() {
+    clearTimeout(newRoundPending);
+    newRoundPending = null;
+    setRoundActionsDisabled(false);
+  }
+  function startNewRound(command) {
+    if (!state.votesRevealed || newRoundPending) return;
+    newRoundPending = setTimeout(endNewRoundPending, NEW_ROUND_TIMEOUT_MS);
+    setRoundActionsDisabled(true);
+    send(command);
+  }
+  function resetRoom() { startNewRound('resetRoom'); }
+  function resetRoomClearTopic() {
+    if (state.votesRevealed && !newRoundPending && state.topicEditing) { // an open edit of the old topic is dropped too
+      state.topicEditing = false;
+      state._topicDraft = null;
+      renderTopic();
+    }
+    startNewRound('resetRoomClearTopic');
+  }
   window.revealCards = revealCards;
   window.resetRoom   = resetRoom;
+  window.resetRoomClearTopic = resetRoomClearTopic;
 
   /*** ---------- Toast & copy helpers ---------- ***/
   function showToast(msg, ms) {

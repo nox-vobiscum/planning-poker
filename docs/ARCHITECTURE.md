@@ -424,7 +424,8 @@ instance, so a recreated room with the same code cannot accept an old proof.
 | `rename:<newName>` | Self | Rename current participant |
 | `vote:<name>:<value>` | Self | Cast a vote |
 | `revealCards` | Host | Reveal all votes |
-| `resetRoom` | Host | Reset voting round |
+| `resetRoom` | Host | Start the next round, keep the topic (ignored unless a result is shown) |
+| `resetRoomClearTopic` | Host | Start the next round and clear topic label and link (ignored unless a result is shown) |
 | `sequence:<seqId>` | Host | Change card sequence |
 | `topicSave:<text>` | Host | Save topic (auto-extracts JIRA links) |
 | `topicClear` | Host | Clear topic |
@@ -716,7 +717,7 @@ Decided with the Product Owner (2026-12): the result computed at the moment of "
   then count.
 - Members who were inactive, spectating or absent at the reveal are not part of the result.
 - Votes (and spectator-independent late joiners' votes) sent after the reveal are ignored server-side until
-  "Start new round"; `GameService.setVote` only refreshes the sender's presence.
+  the next round starts; `GameService.setVote` only refreshes the sender's presence.
 - The state payload is built under the room monitor and reads the frozen snapshot once, so `votesRevealed`,
   per-participant `counted`/`vote` and `result` are always consistent. `currentHistorySeq` names the history
   entry written by this reveal (0 otherwise); the client marks only that entry as "live" until reset.
@@ -736,7 +737,7 @@ Decided with the Product Owner (concept round "History", 2026-12):
 - If the previous entry has an identical, non-empty topic label and link, it is overwritten and its round
   counter incremented. Any change of topic text or link, or an empty topic, creates a new entry. No further
   duplicate detection (no business-critical decision depends on it).
-- The entry is written once at the reveal and is not recalculated afterwards; the entry of the current round is marked "live" until "Start new round".
+- The entry is written once at the reveal and is not recalculated afterwards; the entry of the current round is marked "live" until the next round starts.
 - "Remember history" (host, default on) replaces the former topic visibility switch; when off nothing is
   recorded and existing entries stay. The legacy `topicVisible` stored setting is ignored.
 - Export is client-side and host-only: CSV (semicolon, UTF-8 BOM, decimal separator by UI language,

@@ -106,7 +106,7 @@
     <div class="vote-dock">
       <!-- Card grid (disabled after reveal via JS; hidden while the result is shown) -->
       <div class="card-scroller" id="cardScroller">
-        <div class="card-grid" id="cardGrid" role="group"
+        <div class="card-grid" id="cardGrid" role="group" tabindex="-1"
              th:attr="aria-label=#{room.cards.scroll}" aria-label="Cards – swipe sideways for more"
              data-i18n-attr="aria-label:room.cards.scroll"></div>
         <!-- Small screens only: visible hint that the card row scrolls sideways (iOS hides scrollbars). -->
@@ -124,9 +124,15 @@
 
         <button type="button" id="resetButton" class="button" hidden
                 th:text="#{button.reset}" data-i18n="button.reset"
-                th:attr="title=#{button.reset},aria-label=#{button.reset}"
-                data-i18n-attr="title:button.reset;aria-label:button.reset"
+                th:attr="title=#{button.reset.hint}"
+                data-i18n-attr="title:button.reset.hint"
                 onclick="resetRoom()"></button>
+        <!-- Second choice after the reveal, only while a topic is set (room.js); #resetButton then keeps the topic. -->
+        <button type="button" id="resetNewTopicButton" class="button" hidden
+                th:text="#{button.reset.newTopic}" data-i18n="button.reset.newTopic"
+                th:attr="title=#{button.reset.newTopic.hint}"
+                data-i18n-attr="title:button.reset.newTopic.hint"
+                onclick="resetRoomClearTopic()"></button>
 
         <span id="waitingHint" class="waiting-hint" hidden th:text="#{vote.waitingHost}" data-i18n="vote.waitingHost">Waiting for the host to reveal</span>
         <span id="votedHint" class="voted-count" hidden></span>
@@ -235,7 +241,7 @@
   <div th:replace="~{fragments/persistent :: templates}"></div>
   <script defer th:src="@{/js/identity.js?v=3}"></script>
   <!-- Room connector (bump v-param if clients cache JS) -->
-  <script defer th:src="@{/js/room.js?v=80}"
+  <script defer th:src="@{/js/room.js?v=81}"
           th:attr="data-participant=${participantName},data-room=${roomCode}"></script>
   <script th:if="${persist}" defer th:src="@{/js/persistent-rooms.js?v=1}"></script>
   <script th:if="${persist}" defer th:src="@{/js/persistent-room.js?v=1}"></script>

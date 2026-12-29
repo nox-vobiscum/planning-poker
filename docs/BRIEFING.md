@@ -234,7 +234,7 @@ The authoritative description is the "Room layout" section of `docs/STYLE.md`. I
   (voting) or the result block (after reveal the cards are hidden), then the action row. Right: compact
   participant list.
 - **Phone (768px and below):** stacked content, participants in two columns (one from ten people), and a
-  fixed bottom dock with Reveal / Start new round, the "x / y voted" hint, the own vote and the card row.
+  fixed bottom dock with Reveal / New round (same or new topic), the "x / y voted" hint, the own vote and the card row.
 - **Host participant actions:** the person silhouette is the button (`.participant-more`, `aria-haspopup`)
   that opens `.participant-action-menu` (Make host, spectator toggle, Remove); a bottom sheet on phones.
 - **Round history:** a drawer opened from the edge tab (desktop) or the header icon (phone); decisions in

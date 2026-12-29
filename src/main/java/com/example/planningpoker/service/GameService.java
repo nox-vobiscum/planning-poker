@@ -400,11 +400,26 @@ public class GameService {
         snapshot(room, actor);
     }
 
-    public void reset(String roomCode) {
+    /** Starts the next round for the same topic. */
+    public void reset(String roomCode) { startNextRound(roomCode, false); }
+
+    /** Starts the next round without a topic (label and link are removed together with the votes). */
+    public void resetAndClearTopic(String roomCode) { startNextRound(roomCode, true); }
+
+    /**
+     * Only a revealed round can be followed by a new one. A repeated or late command is ignored, so a double
+     * activation neither clears votes of the round that has just started nor removes a topic entered for it.
+     */
+    private void startNextRound(String roomCode, boolean clearTopic) {
         Room room = getOrCreateRoom(roomCode);
         String actor = null;
         synchronized (room) {
+            if (!room.areVotesRevealed()) return;
             room.reset();
+            if (clearTopic) {
+                room.setTopicLabel(null);
+                room.setTopicUrl(null);
+            }
             Participant host = room.getHost();
             actor = (host != null ? host.getName() : null);
         }

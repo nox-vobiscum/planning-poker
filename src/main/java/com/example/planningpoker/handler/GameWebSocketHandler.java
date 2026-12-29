@@ -285,6 +285,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             switch (payload) {
                 case "revealCards" -> { if (isHost(roomCode, c.name)) gameService.reveal(roomCode); }
                 case "resetRoom"   -> { if (isHost(roomCode, c.name)) gameService.reset(roomCode); }
+                case "resetRoomClearTopic" -> { if (isHost(roomCode, c.name)) gameService.resetAndClearTopic(roomCode); }
 
                 case "intentionalLeave" -> {
                     gameService.exitParticipant(gameService.getRoom(roomCode), c.name);

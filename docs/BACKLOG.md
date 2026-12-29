@@ -167,10 +167,10 @@ The UI is delivered (see CHANGELOG and ARCHITECTURE, "Frontend"). Deliberately s
 
 ---
 
-## [P2] Explicit topic choice when starting a new round ⏳
+## [P2] Explicit topic choice when starting a new round ✅ (implemented locally 2026-12-30, not released)
 **Goal:** Prevent several estimation rounds from being attributed to the same topic by accident, which distorts the history.
 
-**Today:** The host's single reset action starts a new round and keeps the topic, so a forgotten topic silently collects further rounds.
+**Previous behavior:** The host's single reset action started a new round and kept the topic, so a forgotten topic silently collected further rounds.
 
 **Scope**
 - After the cards are revealed, the host gets two distinct actions:
@@ -180,19 +180,25 @@ The UI is delivered (see CHANGELOG and ARCHITECTURE, "Frontend"). Deliberately s
 - The history records each round with the topic it was played under; a round started with a cleared topic is recorded without one until a new topic is entered.
 - Before the reveal, no new-round action is offered (nothing to decide yet).
 
-**UX proposal (to be confirmed with an interactive preview, see playbook P-017)**
+**UX (decided by the product owner on 2026-12-30; replaces the preview)**
 - Show the two actions only in the revealed state, next to each other in the place of today's reset button, so the decision is made at the moment the result is visible.
-- Make the choice a visible, equal-weight decision. Highlight neither as default, because a default is exactly how the mix-up happens today. Alternatively highlight "clear topic" only when the topic is a link, to be decided in the preview.
+- Make the choice a visible, equal-weight decision. Highlight neither as default, because a default is exactly how the mix-up happens today.
 - Mobile (≤600 px): the two actions stack full width above the card dock, with enough spacing to avoid mistaps.
 - No confirmation dialog: both actions are non-destructive in practice (votes are already in the history). Allow no accidental double activation (disable briefly after activation).
 - Keyboard and screen readers: each action has a clear accessible name and description of its effect; focus moves to the vote area after activation.
-- If the topic feature is switched off in the room, only one "new round" action is shown.
+- Without a topic (or with the topic feature off) only one "New round" action is shown.
+- Labels: "New round, same topic" / "New round, new topic" (German: "Neue Runde, gleiches Thema" / "Neue Runde, neues Thema").
 
 **Acceptance**
 - A round can no longer be attributed to an old topic unless the host explicitly chose "same topic".
 - History shows the topic that was actually active for each round.
 - Works with the topic feature on and off, in all deck types, on desktop and mobile; E2E covers both actions.
 - Preview and wording decisions approved by the product owner before implementation.
+
+**Implementation notes**
+- The room has no switch for the topic feature any more (the topic panel is always visible), so "no topic set" is the only single-button case.
+- The new command `resetRoomClearTopic` clears votes and topic in one step. The server ignores both new-round commands unless a result is shown, so a late or repeated command cannot touch the round that has just started.
+- Open point: a topic entered while the result is still shown also leads to the two actions. "Same topic" then keeps the topic just entered, "new topic" removes it.
 
 ---
 

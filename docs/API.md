@@ -519,7 +519,7 @@ revealCards
 #### RESET ROOM
 **Format:** `resetRoom`
 
-**Description:** Reset voting round (host-only)
+**Description:** Start the next round for the same topic (host-only): clears all votes, hides the cards and activates a pending sequence. Ignored unless a result is shown.
 
 **Example:**
 ```
@@ -536,6 +536,13 @@ resetRoom
   ]
 }
 ```
+
+---
+
+#### RESET ROOM AND CLEAR TOPIC
+**Format:** `resetRoomClearTopic`
+
+**Description:** Like `resetRoom`, and removes topic label and link in the same step (host-only). Ignored unless a result is shown.
 
 ---
 

@@ -321,6 +321,18 @@ class IdentityWebSocketHandlerTest {
         assertNull(service.getRoom("room").getParticipant("Guest").getVote());
     }
 
+    @Test void onlyTheHostCanStartARoundAndClearTheTopic() throws Exception {
+        Client host = client(); join(host, "Host");
+        Client guest = client(); join(guest, "Guest");
+        host.send("topicSave:PROJ-1"); host.send("vote:Host:5"); host.send("revealCards");
+        guest.send("resetRoomClearTopic"); guest.send("resetRoom");
+        assertTrue(service.getRoom("room").areVotesRevealed());
+        assertEquals("PROJ-1", service.getRoom("room").getTopicLabel());
+        host.send("resetRoomClearTopic");
+        assertFalse(service.getRoom("room").areVotesRevealed());
+        assertNull(service.getRoom("room").getTopicLabel());
+    }
+
     @Test void transferredHostRightsAreNotReclaimedOnResume() throws Exception {
         Client oldHost = client(); Map<String, Object> proof = join(oldHost, "Host");
         Client next = client(); join(next, "Next");

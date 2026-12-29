@@ -668,7 +668,7 @@ Recorded so that reviews and later changes have a yardstick. Rationale in bracke
 - **Storage stays replaceable:** `RoomStore` plus a versioned JSON schema; FTPS is the first implementation.
 - **History in quick rooms** stays available during the meeting and is deleted together with the room (hint in the history drawer).
 - **Seamless UX:** one switch in the room menu, a short dialog that does not interrupt the round, a quiet status pill. On phones the copy-invite button moves from the chip into an "Invite" menu group at the top (placement to be reviewed by the owner later).
-- **Rollout:** the feature flag stays off in production until FTP credentials and the pepper are configured (see DEPLOYMENT.md).
+- **Rollout:** the feature is enabled in production through the environment; the repository default stays off (see DEPLOYMENT.md).
 - **Still open:** a limit on permanent rooms per owner (only the global cap exists); whether to confirm recovery-code actions with a device token (P2).
 
 ## Key Design Decisions

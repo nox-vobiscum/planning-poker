@@ -12,10 +12,10 @@ Lightweight online planning poker with real-time updates, simple UX, and optiona
 https://planning-poker.at/
 
 **Current production baseline**
-Production commit `17791c6` (2026-12-28): shared Toolbox footer and external
-links that open in new tabs. Live checks verified home, imprint, a quick room
-and the health endpoint at deployment. Recent release history is maintained
-in `CHANGELOG.md`.
+Production commit `da0d8af` (2026-12-29, PR #61): shared information pages, no
+analytics, quick rooms deleted 48 hours after the last connection. The Product
+Owner confirmed the release live. Persistent rooms are enabled in production.
+Recent release history is maintained in `CHANGELOG.md`.
 
 ---
 
@@ -64,7 +64,7 @@ in `CHANGELOG.md`.
 - **Base config:** `application.properties`  
 - **Profiles:** currently minimal; prod runs with app defaults (DB off); local profile available for H2 if ever needed for local experiments.  
 - **Persistence master switch:**  
-  `features.persistentRooms.enabled=false` (**current default**; the persistent-room API answers 404)  
+  `features.persistentRooms.enabled=false` (**default in the repository**; the persistent-room API answers 404). Production overrides it with an environment variable and has the feature on.  
 - **Persistent-room tunables:** `app.persistence.retention-days`, `max-rooms`, `debounce-ms`, `session-idle-minutes`,
   `max-sessions`, `name-retention-days`, `sweep-time`; store via `app.storage.mode=ftps|memory|none`; pepper via
   `app.security.password.pepper` (required when the feature is on).

@@ -4,6 +4,8 @@ This file summarizes completed product changes.
 
 ## Unreleased
 
+## 2026-12-29
+
 - Add a FAQ page and a privacy page. About, FAQ, Imprint and Privacy now share one plain layout, the same order in the menu and below each page, and shorter, plainer texts in German and English. The imprint is reduced to the disclosure that section 25 of the Austrian Media Act requires.
 - Information pages have one way back that scrolls along. It names the page visited before (room, invitation or start page); a direct visit leads to the start page.
 - Remove Google Analytics completely. No page contacts another provider, and analytics cookies left by earlier versions are deleted on the next visit.
@@ -13,11 +15,11 @@ This file summarizes completed product changes.
 - Put the room tabs and the join forms on one shared card on the landing page, with the three cards of the brand mark fanned out behind it. The fan is decorative and hidden below 900 px.
 - Fix the room tabs overlapping on phones. Each tab is now as wide as its label needs, and the join card lines up with the card below it.
 - Change the contact address on the imprint page to `kontakt@rbsnet.at`.
-
-- Give the landing page the top shared with the other Toolbox apps: claim and punchline, an accent-coloured dot after the wordmark, a 26 px brand with a 32 px mark, and a short explanation line in the join card. The search heading in the explainer is now a second-level heading.
+- Production commit `da0d8af` (PR #61), together with PRs #57, #59 and #60 of the same day. The Product Owner confirmed the release live. The live privacy page names Koyeb in Frankfurt and ALL-INKL and shows the section on permanent rooms.
 
 ## 2026-12-28
 
+- Give the landing page the top shared with the other Toolbox apps: claim and punchline, an accent-coloured dot after the wordmark, a 26 px brand with a 32 px mark, and a short explanation line in the join card. The search heading in the explainer is now a second-level heading. Production commit `291fc5e` (PR #55).
 - Replace the footer with the shared Toolbox footer (easyTimer, NoxPoll, Planning Poker, credit, imprint). Home and About remain in the header and menu.
 - Open links to the other Toolbox apps and the external credit sites in new tabs. Internal footer links remain in the current tab.
 

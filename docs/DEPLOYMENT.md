@@ -690,7 +690,11 @@ as a separate infrastructure change with WebSocket and cache validation.
 
 ## Persistent rooms rollout
 
-Persistent rooms stay off (`features.persistentRooms.enabled=false`) until the platform is prepared.
+**Status (2026-12-29):** enabled in production, stored on ALL-INKL web space, as stated by the Product Owner. The live privacy page shows the section that renders only with the flag on. Results of the client IP check and the manual FTPS checks below are not recorded here.
+
+The repository default stays off (`features.persistentRooms.enabled=false`); a new environment needs the settings below first.
+
+**A merge to `main` deploys.** Koyeb rebuilds after every merge, documentation included. The restart deletes all open quick rooms; permanent rooms are kept.
 
 **Environment (production):**
 ```

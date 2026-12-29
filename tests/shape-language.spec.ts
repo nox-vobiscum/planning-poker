@@ -24,7 +24,7 @@ for (const theme of ['light', 'dark', 'system']) {
 
           expect((await measure('#nameInput')).radius).toBe('14px');
           expect((await measure('#joinForm .button')).radius).toBe('14px');
-          expect((await measure('#joinForm')).radius).toBe('20px');
+          expect((await measure('.landing-card')).radius).toBe('20px');
 
           const trigger = page.locator('#menuButton');
           await trigger.focus();

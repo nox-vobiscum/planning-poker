@@ -366,7 +366,7 @@ strong{color:var(--text-strong)}
 .page-landing .join-form .form-actions{width:100%;margin-top:.15rem}
 .page-landing .join-form .form-actions .button{display:block;width:100%;min-height:48px;margin-top:0}
 
-:root .page-landing .join-form{
+:root .page-landing .landing-card{
   padding:1.3rem;border:1px solid var(--ui-surface-border);
   border-radius:var(--ui-large-radius);background:var(--ui-surface);
   box-shadow:var(--ui-shadow-sm);
@@ -1878,4 +1878,32 @@ body:not(.page-room) .app-header{border-bottom:1px solid var(--border)}
   .landing-hero h1{font-size:28px}
   .landing-hero p{font-size:16px}
   .page-landing .join-form .join-lead{margin-bottom:calc(8px - 1.1rem);font-size:13px}
+}
+
+/* Landing: tabs and form share one card, with the brand mark's cards behind it. */
+.landing-stage{position:relative;width:100%;max-width:400px;margin-inline:auto}
+.landing-card{position:relative;z-index:1}
+.landing-card .pp-tabs{max-width:none;margin:0 0 1rem;border:0;background:var(--landing-tabs-track)}
+.landing-card .pp-tab{white-space:nowrap;padding-inline:6px}
+.landing-card .pp-tab[aria-pressed="true"]{background:var(--landing-tabs-active)}
+/* Anchored to the top edge, so the cards stay put when the form height changes. */
+.landing-fan{position:absolute;left:0;top:233px;overflow:visible;pointer-events:none}
+.landing-stage:not(:has(.pp-tabs)) .landing-fan{top:167px}
+.landing-fan rect{stroke-width:1.5}
+.landing-fan .fan-back{fill:#303339;stroke:#50545c}
+.landing-fan .fan-middle{fill:#263650;stroke:#3766ad}
+.landing-fan .fan-front{fill:#3a3f48;stroke:#69707d}
+@media (max-width:900px){.landing-fan{display:none}}
+:root{--landing-tabs-track:var(--field-bg);--landing-tabs-active:var(--panel-2)}
+:root[data-theme="light"]{--landing-tabs-track:var(--panel-2);--landing-tabs-active:#fff}
+:root[data-theme="light"] .landing-fan{filter:drop-shadow(0 8px 14px rgba(30,50,90,.10))}
+:root[data-theme="light"] .landing-fan .fan-back{fill:#dfe2e8;stroke:#d0d4dc}
+:root[data-theme="light"] .landing-fan .fan-middle{fill:#cfdefa;stroke:#bbd0f6}
+:root[data-theme="light"] .landing-fan .fan-front{fill:#fff;stroke:#d3dae6}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme]){--landing-tabs-track:var(--panel-2);--landing-tabs-active:#fff}
+  :root:not([data-theme]) .landing-fan{filter:drop-shadow(0 8px 14px rgba(30,50,90,.10))}
+  :root:not([data-theme]) .landing-fan .fan-back{fill:#dfe2e8;stroke:#d0d4dc}
+  :root:not([data-theme]) .landing-fan .fan-middle{fill:#cfdefa;stroke:#bbd0f6}
+  :root:not([data-theme]) .landing-fan .fan-front{fill:#fff;stroke:#d3dae6}
 }

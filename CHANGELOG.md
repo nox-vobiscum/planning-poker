@@ -6,6 +6,7 @@ This file summarizes completed product changes.
 
 - Allow spaces, umlauts and special characters in the names of permanent rooms (for example "Büro Team 1 & Team 2"), so that a quick room with such a name can be made permanent. Only invisible characters are refused. Implemented locally, not released.
 - Fix joining through a form with a `+` in the room name or the own name: it became a space, so "Team 1+2" opened another room. Implemented locally, not released.
+- Keep the screen of phones and tablets on while a room is in use. On by default, pauses after 20 minutes without activity, and can be switched off in the menu below Participation. Implemented locally, not released.
 - Show the room name in the header row on phones (up to 600 px) and remove the separate bar with the own name and the room name. Long names shrink from 16 to 12 px, then use two lines; a tap shows the full name, the own name and the room status. The own row in the participant list carries a "You" tag. Phones copy the invite link from the menu only. Implemented locally, not released.
 - List participants in one column on small screens as soon as a name would be cut off, so that similar names stay distinguishable. Implemented locally, not released.
 - Keep the close button of the round history on the screen at 320 px. Implemented locally, not released.

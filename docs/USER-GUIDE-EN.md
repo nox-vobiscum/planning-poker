@@ -91,6 +91,10 @@ Room lifetime and recoverability depend on server configuration. The server can 
 
 On public pages, a “Return to room” link can appear in the same browser tab while a valid return target is stored (on the About page also above the closing call-to-action). “Leave room” exits only your session. The host action “Close room for everyone” ends the session for everyone.
 
+## Keep screen on (phones and tablets)
+
+In a room, the screen of phones and tablets stays on so that the device does not lock during estimation. After 20 minutes without activity in the room it may turn off again. Switch this off in the menu under “Personal functions” with “Keep screen on”; the browser remembers the choice. The switch only appears if the browser supports the feature (iPhone with iOS 16.4 or later). In Low Power Mode the device may refuse it, and the menu says so.
+
 ## Keyboard operation
 
 There are no global number, reveal or reset shortcuts.

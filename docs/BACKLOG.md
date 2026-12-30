@@ -203,6 +203,20 @@ The UI is delivered (see CHANGELOG and ARCHITECTURE, "Frontend"). Deliberately s
 
 ---
 
+## [P3] Clearer labels for the new-round buttons ⏳
+**Goal:** Make it obvious that the host can run another vote on the same topic. "New round, same topic" may not say that clearly enough.
+
+**Origin:** Product owner idea, 2026-12-30, after the two buttons were built. Needs a design discussion ("grill") with the product owner before any change; no wording is decided.
+
+**To discuss**
+- Wording for the same topic. The product owner's example, explicitly not a decision: "Voting wiederholen" (repeat the vote).
+- Whether the labels should name the action (repeat, next topic) instead of the round, and whether both buttons then still read as a pair of equal weight.
+- The label of the single button (no topic, or topic changed after the reveal).
+- German and English together, one line per button from 320 px up, and the same terms in the hints, in-app guide and user guides.
+- Feedback from using the current labels in production.
+
+---
+
 ## [P3] Mobile: room chip in the header row ⏳
 **Goal:** Give the voting area more height on phones and keep the room identity visible, by moving the room info out of its own bar into the header.
 

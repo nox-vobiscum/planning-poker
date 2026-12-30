@@ -4,6 +4,9 @@ This file summarizes completed product changes.
 
 ## Unreleased
 
+- Show the room name in the header row on phones (up to 600 px) and remove the separate bar with the own name and the room name. Long names shrink from 16 to 12 px, then use two lines; a tap shows the full name, the own name and the room status. The own row in the participant list carries a "You" tag. Phones copy the invite link from the menu only. Implemented locally, not released.
+- List participants in one column on small screens as soon as a name would be cut off, so that similar names stay distinguishable. Implemented locally, not released.
+- Keep the close button of the round history on the screen at 320 px. Implemented locally, not released.
 - Add `.koyebignore` so that merges with only documentation, tests or repository tooling do not redeploy and delete open quick rooms. Not yet confirmed in production.
 - Let the host choose after the reveal between "New round, same topic" and "New round, new topic"; the second one removes the topic and its link. Without a topic, or once the topic was changed after the reveal, there is one button, now called "New round", and the topic stays. A double click starts one round only and does not reveal it. Implemented locally, not released.
 

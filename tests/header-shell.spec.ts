@@ -34,8 +34,8 @@ for (const width of [320, 375, 768, 769, 1280]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await expect(page.locator('#hcLangEN')).toHaveCount(1);
       await expect(page.locator('#menuLangEN')).toHaveCount(1);
-      // The room page adds a history icon next to the menu button on small screens.
-      await expect(header.locator('button:visible')).toHaveCount(name === 'room' && width <= 768 ? 2 : 1);
+      // The room page adds a history icon next to the menu button on small screens and the room name on phones.
+      await expect(header.locator('button:visible')).toHaveCount(name !== 'room' || width > 768 ? 1 : width > 600 ? 2 : 3);
       await trigger.click();
       await expect(page.locator('#appMenuOverlay')).toBeVisible();
       await expect(trigger).toHaveAttribute('aria-expanded', 'true');

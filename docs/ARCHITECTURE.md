@@ -638,8 +638,8 @@ Data handling:
   Delete disabled. Export needs no recovery code and stays open. Closing the tab with a pending code loses it.
 - No page uses analytics or contacts another provider (`tests/analytics.spec.ts`); the privacy page promises this.
 
-Phones (up to 600 px): the copy-link button leaves the room chip (CSS, `body.pp-persist`) and the menu shows the
-self-contained **Invite** group (`#ppMenuInvite`) at the top: copy link, and for the host of a permanent room copy link
+Phones (up to 600 px): `#roomChip` in the header replaces the `.main-info` bar (with its copy-link button) and the menu
+shows the **Invite** group (`#ppMenuInvite`, independent of the feature flag, wired in `room.js`) at the top: copy link, and for the host of a permanent room copy link
 with PIN (asks for the PIN once when this browser does not know it). Desktop keeps the button; the group is hidden
 there. To move the group, move the one `th:replace` line for `menuInvite` in `fragments/menu.html`.
 

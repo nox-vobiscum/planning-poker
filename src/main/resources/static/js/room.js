@@ -513,7 +513,7 @@
           state.connected = true;
           if (identity.yourName) {
             state.youName = identity.yourName;
-            setText('#youName', state.youName);
+            showYouName();
             canonicalizeRoomUrl();
           }
           window.PPStorage?.touchRoom(state.roomCode);
@@ -628,7 +628,7 @@
   function handleMessage(m) {
     switch (m.type) {
       case 'you': {
-        if (m.yourName && m.yourName !== state.youName) { state.youName = m.yourName; setText('#youName', state.youName); }
+        if (m.yourName && m.yourName !== state.youName) { state.youName = m.yourName; showYouName(); }
         window.PPRoomReturn?.remember(state.roomCode, state.youName);
         break;
       }
@@ -1151,6 +1151,8 @@
           left.className = 'participant-icon';
           left.setAttribute('aria-hidden', 'true');
           left.appendChild(participantStatusIcon('person'));
+          // Phones show this tag instead of the silhouette, because the "You are" bar is gone there (styles.css).
+          if (p.name === state.youName) left.dataset.youTag = t('label.youTag', isDe() ? 'Du' : 'You');
         }
         li.appendChild(left);
 
@@ -1162,6 +1164,14 @@
         name.textContent = p.name;
         name.title = p.name;
         identity.appendChild(name);
+
+        if (p.name === state.youName) {
+          li.classList.add('is-you');
+          const you = document.createElement('span');
+          you.className = 'you-label sr-only';
+          you.textContent = t('label.youTag', isDe() ? 'Du' : 'You');
+          identity.appendChild(you);
+        }
 
         if (p.isHost) {
           const crown = document.createElement('span');
@@ -1276,11 +1286,22 @@
         (next || document.getElementById('menuButton'))?.focus({ preventScroll: true });
       }
       ul.classList.toggle('many', list.length >= 10);
+      fitParticipantNames();
       const count = document.getElementById('participantCount');
       if (count) count.textContent = String(ul.querySelectorAll('.participant-row').length);
     } catch (e) {
       console.error('[ROOM] renderParticipants failed', e);
     }
+  }
+
+  /** Small screens: two columns only while every name fits. Cut-off names are too easy to confuse (Christian, Christiane). */
+  function fitParticipantNames() {
+    const ul = participantsRoot();
+    if (!ul) return;
+    ul.classList.remove('long-names');
+    if (!window.matchMedia('(max-width:768px)').matches) return;
+    const cut = Array.from(ul.querySelectorAll('.name')).some(isTextCut);
+    ul.classList.toggle('long-names', cut);
   }
 
   /*** ---------- Heat hue helpers ---------- ***/
@@ -2051,6 +2072,57 @@
     closeHistoryExport();
   }
 
+  function showYouName() {
+    setText('#youName', state.youName);
+    setText('#roomChipYou', state.youName);
+  }
+
+  /*** ---------- Phone header: room name chip ---------- ***/
+  const phoneHeader = window.matchMedia('(max-width:600px)');
+
+  /** True if a single-line text is cut off. scrollWidth is rounded, so a text can lose its end by a fraction of a pixel. */
+  function isTextCut(el) {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return el.scrollWidth > el.clientWidth || range.getBoundingClientRect().width > el.getBoundingClientRect().width + 0.05;
+  }
+
+  /** Largest font size at which the room name fits: one line at 16 and 14 px, up to two lines at 13 and 12 px. */
+  function fitRoomChip() {
+    const name = $('#roomChipName');
+    if (!name || !name.clientWidth) return;
+    for (const size of [16, 14, 13, 12]) {
+      name.style.fontSize = size + 'px';
+      name.classList.toggle('two-lines', size < 14);
+      if (!isTextCut(name) && name.scrollHeight <= name.clientHeight + 1) break;
+    }
+  }
+
+  function setRoomChipOpen(open) {
+    const chip = $('#roomChip'), details = $('#roomChipDetails');
+    if (!chip || !details) return;
+    details.hidden = !open;
+    chip.setAttribute('aria-expanded', String(open));
+  }
+
+  function wireRoomChip() {
+    const chip = $('#roomChip'), details = $('#roomChipDetails'), name = $('#roomChipName');
+    if (!chip || !details || !name) return;
+    chip.addEventListener('click', function () { setRoomChipOpen(details.hidden); });
+    document.addEventListener('click', function (e) {
+      if (!details.hidden && !chip.contains(e.target) && !details.contains(e.target)) setRoomChipOpen(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || details.hidden) return;
+      setRoomChipOpen(false);
+      chip.focus();
+    });
+    phoneHeader.addEventListener('change', function () { setRoomChipOpen(false); });
+    // The free width changes with the viewport, the status icon and the history button.
+    new ResizeObserver(fitRoomChip).observe(name);
+    fitRoomChip();
+  }
+
   /** Header icon for small screens: lives in the shared header, so it is moved there as early as possible. */
   function placeHistoryButton() {
     const button = $('#historyButton');
@@ -2402,6 +2474,12 @@
     }
   }
   function bindCopyLink() {
+    // Phones: the menu's Invite group is the only place to copy the link.
+    $('#ppMenuCopyInvite')?.addEventListener('click', async function () {
+      showToast(await copyText(inviteUrl())
+        ? t('copy.ok', isDe() ? 'Link kopiert' : 'Link copied')
+        : t('copy.fail', isDe() ? 'Kopieren fehlgeschlagen' : 'Copy failed'));
+    });
     const candidates = ['#copyRoomLink','#copyRoomLinkBtn','#copyRoomBtn','.room-with-actions .icon-button','.main-info .icon-button']
       .map(function (sel) { return $(sel); }).filter(Boolean);
     const btn = candidates[0]; if (!btn) return;
@@ -2945,6 +3023,8 @@
 
   async function boot() {
     placeHistoryButton();
+    wireRoomChip();
+    window.addEventListener('resize', fitParticipantNames);
     preloadMessages();
 
     if (state.hardRedirect || identityBlocked) return;

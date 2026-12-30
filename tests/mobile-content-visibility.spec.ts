@@ -1,16 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { COPY_LINK_IN_MENU_MAX_WIDTH, persistentRoomsEnabled } from './utils/env';
+import { COPY_LINK_IN_MENU_MAX_WIDTH } from './utils/env';
 
 for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, height: 667 }, { width: 667, height: 375 }]) {
   test(`mobile content and controls remain reachable at ${width}x${height}`, async ({ page }, testInfo) => {
-    const persistent = await persistentRoomsEnabled();
     await page.setViewportSize({ width, height });
     for (const path of ['/', '/about', '/invite?roomCode=mobile-check', `/room?roomCode=mobile-${width}-${height}-${Date.now()}&participantName=Host`]) {
       await page.goto(path);
       const trigger = page.locator('#menuButton');
       await expect(trigger).toBeVisible();
-      // The room page adds a history icon next to the menu button.
-      await expect(page.locator('.app-header button:visible')).toHaveCount(path.startsWith('/room') ? 2 : 1);
+      // The room page adds a history icon next to the menu button and, on phones, the room name chip.
+      await expect(page.locator('.app-header button:visible')).toHaveCount(path.startsWith('/room') ? (width <= COPY_LINK_IN_MENU_MAX_WIDTH ? 3 : 2) : 1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
       if (path.startsWith('/room')) {
@@ -41,9 +40,8 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, heig
           const dockBox = await dock.boundingBox();
           expect(footerBox!.y + footerBox!.height).toBeLessThanOrEqual(dockBox!.y + 1);
         }
-        // Expected state is derived from the server's feature flag, never from what happens to be visible.
         const copy = page.locator('#copyRoomLink');
-        if (persistent && width <= COPY_LINK_IN_MENU_MAX_WIDTH) {
+        if (width <= COPY_LINK_IN_MENU_MAX_WIDTH) {
           await expect(copy).toBeHidden(); // moved into the menu's Invite group (checked below)
         } else {
           await expect(copy).toBeVisible();
@@ -71,7 +69,7 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, heig
         await page.locator('#closeRoomBtn').scrollIntoViewIfNeeded();
         await expect(page.locator('#closeRoomBtn')).toBeInViewport();
       }
-      if (path.startsWith('/room') && persistent && width <= COPY_LINK_IN_MENU_MAX_WIDTH) {
+      if (path.startsWith('/room') && width <= COPY_LINK_IN_MENU_MAX_WIDTH) {
         await expect(page.locator('#ppMenuCopyInvite')).toBeVisible();
       }
       await page.keyboard.press('Escape');

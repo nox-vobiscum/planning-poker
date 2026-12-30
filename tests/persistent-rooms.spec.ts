@@ -559,10 +559,12 @@ test.describe('Permanent rooms: phones and desktop invite entry points', () => {
       await enterWithGrant(page, roomCode, 'Host', created.grant);
       await waitHostRole(page);
       await expect(page.locator('#copyRoomLink')).toBeHidden();
-      const chip = page.locator('.room-with-actions');
-      await expect(chip.locator('#ppLock')).toBeVisible();
-      await expect(chip.locator('#roomCodeVal')).toHaveText(roomCode);
-      await expect(chip.locator('#ppStatus')).toBeVisible();
+      const chip = page.locator('#roomChip');
+      await expect(chip).toHaveAttribute('data-state', 'saved');
+      await expect(chip.locator('.room-chip-perm')).toBeVisible();
+      await expect(chip.locator('.room-chip-quick')).toBeHidden();
+      await expect(chip.locator('#roomChipName')).toHaveText(roomCode);
+      await expect(chip.locator('.room-chip-saved')).toBeVisible();
       const widths = await chip.evaluate(el => ({ box: el.getBoundingClientRect().width, scroll: el.scrollWidth,
         page: document.documentElement.scrollWidth, view: window.innerWidth }));
       expect(widths.scroll).toBeLessThanOrEqual(Math.ceil(widths.box));

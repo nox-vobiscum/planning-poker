@@ -38,7 +38,7 @@ for (const width of [375, 768, 769, 1280]) {
     await expect(lastMenuLink).toBeInViewport();
     await page.keyboard.press('Tab');
     // Phones start with the Invite group.
-    await expect(page.locator(width <= 600 ? '#ppMenuCopyInvite' : '#menuLangDE')).toBeFocused();
+    await expect(page.locator(width <= 600 ? '#ppMenuShare' : '#menuLangDE')).toBeFocused();
     const specialsToggle = page.locator('#menuSpecialsToggle');
     if (!await specialsToggle.isChecked()) await specialsToggle.click();
     const special = page.locator('#rowSpecialsPick .spc').first();

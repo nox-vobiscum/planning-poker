@@ -184,12 +184,6 @@
   </template>
 </div>
 
-<!-- Room page: dialog shell (content cloned from the templates above) -->
-<div th:fragment="dialogShell" th:if="${persist}" id="ppDialog" class="pp-dialog-overlay" hidden>
-  <div class="pp-dialog-backdrop"></div>
-  <div class="pp-dialog" role="dialog" aria-modal="true" tabindex="-1"></div>
-</div>
-
 <!-- Room page: banners above the topic row -->
 <div th:fragment="roomBanners" th:if="${persist}" id="ppBanners" class="pp-banners">
   <div id="ppWelcome" class="pp-banner" role="status" hidden>
@@ -211,21 +205,6 @@
   <p id="ppAttendance" class="pp-attendance" hidden>
     <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-info"/></svg>
     <span th:text="#{pr.attendance}" data-i18n="pr.attendance">Attendance is recorded: names only, never votes.</span></p>
-</div>
-
-<!-- Menu: Invite group. One self-contained block (phones only) so it can be moved without changes elsewhere. -->
-<div th:fragment="menuInvite" id="ppMenuInvite" class="menu-section menu-section--invite" role="group" aria-labelledby="ppMenuInviteHeading">
-  <h4 id="ppMenuInviteHeading" class="section-title menu-label" th:text="#{menu.invite.title}" data-i18n="menu.invite.title">Invite</h4>
-  <button type="button" id="ppMenuCopyInvite" class="menu-item pp-menu-row">
-    <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-share"/></svg></span>
-    <span class="pp-menu-text"><strong th:text="#{menu.invite.copy}" data-i18n="menu.invite.copy">Copy invite link</strong>
-      <small th:text="#{menu.invite.copy.sub}" data-i18n="menu.invite.copy.sub">Share it with your team</small></span>
-  </button>
-  <button th:if="${persist}" type="button" id="ppMenuCopyInvitePin" class="menu-item pp-menu-row" hidden>
-    <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-lock"/></svg></span>
-    <span class="pp-menu-text"><strong th:text="#{menu.invite.copyPin}" data-i18n="menu.invite.copyPin">Copy invite link with PIN</strong>
-      <small th:text="#{menu.invite.copyPin.sub}" data-i18n="menu.invite.copyPin.sub">One click for your team – share it only inside the team</small></span>
-  </button>
 </div>
 
 <!-- Menu: Permanent room group -->

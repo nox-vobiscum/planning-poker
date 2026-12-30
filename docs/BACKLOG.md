@@ -54,21 +54,6 @@ Status tags:
 
 ---
 
-## [P3] Phone landscape: compact voting dock ⏳
-**Goal:** On a 375 px high landscape viewport the bottom voting dock (Reveal, voted hint, own vote, card row) uses about 40 % of the height. Provide a more compact variant (single row, smaller cards).
-
----
-
-## [P2] Share dialog with link and QR code ⏳
-Requested by the Product Owner on 2026-12-30. The share button opens a small dialog with the invitation link (copy) and a QR code
-of it, for people in the same room or on a shared screen.
-
-- `qr.js` is in the repository but not wired into the room page.
-- Permanent rooms: offer "with / without PIN" for link and QR code, as the copy buttons do.
-- Phones: consider the share sheet of the system (`navigator.share`) as an additional choice.
-
----
-
 ## [P2] Persistent rooms: follow-ups (backend) ⏳
 The backend of persistent rooms is delivered (see CHANGELOG and ARCHITECTURE). Deliberately skipped:
 
@@ -90,7 +75,7 @@ The UI is delivered (see CHANGELOG and ARCHITECTURE, "Frontend"). Deliberately s
 - **Recovery code kept only in this tab** until it is confirmed (sessionStorage); a lost tab loses an unconfirmed code. A reminder email is impossible by design (no addresses).
 - **Reloading an invite page** after the `#pin` fragment was consumed asks for the PIN again (the fragment is removed on purpose).
 - **Firefox and WebKit** were not run for the new spec (Chromium only).
-- **Menu position of the Invite group** is a first placement (top, phones only); the owner will decide the final position. The block is self-contained.
+- **Menu position of the Invite group** (now one entry, “Share room …”) is a first placement (top, phones only); the owner will decide the final position. The block is self-contained.
 - **Export JSON** contains `pinHash` and `recoveryHash` keys with value `null` (backend); harmless, could be dropped from the DTO.
 
 ---

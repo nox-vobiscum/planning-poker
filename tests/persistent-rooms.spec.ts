@@ -538,7 +538,7 @@ test.describe('Permanent rooms: promote a live quick room', () => {
 });
 
 test.describe('Permanent rooms: phones and desktop invite entry points', () => {
-  test('phone: copy-link button leaves the chip, Invite group sits on top of the menu', async ({ browser, request }) => {
+  test('phone: share button leaves the chip, Invite group sits on top of the menu', async ({ browser, request }) => {
     const created = await createViaApi(request);
     const roomCode = created.code;
     const { context, page } = await newPage(browser, { viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
@@ -561,17 +561,19 @@ test.describe('Permanent rooms: phones and desktop invite entry points', () => {
       const first = await page.locator('.menu-panel > *').first().getAttribute('id');
       expect(first).toBe('ppMenuInvite');
       await expect(page.locator('#ppMenuInvite')).toBeVisible();
-      await page.locator('#ppMenuCopyInvite').click();
+      await page.locator('#ppMenuShare').click();
+      const share = page.getByRole('dialog', { name: 'Share room' });
+      await share.getByRole('button', { name: 'Copy link without PIN' }).click();
+      await expect(share.getByRole('status')).toHaveText('Link copied');
       const plain = await page.evaluate(() => navigator.clipboard.readText());
       expect(plain).toMatch(new RegExp(`/invite\\?roomCode=${roomCode}$`));
-      await expect(page.locator('#ppMenuCopyInvitePin')).toBeVisible();
-      await page.locator('#ppMenuCopyInvitePin').click();
       // This browser never typed the PIN (it came in with a grant), so the link with PIN asks for it first.
-      const prompt = page.getByRole('dialog', { name: 'Copy invite link with PIN' });
-      await expect(prompt).toBeVisible();
+      await share.getByRole('button', { name: 'With PIN', exact: true }).click();
+      const prompt = page.getByRole('dialog', { name: 'Share link with PIN' });
       await prompt.locator('input.pp-pin-input').fill(PIN);
-      await prompt.getByRole('button', { name: 'Copy invite with PIN' }).click();
-      await expect(page.locator('#ppDialog')).toBeHidden();
+      await prompt.getByRole('button', { name: 'Continue' }).click();
+      await share.getByRole('button', { name: 'Copy link with PIN' }).click();
+      await expect(share.getByRole('status')).toHaveText('Link copied');
       const withPin = await page.evaluate(() => navigator.clipboard.readText());
       expect(withPin).toMatch(new RegExp(`/invite\\?roomCode=${roomCode}#pin=${PIN}$`));
     } finally { await context.close(); }
@@ -584,12 +586,13 @@ test.describe('Permanent rooms: phones and desktop invite entry points', () => {
       await waitHostRole(page);
       await expect(page.locator('#copyRoomLink')).toBeHidden();
       await ensureMenuOpen(page);
-      await expect(page.locator('#ppMenuCopyInvite')).toBeVisible();
-      await expect(page.locator('#ppMenuCopyInvitePin')).toBeHidden();
+      await page.locator('#ppMenuShare').click();
+      await expect(page.getByRole('dialog', { name: 'Share room' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'With PIN', exact: true })).toBeHidden();
     } finally { await context.close(); }
   });
 
-  test('desktop: copy-link button stays in the chip, Invite group is not shown', async ({ browser }) => {
+  test('desktop: share button stays in the chip, Invite group is not shown', async ({ browser }) => {
     const { context, page } = await newPage(browser, { viewport: { width: 1280, height: 800 } });
     try {
       await page.goto(roomUrlFor('Solo', newRoomCode('DSK')) + '&lang=en', { waitUntil: 'domcontentloaded' });

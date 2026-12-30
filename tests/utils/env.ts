@@ -38,5 +38,5 @@ export async function persistentRoomsEnabled(): Promise<boolean> {
   return (await res.json()).enabled === true;
 }
 
-/** At this width and below the room name sits in the header and the link is copied from the menu's Invite group. */
-export const COPY_LINK_IN_MENU_MAX_WIDTH = 600;
+/** At this width and below the room name sits in the header and the room is shared from the menu's Invite group. */
+export const SHARE_IN_MENU_MAX_WIDTH = 600;

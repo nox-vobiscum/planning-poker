@@ -87,7 +87,8 @@ test('phones copy the invite link from the menu', async ({ browser }) => {
     await page.goto(roomUrlFor('Host', room) + '&lang=en');
     await expect(page.locator('body')).toHaveClass(/is-host/);
     await page.locator('#menuButton').click();
-    await page.locator('#ppMenuCopyInvite').click();
+    await page.locator('#ppMenuShare').click();
+    await page.getByRole('dialog', { name: 'Share room' }).getByRole('button', { name: 'Copy link' }).click();
     await expect.poll(() => page.evaluate(() => (window as unknown as { copied: string }).copied)).toContain(`/invite?roomCode=${room}`);
   } finally { await context.close(); }
 });

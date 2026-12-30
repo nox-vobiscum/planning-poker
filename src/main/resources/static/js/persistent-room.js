@@ -4,7 +4,9 @@
   'use strict';
   const P = window.PPPersist;
   const R = window.PPRoom;
-  if (!P || !R) return;
+  const D = window.PPDialog;
+  if (!P || !R || !D) return;
+  const openDialog = D.open, closeDialog = D.close;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const t = P.t;
@@ -13,65 +15,6 @@
 
   let info = null;            // last persistence object
   let welcomeDone = false;    // the welcome banner is a one-time hint per page load
-
-  /*** ---------- dialog shell ---------- ***/
-  const overlay = $('#ppDialog');
-  const box = overlay && $('.pp-dialog', overlay);
-  let dialogState = null;     // { dismissible, onClose, restore, background }
-
-  function focusables() {
-    return $$('button, a[href], input, select, textarea, [tabindex]', box)
-      .filter(el => !el.disabled && !el.hidden && el.tabIndex >= 0 && el.getClientRects().length);
-  }
-  function openDialog(node, opts = {}) {
-    if (!overlay) return;
-    if (dialogState) closeDialog(true);
-    const menuBtn = $('#menuButton');
-    if (menuBtn && menuBtn.getAttribute('aria-expanded') === 'true') menuBtn.click(); // the menu traps focus while open
-    box.textContent = '';
-    box.append(node);
-    const title = $('.pp-title', node);
-    if (title) { title.id = 'ppDialogTitle'; box.setAttribute('aria-labelledby', 'ppDialogTitle'); }
-    const background = Array.from(document.body.children)
-      .filter(el => el !== overlay && !['SCRIPT', 'STYLE', 'LINK', 'TEMPLATE'].includes(el.tagName))
-      .map(el => ({ el, inert: el.inert }));
-    background.forEach(({ el }) => { el.inert = true; });
-    dialogState = {
-      dismissible: opts.dismissible !== false, onClose: opts.onClose, background,
-      restore: document.activeElement && document.activeElement !== document.body ? document.activeElement : $('#menuButton')
-    };
-    overlay.hidden = false;
-    const first = opts.focus ? $(opts.focus, node) : null;
-    (first || focusables()[0] || box).focus({ preventScroll: true });
-  }
-  function closeDialog(silent) {
-    if (!dialogState) return;
-    const state = dialogState;
-    dialogState = null;
-    state.background.forEach(({ el, inert }) => { el.inert = inert; });
-    overlay.hidden = true;
-    box.textContent = '';
-    if (!silent) {
-      const target = state.restore && state.restore.isConnected ? state.restore : $('#menuButton');
-      if (target && target.focus) target.focus({ preventScroll: true });
-    }
-    if (state.onClose) state.onClose();
-    render();
-  }
-  if (overlay) {
-    document.addEventListener('keydown', event => {
-      if (!dialogState) return;
-      if (event.key === 'Escape' && dialogState.dismissible) { event.preventDefault(); event.stopPropagation(); closeDialog(); return; }
-      if (event.key !== 'Tab') return;
-      const items = focusables();
-      if (!items.length) { event.preventDefault(); box.focus(); return; }
-      const first = items[0], last = items[items.length - 1];
-      if (event.shiftKey && (document.activeElement === first || !items.includes(document.activeElement))) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && (document.activeElement === last || !items.includes(document.activeElement))) { event.preventDefault(); first.focus(); }
-    }, true);
-    $('.pp-dialog-backdrop', overlay).addEventListener('click', () => { if (dialogState && dialogState.dismissible) closeDialog(); });
-  }
-  const dialogRoot = () => (dialogState ? box.firstElementChild : null);
 
   /*** ---------- chip, banners, menu ---------- ***/
   function formatDate(iso) {
@@ -148,9 +91,6 @@
         kept.textContent = t('menu.perm.kept', 'Kept until {date}', { date: formatDate(info.keptUntil) });
       }
     }
-    // menu: Invite group (the PIN link is for the host of a permanent room)
-    const withPin = $('#ppMenuCopyInvitePin');
-    if (withPin) withPin.hidden = !(persistent && host);
   }
   function welcomeDismissed() {
     try { return sessionStorage.getItem('pp-welcome-dismissed:' + CODE().toLowerCase()) === '1'; } catch { return false; }
@@ -163,6 +103,7 @@
     render();
   });
   document.addEventListener('pp:lang-changed', () => setTimeout(render, 0));
+  document.addEventListener('pp:dialog-closed', render);
 
   $('#ppWelcomeClose')?.addEventListener('click', () => {
     $('#ppWelcome').hidden = true;
@@ -194,14 +135,11 @@
   $('#ppMenuExport')?.addEventListener('click', () => { exportRoom(); });
   $('#ppSaveErrorExport')?.addEventListener('click', () => { exportRoom(); });
 
-  /*** ---------- invite links ---------- ***/
-  $('#ppMenuCopyInvitePin')?.addEventListener('click', () => {
-    const pin = P.knownPin(CODE());
-    if (pin) { P.copyWithToast(P.inviteUrl(CODE(), pin)); return; }
-    promptPin({
-      variant: 'invite',
-      onVerified: pin2 => { closeDialog(true); P.copyWithToast(P.inviteUrl(CODE(), pin2)); }
-    });
+  /*** ---------- PIN for the share dialog (share-dialog.js) ---------- ***/
+  window.PPRoomPin = Object.freeze({
+    access: () => (info && info.persistent ? (R.isHost() ? 'host' : 'guest') : 'open'),
+    known: () => P.knownPin(CODE()),
+    ask: (onVerified, onCancel) => promptPin({ variant: 'invite', onVerified, onCancel })
   });
 
   /*** ---------- PIN prompt (also: waking up, storage down) ---------- ***/
@@ -209,7 +147,7 @@
     const node = P.stateNode(kind, onButton);
     openDialog(node, { dismissible: false, focus: '.pp-title' });
   }
-  // opts: { variant: 'join' | 'invite', onVerified(pin, result) }
+  // opts: { variant: 'join' | 'invite', onVerified(pin, result), onCancel() (invite only) }
   function promptPin(opts) {
     const node = P.cloneTpl('ppTplPinPrompt');
     const input = $('.pp-pin-input', node), msg = $('.pp-msg', node), remember = $('[data-pp="remember"]', node);
@@ -218,13 +156,13 @@
     $('[data-pp="code"]', node).textContent = CODE();
     P.bindPin(input);
     if (invite) {
-      $('[data-pp="title"]', node).textContent = t('menu.invite.copyPin', 'Copy invite link with PIN');
-      submit.textContent = t('pr.invite.withPin', 'Copy invite with PIN');
+      $('[data-pp="title"]', node).textContent = t('share.pin.prompt', 'Share link with PIN');
+      submit.textContent = t('share.pin.continue', 'Continue');
       $('[data-pp="rememberRow"]', node).hidden = true;
       $('[data-pp="forgot"]', node).hidden = true;
       const cancel = $('[data-pp="cancel"]', node);
       cancel.hidden = false;
-      cancel.addEventListener('click', () => closeDialog());
+      cancel.addEventListener('click', D.dismiss);
     } else {
       const cancel = $('[data-pp="cancel"]', node);
       cancel.hidden = false;
@@ -243,7 +181,7 @@
       submit.disabled = true;
       const pin = input.value;
       const wasRemembered = remember.checked;
-      const result = await verifyPin(pin, invite);
+      const result = await verifyPin(pin, invite ? opts : null);
       if (result.ok) {
         P.sessionPin(result.code).set(pin);
         if (!invite) {
@@ -259,11 +197,13 @@
       P.showFailure(msg, result);
       if (result.error !== 'PIN_LOCKED') { input.value = ''; input.focus(); }
     });
-    openDialog(node, { dismissible: invite, focus: '.pp-pin-input' });
+    openDialog(node, { dismissible: invite, focus: '.pp-pin-input', onDismiss: opts.onCancel });
     if (opts.error) input.focus();
   }
   // Checks the PIN; for the join prompt the grant is stored, long waits show the "Waking up" state.
-  async function verifyPin(pin, invite) {
+  // inviteOpts: the options of the share dialog's prompt, to ask again after a storage failure.
+  async function verifyPin(pin, inviteOpts) {
+    const invite = !!inviteOpts;
     let woke = false;
     const result = await P.joinRoom(CODE(), pin, () => {
       if (!woke && !invite) { woke = true; stateInDialog('wake'); }
@@ -275,7 +215,7 @@
         if (kind === 'expired') {
           try { sessionStorage.setItem('pp-persist-tab', 'create'); } catch {}
           location.assign('/');
-        } else { promptPin({ variant: invite ? 'invite' : 'join', onVerified: joinVerified }); }
+        } else { promptPin(inviteOpts || { variant: 'join', onVerified: joinVerified }); }
       });
       return { ok: false, handled: true };
     }

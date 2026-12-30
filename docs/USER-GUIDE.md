@@ -5,7 +5,7 @@ Dieses Handbuch beschreibt die aktuelle Bedienung von [planning-poker.at](https:
 ## Schnellstart
 
 1. Wähle auf der Startseite „Raum erstellen“ und gib deinen Namen ein. Ein Raumname ist optional; der Raum bekommt automatisch eine Raum-ID aus 5 Zeichen (zum Beispiel `K7M2P`). Einem bestehenden Raum trittst du unter „Raum beitreten“ mit seiner ID bei, Groß- und Kleinschreibung ist egal.
-2. Teile als Host den Einladungslink über den Teilen-Button neben dem Raumnamen (am Handy im Menü). Den Raumnamen kannst du jederzeit im Menü ändern, die ID bleibt gleich.
+2. Öffne „Raum teilen“ über den Teilen-Button neben dem Raumnamen (am Handy im Menü). Dort kopierst du den Einladungslink, zeigst den QR-Code oder sendest den Link am Handy direkt weiter. Bei dauerhaften Räumen ist „Ohne PIN“ vorausgewählt; nur der Host kann „Mit PIN“ wählen. Den Raumnamen kannst du jederzeit im Menü ändern, die ID bleibt gleich.
 3. Konfiguriere bei Bedarf Schätzthema, Kartensatz, Spezialkarten und automatisches Aufdecken.
 4. Alle aktiv Mitschätzenden wählen verdeckt eine Karte. Die Auswahl kann bis zum Aufdecken geändert werden.
 5. Der Host deckt auf und startet nach der Diskussion eine neue Runde.

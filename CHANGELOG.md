@@ -4,6 +4,11 @@ This file summarizes completed product changes.
 
 ## Unreleased
 
+- Share a room with one dialog: invitation link, QR code and, on phones, the system's own way to send it. In permanent rooms the link and code come without the PIN; the host can add it on purpose. The phone menu has one entry, "Share room …", instead of the copy entries. The QR code is drawn in the browser. Implemented locally, not released.
+- Fix the QR code generator, which produced unreadable codes. It was not in use before. Implemented locally, not released.
+- Fix the share button, which kept the name "Link copied" for screen readers after copying. Implemented locally, not released.
+- Phones held sideways show cards, voting state and "Reveal" in one row at the bottom, now also on phones wider than 768 px, where the button used to lie below the visible area. After the reveal the distribution no longer slides under the participants. Implemented locally, not released.
+- Make the check mark of participants who voted clearly visible in the dark theme, above all on devices set to light. Implemented locally, not released.
 - Fix the icon of the Download button in the history export, which stood above its label. Implemented locally, not released.
 - Set the room details on phones apart from the page behind them with a stronger border and shadow. Implemented locally, not released.
 

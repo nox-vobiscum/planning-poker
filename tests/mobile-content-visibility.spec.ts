@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { COPY_LINK_IN_MENU_MAX_WIDTH } from './utils/env';
+import { SHARE_IN_MENU_MAX_WIDTH } from './utils/env';
 import { newRoomCode } from './utils/env';
 
 for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, height: 667 }, { width: 667, height: 375 }]) {
@@ -10,7 +10,7 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, heig
       const trigger = page.locator('#menuButton');
       await expect(trigger).toBeVisible();
       // The room page adds a history icon next to the menu button and, on phones, the room name chip.
-      await expect(page.locator('.app-header button:visible')).toHaveCount(path.startsWith('/room') ? (width <= COPY_LINK_IN_MENU_MAX_WIDTH ? 3 : 2) : 1);
+      await expect(page.locator('.app-header button:visible')).toHaveCount(path.startsWith('/room') ? (width <= SHARE_IN_MENU_MAX_WIDTH ? 3 : 2) : 1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
       if (path.startsWith('/room')) {
@@ -33,16 +33,17 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, heig
         const action = page.locator('#revealButton:visible, #resetButton:visible');
         const actionBox = await action.boundingBox();
         if (width <= 768) {
-          // Phones: the action row and the card row live in a bottom dock that stays above the footer space.
+          // Phones: the actions and the card row live in a bottom dock that stays above the footer space.
           const cardGridBox = await page.locator('#cardGrid').boundingBox();
-          expect(actionBox!.y + actionBox!.height).toBeLessThanOrEqual(cardGridBox!.y + 1);
+          if (width < height) expect(actionBox!.y + actionBox!.height).toBeLessThanOrEqual(cardGridBox!.y + 1);
+          else expect(cardGridBox!.x + cardGridBox!.width).toBeLessThanOrEqual(actionBox!.x); // held sideways: one row
           const dock = page.locator('.vote-dock');
           expect(await dock.evaluate(el => getComputedStyle(el).position)).toBe('fixed');
           const dockBox = await dock.boundingBox();
           expect(footerBox!.y + footerBox!.height).toBeLessThanOrEqual(dockBox!.y + 1);
         }
         const copy = page.locator('#copyRoomLink');
-        if (width <= COPY_LINK_IN_MENU_MAX_WIDTH) {
+        if (width <= SHARE_IN_MENU_MAX_WIDTH) {
           await expect(copy).toBeHidden(); // moved into the menu's Invite group (checked below)
         } else {
           await expect(copy).toBeVisible();
@@ -55,7 +56,7 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, heig
             const painted = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
             return painted === button || button.contains(painted);
           })).toBe(true);
-          await expect(copy).toHaveAccessibleName(/copy|kopier/i);
+          await expect(copy).toHaveAccessibleName(/^(Share room|Raum teilen)$/);
         }
       }
 
@@ -70,8 +71,8 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, heig
         await page.locator('#closeRoomBtn').scrollIntoViewIfNeeded();
         await expect(page.locator('#closeRoomBtn')).toBeInViewport();
       }
-      if (path.startsWith('/room') && width <= COPY_LINK_IN_MENU_MAX_WIDTH) {
-        await expect(page.locator('#ppMenuCopyInvite')).toBeVisible();
+      if (path.startsWith('/room') && width <= SHARE_IN_MENU_MAX_WIDTH) {
+        await expect(page.locator('#ppMenuShare')).toBeVisible();
       }
       await page.keyboard.press('Escape');
     }

@@ -186,7 +186,7 @@ the first `voteUpdate` of any room contains `persistence` (enabled) or not (disa
 
 - Base path `/api/persistent-rooms`, JSON in and out, `Content-Type: application/json` for bodies. Secrets (PIN,
   recovery code, identity token) are only ever sent in POST bodies, never in URLs or query strings.
-- Room codes in persistent rooms: `[A-Za-z0-9_-]`, 3 to 40 characters, unique ignoring case. Responses carry the
+- Room codes in persistent rooms: `[A-Za-z0-9_-]` and spaces inside the code, 3 to 40 characters, unique ignoring case. Responses carry the
   **canonical `code`** (as created). Use it for the room URL and for the WebSocket `roomCode`.
 - Errors: HTTP status plus `{"error": "<CODE>", ...extra}`. `error` is stable and machine-readable; localise it in the
   UI. Errors and every response that carries a recovery code, a join grant or the exported file are
@@ -199,7 +199,7 @@ the first `voteUpdate` of any room contains `persistence` (enabled) or not (disa
 |---------|------|--------------|---------|
 | `FEATURE_DISABLED` | 404 | | Feature flag is off. |
 | `BAD_REQUEST` | 400 | | Body is not valid JSON. |
-| `CODE_INVALID` | 400 | | Code is not `[A-Za-z0-9_-]{3,40}` (a quick room with other characters cannot become permanent). |
+| `CODE_INVALID` | 400 | | Code does not follow the rule above (a quick room with other characters cannot become permanent). |
 | `PIN_INVALID` | 400 | | PIN is not exactly 6 digits. |
 | `PIN_WEAK` | 400 | | Format fine but on the denylist (all equal digits, runs like 123456/654321/567890, repeating patterns like 121212/123123, a few common PINs). |
 | `PIN_REQUIRED` | 401 | | `pin` missing/blank (REST), or see the WebSocket reason `pinRequired`. |

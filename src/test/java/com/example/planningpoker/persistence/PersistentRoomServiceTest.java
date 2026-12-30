@@ -96,7 +96,7 @@ class PersistentRoomServiceTest {
         code(failure(() -> service.create("Quick-Room", PIN, null)), "CODE_TAKEN");
         code(failure(() -> service.create("fresh-one", "123456", null)), "PIN_WEAK");
         code(failure(() -> service.create("fresh-one", "12", null)), "PIN_INVALID");
-        code(failure(() -> service.create("a b", PIN, null)), "CODE_INVALID");
+        code(failure(() -> service.create("a+b", PIN, null)), "CODE_INVALID");
         code(failure(() -> service.create("../x", PIN, null)), "CODE_INVALID");
         props.setMaxRooms(1);
         code(failure(() -> service.create("another", PIN, null)), "ROOM_LIMIT");

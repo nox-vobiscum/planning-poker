@@ -134,7 +134,7 @@ test.describe('Permanent rooms: landing and create flow', () => {
       await page.locator('#ppPin').fill('123456');
       await page.locator('#ppSubmit').click();
       await expect(page.locator('#ppPinMsg')).toContainText('Too easy to guess');
-      await page.locator('#ppCode').fill('a b');
+      await page.locator('#ppCode').fill('a+b');
       await expect(page.locator('#ppCodeStatus')).toContainText('3 to 40 characters');
     } finally { await context.close(); }
   });
@@ -505,6 +505,31 @@ test.describe('Permanent rooms: room page, menu and host actions', () => {
 });
 
 test.describe('Permanent rooms: promote a live quick room', () => {
+  test('a room name with spaces can be made permanent, and the invite link with PIN opens it', async ({ browser }) => {
+    const roomCode = `Major redux - ${code('SPC')}`;
+    const host = await newPage(browser);
+    const guest = await newPage(browser);
+    try {
+      await host.page.goto(roomUrlFor('Host', roomCode) + '&lang=en', { waitUntil: 'domcontentloaded' });
+      await waitHostRole(host.page);
+      await ensureMenuOpen(host.page);
+      await host.page.locator('#ppMenuMake').click();
+      await host.page.locator('#ppMakePin').fill(PIN);
+      await host.page.getByRole('dialog').getByRole('button', { name: 'Make permanent' }).click();
+      await expect(host.page.locator('#ppDialog [data-pp="code"]')).toHaveText(RECOVERY_RE);
+      await expect(host.page.locator('#ppLock')).toBeVisible();
+
+      const status = await (await host.page.request.get(`/api/persistent-rooms/${encodeURIComponent(roomCode)}`)).json();
+      expect(status).toMatchObject({ code: roomCode, exists: true });
+
+      await guest.page.goto(`/invite?roomCode=${encodeURIComponent(roomCode)}&lang=en#pin=${PIN}`);
+      await guest.page.locator('input[name="participantName"]').fill('Guest');
+      await guest.page.locator('form button[type="submit"]').click();
+      await expect(guest.page.locator('#roomCodeVal')).toHaveText(roomCode);
+      await expect(host.page.locator('#liveParticipantList .participant-row')).toHaveCount(2);
+    } finally { await host.context.close(); await guest.context.close(); }
+  });
+
   test('host makes a running room permanent without interrupting the round', async ({ browser }) => {
     const roomCode = code('PRO');
     const host = await newPage(browser);

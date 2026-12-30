@@ -8,7 +8,7 @@
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const enc = encodeURIComponent;
   const low = code => String(code || '').toLowerCase();
-  const CODE_RE = /^[A-Za-z0-9_-]{3,40}$/;
+  const CODE_RE = /^(?=.{3,40}$)[A-Za-z0-9_-][A-Za-z0-9 _-]*[A-Za-z0-9_-]$/;
   const PIN_RE = /^\d{6}$/;
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -96,7 +96,7 @@
   /*** ---------- messages ---------- ***/
   const ERR = {
     CODE_TAKEN: 'This room code is already in use. Choose another.',
-    CODE_INVALID: 'Room codes may use letters, digits, - and _ (3 to 40 characters).',
+    CODE_INVALID: 'Room codes may use letters, digits, spaces, - and _ (3 to 40 characters).',
     PIN_WEAK: 'Too easy to guess (e.g. 123456). Pick another PIN.',
     PIN_INVALID: 'The PIN needs exactly 6 digits.',
     PIN_REQUIRED: 'Enter the 6-digit PIN.',

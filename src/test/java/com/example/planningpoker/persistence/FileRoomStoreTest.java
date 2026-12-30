@@ -68,6 +68,26 @@ class FileRoomStoreTest {
     private final FakeStorage storage = new FakeStorage();
     private final FileRoomStore store = new FileRoomStore(storage);
 
+    @Test
+    void codesWithSpacesUseAFileNameWithoutSpaces() throws IOException {
+        String code = "Major redux  - temp";
+        store.save(room(code, 1));
+        assertEquals(Set.of("Major+redux++-+temp.json"), storage.files.keySet());
+        assertEquals(List.of(code), store.list());
+        assertEquals(code, store.load(code).orElseThrow().code());
+        storage.files.put("foreign file.json", new byte[0]);
+        assertEquals(List.of(code), store.list());
+        store.delete(code);
+        assertEquals(Set.of("foreign file.json"), storage.files.keySet());
+    }
+
+    @Test
+    void spacesAreAllowedInsideACodeOnly() {
+        for (String ok : List.of("a b", "Major redux - temp", "SPRINT-42")) assertTrue(RoomCodes.isValid(ok), ok);
+        for (String bad : List.of(" ab", "ab ", "   ", "a+b", "a\tb", "a\nb", "abc\n", "a/b", "a.b", "B\u00fcro", "ab", "x".repeat(41)))
+            assertFalse(RoomCodes.isValid(bad), bad);
+    }
+
     private static StoredRoom room(String code, long version) {
         Instant t = Instant.parse("2026-12-26T10:00:00Z");
         return new StoredRoom(1, code, version, t, t, t.plusSeconds(86400L * 180), "pin-hash", "rec-hash",

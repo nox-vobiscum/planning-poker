@@ -29,7 +29,7 @@ public class FileRoomStore implements RoomStore {
 
     private static String path(String code) {
         if (!RoomCodes.isValid(code)) throw new IllegalArgumentException("invalid room code");
-        return code + SUFFIX;
+        return RoomCodes.toFileName(code) + SUFFIX;
     }
 
     @Override public Optional<StoredRoom> load(String code) throws IOException {
@@ -117,7 +117,7 @@ public class FileRoomStore implements RoomStore {
         for (String name : storage.list("")) {
             String base = name.endsWith(BACKUP) ? name.substring(0, name.length() - BACKUP.length()) : name;
             if (!base.endsWith(SUFFIX)) continue; // skips *.tmp and foreign files
-            String code = base.substring(0, base.length() - SUFFIX.length());
+            String code = RoomCodes.fromFileName(base.substring(0, base.length() - SUFFIX.length()));
             if (RoomCodes.isValid(code)) codes.add(code);
         }
         return new ArrayList<>(codes);

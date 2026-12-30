@@ -91,6 +91,10 @@ Lebensdauer und Wiederherstellbarkeit eines Raums hängen von der Serverkonfigur
 
 Auf öffentlichen Seiten kann im selben Browser-Tab ein „Zurück zu Raum“-Link erscheinen, solange eine gültige Rückkehr gespeichert ist (auf der Über-Seite auch über dem abschließenden Aufruf). „Raum verlassen“ beendet nur die eigene Teilnahme. „Raum für alle schließen“ beendet als Host-Aktion die Sitzung für alle.
 
+## Bildschirm anlassen (Handy und Tablet)
+
+In einem Raum bleibt der Bildschirm von Handys und Tablets an, damit das Gerät während der Schätzung nicht sperrt. Nach 20 Minuten ohne Aktivität im Raum darf er wieder ausgehen. Im Menü lässt sich das unter „Persönliche Funktionen“ mit „Bildschirm anlassen“ ausschalten; der Browser merkt sich die Wahl. Der Schalter erscheint nur, wenn der Browser die Funktion unterstützt (iPhone ab iOS 16.4). Im Stromsparmodus kann das Gerät sie ablehnen, das Menü zeigt das an.
+
 ## Tastaturbedienung
 
 Es gibt keine globalen Ziffern-, Reveal- oder Reset-Tastenkürzel.

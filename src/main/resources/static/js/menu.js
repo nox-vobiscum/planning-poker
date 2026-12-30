@@ -244,6 +244,7 @@
   wireSwitchRow(rowAuto,  swAuto,  (on) => document.dispatchEvent(new CustomEvent('pp:auto-reveal-toggle',  { detail: { on } })));
   wireSwitchRow(rowHistory, swHistory, (on) => document.dispatchEvent(new CustomEvent('pp:history-toggle', { detail: { on } })));
   wireSwitchRow(rowPart,  swPart,  (on) => document.dispatchEvent(new CustomEvent('pp:participation-toggle',{ detail: { estimating: on } })));
+  wireSwitchRow($('#rowWakeLock'), $('#menuWakeLockToggle'), (on) => document.dispatchEvent(new CustomEvent('pp:wake-lock-toggle', { detail: { on } })));
 
   /* SPECIALS: behave like other rows (row-level toggling allowed) */
   wireSwitchRow(rowSpecials, swSpecials, (on) => {

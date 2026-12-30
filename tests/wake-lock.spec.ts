@@ -78,9 +78,15 @@ test.describe('phone', () => {
   test('a lock released by the browser is requested again on return', async ({ page }) => {
     await fakeWakeLock(page);
     await page.goto(roomUrlFor('Host', newRoomCode('WAKE')));
+    // The first room state counts as use and requests the lock too. Release it only after that.
+    await expect(page.locator('body')).toHaveClass(/is-host/);
     await expect.poll(() => held(page)).toBe(1);
-    await page.evaluate(() => (window as any).__wake.current.release());
-    expect(await held(page)).toBe(0);
+    const afterRelease = await page.evaluate(async () => {
+      const wake = (window as any).__wake;
+      await wake.current.release();
+      return wake.held;
+    });
+    expect(afterRelease).toBe(0);
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect.poll(() => held(page)).toBe(1);
   });

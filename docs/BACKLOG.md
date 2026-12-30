@@ -68,7 +68,7 @@ The backend of persistent rooms is delivered (see CHANGELOG and ARCHITECTURE). D
 - **Sweep cost.** The nightly retention sweep reads every room file (one FTP connection each, 500 at most). A small
   index file (`code`, `expiresAt`) would make it one read; needed only if the room count grows.
 - **Per-IP limit for creating permanent rooms.** Squatting is limited by `app.persistence.max-rooms` only.
-- **Quick-room codes with umlauts, other non-ASCII or special characters** cannot be made permanent (`CODE_INVALID`); a rename-on-promote flow would remove that limit.
+- **Quick-room codes with 1 or 2 or with invisible characters** cannot be made permanent (`CODE_INVALID`); a rename-on-promote flow would remove that limit.
 - **Real FTPS is untested here** (no network in the development sandbox): run the manual checklist in DEPLOYMENT.md against the real space before enabling the flag.
 - **Case-insensitive `resume`.** A client that opens a persistent room with a differently cased code must use the canonical code returned by the API; `resume` with another casing is treated as unknown.
 - Alternative stores (PHP micro store, Postgres) fit behind `RoomStore` without changes to the service.

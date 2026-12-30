@@ -174,7 +174,7 @@
     const credential = R.credential();
     if (!credential) { R.toast(P.errorText('NOT_HOST')); return; }
     try {
-      const res = await fetch('/api/persistent-rooms/' + encodeURIComponent(CODE()) + '/export', {
+      const res = await fetch('/api/persistent-rooms/' + P.pathCode(CODE()) + '/export', {
         method: 'POST', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify({ credential })
@@ -335,7 +335,7 @@
       const credential = R.credential();
       if (!credential) { P.setMsg(msg, 'err', P.errorText('NOT_HOST')); return; }
       submit.disabled = true;
-      const r = await P.api('POST', '/' + encodeURIComponent(CODE()) + '/promote', { pin, credential });
+      const r = await P.api('POST', '/' + P.pathCode(CODE()) + '/promote', { pin, credential });
       submit.disabled = false;
       if (!r.ok) { P.setMsg(msg, 'err', P.errorText(r.data.error, r.data)); input.focus(); return; }
       const code = r.data.code || CODE();
@@ -372,7 +372,7 @@
         path = '/pin'; body = { recoveryCode, newPin: pinInput.value };
       } else if (kind === 'delete') path = '/delete';
       submit.disabled = true;
-      const r = await P.api('POST', '/' + encodeURIComponent(CODE()) + path, body);
+      const r = await P.api('POST', '/' + P.pathCode(CODE()) + path, body);
       submit.disabled = false;
       if (!r.ok) {
         P.showFailure(msg, { error: r.data.error, data: r.data });

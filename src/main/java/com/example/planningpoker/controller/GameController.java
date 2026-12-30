@@ -89,12 +89,13 @@ public class GameController {
         model.addAttribute("cardsRow2", new String[]{"8", "13", "20", "40"});
         model.addAttribute("cardsRow3", new String[]{"❓", "💬", "☕"});
 
-        // Redirect to GET /room with encoded params to support refresh/deep-linking
+        // Redirect to GET /room with encoded params to support refresh/deep-linking.
+        // encode() also covers '+', which encodeQueryParam() leaves and the next request reads as a space.
         // Rendering is not admission; only the authenticated WebSocket can admit a participant.
         return "redirect:/room?roomCode="
-                + org.springframework.web.util.UriUtils.encodeQueryParam(effectiveRoomCode, java.nio.charset.StandardCharsets.UTF_8)
+                + org.springframework.web.util.UriUtils.encode(effectiveRoomCode, java.nio.charset.StandardCharsets.UTF_8)
                 + "&participantName="
-                + org.springframework.web.util.UriUtils.encodeQueryParam(pName, java.nio.charset.StandardCharsets.UTF_8);
+                + org.springframework.web.util.UriUtils.encode(pName, java.nio.charset.StandardCharsets.UTF_8);
     }
 
     // --- helpers ---

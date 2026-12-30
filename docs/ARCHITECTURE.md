@@ -535,7 +535,7 @@ Never stored: individual votes, participants, tokens, the host role. Names appea
 ### Lifecycle
 
 1. **Index.** At startup (asynchronously, retried every 30 s) the store is listed; every stored code is known. Codes
-   are unique ignoring case; persistent codes are limited to 3 to 40 characters from `[A-Za-z0-9_-]` and inner spaces (stored as `+` in the file name).
+   are unique ignoring case; persistent codes have 3 to 40 visible characters or inner spaces. In the file name every character outside `[A-Za-z0-9_-]` is `+` and four hex digits (`RoomCodes.toFileName`).
    `app.persistence.max-rooms` (default 500) limits the number.
 2. **Create / promote.** The PIN is validated (format, weak list), hashed with the pepper, a recovery code is generated
    (always, shown once in the response, only its hash is stored). The first file is written synchronously; a store

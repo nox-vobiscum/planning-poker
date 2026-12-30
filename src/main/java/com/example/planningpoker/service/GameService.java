@@ -1,5 +1,6 @@
 package com.example.planningpoker.service;
 
+import com.example.planningpoker.persistence.RoomCodes;
 import com.example.planningpoker.model.CardSequences;
 import com.example.planningpoker.model.Participant;
 import com.example.planningpoker.model.Room;
@@ -159,7 +160,8 @@ public class GameService {
     /** The code of a live room that equals the given one ignoring case, or null. */
     public String findLiveCodeIgnoreCase(String roomCode) {
         if (roomCode == null) return null;
-        for (String code : rooms.keySet()) if (code.equalsIgnoreCase(roomCode)) return code;
+        String wanted = RoomCodes.key(roomCode);
+        for (String code : rooms.keySet()) if (RoomCodes.key(code).equals(wanted)) return code;
         return null;
     }
 

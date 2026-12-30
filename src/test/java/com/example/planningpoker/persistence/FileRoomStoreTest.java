@@ -68,24 +68,38 @@ class FileRoomStoreTest {
     private final FakeStorage storage = new FakeStorage();
     private final FileRoomStore store = new FileRoomStore(storage);
 
+    private static final List<String> SPECIAL_CODES = List.of("Major redux  - temp", "Planning Team 1+2",
+            "B\u00fcro Team 1 & Team 2", "Team 1 (+Team2)", "../../etc/passwd", "a\\b", "...", "~1/~0", "50% #1?;:*|<>\"'",
+            "\u8a08\u753b\u4f1a\u8b70", "Sprint \ud83d\ude80", "SPRINT-42", "+0020", "\u00fc".repeat(40));
+
     @Test
-    void codesWithSpacesUseAFileNameWithoutSpaces() throws IOException {
-        String code = "Major redux  - temp";
-        store.save(room(code, 1));
-        assertEquals(Set.of("Major+redux++-+temp.json"), storage.files.keySet());
-        assertEquals(List.of(code), store.list());
-        assertEquals(code, store.load(code).orElseThrow().code());
-        storage.files.put("foreign file.json", new byte[0]);
-        assertEquals(List.of(code), store.list());
-        store.delete(code);
-        assertEquals(Set.of("foreign file.json"), storage.files.keySet());
+    void anyVisibleCodeIsStoredUnderAPlainAsciiFileName() throws IOException {
+        for (String code : SPECIAL_CODES) store.save(room(code, 1));
+        for (String name : storage.files.keySet()) assertTrue(name.matches("[A-Za-z0-9_+-]{1,200}\\.json"), name);
+        assertEquals(new HashSet<>(SPECIAL_CODES), new HashSet<>(store.list()));
+        for (String code : SPECIAL_CODES) assertEquals(code, store.load(code).orElseThrow().code());
+        assertTrue(storage.files.containsKey("B+00fcro+0020Team+00201+0020+0026+0020Team+00202.json"));
+        assertTrue(storage.files.containsKey("SPRINT-42.json"));
     }
 
     @Test
-    void spacesAreAllowedInsideACodeOnly() {
-        for (String ok : List.of("a b", "Major redux - temp", "SPRINT-42")) assertTrue(RoomCodes.isValid(ok), ok);
-        for (String bad : List.of(" ab", "ab ", "   ", "a+b", "a\tb", "a\nb", "abc\n", "a/b", "a.b", "B\u00fcro", "ab", "x".repeat(41)))
-            assertFalse(RoomCodes.isValid(bad), bad);
+    void foreignFileNamesAreNotListed() throws IOException {
+        for (String name : List.of("a b.json", "abc+.json", "abc+00.json", "abc+zzzz.json", "abc+00FC.json", "abc+0061.json", "ab.json"))
+            storage.files.put(name, new byte[0]);
+        assertEquals(List.of(), store.list());
+    }
+
+    @Test
+    void codesWithInvisibleCharactersAreRefused() {
+        for (String ok : SPECIAL_CODES) assertTrue(RoomCodes.isValid(ok), ok);
+        for (String bad : List.of(" abc", "abc ", "   ", "a\tb", "a\nb", "abc\n", "ab", "x".repeat(41), "a\u00a0b", "a\u200bb",
+                "a\u202eb", "ab\ud83d", "a\u2028b")) assertFalse(RoomCodes.isValid(bad), bad);
+    }
+
+    @Test
+    void pathSegmentsCarrySlashesAndTildes() {
+        assertEquals("a/b\\c~1", RoomCodes.fromPath("a~1b~2c~01"));
+        assertEquals("Team 1+2", RoomCodes.fromPath("Team 1+2"));
     }
 
     private static StoredRoom room(String code, long version) {
@@ -193,7 +207,7 @@ class FileRoomStoreTest {
         storage.files.put("alpha.json.tmp", new byte[]{1});
         store.delete("alpha");
         assertTrue(storage.files.isEmpty());
-        for (String bad : new String[]{"../etc/passwd", "a/b", "ab", "x.json", "ü-code", ""}) {
+        for (String bad : new String[]{"tab\there", "ab", " abc", ""}) {
             assertThrows(IllegalArgumentException.class, () -> store.load(bad), bad);
         }
     }

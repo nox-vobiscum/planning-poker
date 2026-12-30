@@ -7,8 +7,12 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const enc = encodeURIComponent;
-  const low = code => String(code || '').toLowerCase();
-  const CODE_RE = /^(?=.{3,40}$)[A-Za-z0-9_-][A-Za-z0-9 _-]*[A-Za-z0-9_-]$/;
+  const low = code => String(code || '').normalize('NFC').toLowerCase();
+  /** Same rule as RoomCodes.java: 3 to 40 characters, no invisible ones, no space at either end. */
+  const INVISIBLE = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}]|(?! )\p{Zs}/u;
+  const isCode = code => code.length >= 3 && code.length <= 40 && code === code.trim() && !INVISIBLE.test(code);
+  /** Room code as one API path segment; an encoded slash or backslash would be refused on the way (RoomCodes.fromPath). */
+  const pathCode = code => encodeURIComponent(code.replace(/~/g, '~0').replace(/\//g, '~1').replace(/\\/g, '~2'));
   const PIN_RE = /^\d{6}$/;
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -53,14 +57,14 @@
     }
   }
   const config = () => api('GET', '/config').then(r => (r.ok ? r.data : null));
-  const status = code => api('GET', '/' + enc(code));
+  const status = code => api('GET', '/' + pathCode(code));
   const create = (code, pin) => api('POST', '', { code, pin });
 
   // Verifies the PIN and returns a join grant. 202 (room is being loaded) is polled until it is ready.
   async function joinRoom(code, pin, onWake) {
     const deadline = Date.now() + 60000;
     for (;;) {
-      const r = await api('POST', '/' + enc(code) + '/join', { pin });
+      const r = await api('POST', '/' + pathCode(code) + '/join', { pin });
       if (r.status === 200 && r.data.state === 'ready') return { ok: true, code: r.data.code || code, grant: r.data.joinGrant };
       if (r.status === 202) {
         if (onWake) onWake();
@@ -96,7 +100,7 @@
   /*** ---------- messages ---------- ***/
   const ERR = {
     CODE_TAKEN: 'This room code is already in use. Choose another.',
-    CODE_INVALID: 'Room codes may use letters, digits, spaces, - and _ (3 to 40 characters).',
+    CODE_INVALID: 'Room codes need 3 to 40 characters and must not contain invisible characters.',
     PIN_WEAK: 'Too easy to guess (e.g. 123456). Pick another PIN.',
     PIN_INVALID: 'The PIN needs exactly 6 digits.',
     PIN_REQUIRED: 'Enter the 6-digit PIN.',
@@ -273,7 +277,7 @@
     t, localize, cloneTpl, api, config, status, create, joinRoom,
     setGrant, readGrant, rememberedPin, sessionPin, pendingRecovery, knownPin,
     errorText, formatDuration, setMsg, showLock, showFailure, bindPin,
-    copyText, copyWithToast, toast, inviteUrl, download, stateNode, recoveryStep, CODE_RE, PIN_RE
+    copyText, copyWithToast, toast, inviteUrl, download, stateNode, recoveryStep, pathCode, PIN_RE
   });
 
   /*** ---------- landing page ---------- ***/
@@ -347,7 +351,7 @@
       const gen = ++generation;
       codeNote('', '');
       if (!code) return;
-      if (!CODE_RE.test(code)) { if (mode === 'create' || code.length >= 3) codeNote('err', errorText('CODE_INVALID')); return; }
+      if (!isCode(code)) { if (mode === 'create' || code.length >= 3) codeNote('err', errorText('CODE_INVALID')); return; }
       if (mode === 'create') codeNote('', t('pr.code.checking', 'Checking the room code…'));
       const r = await status(code);
       if (gen !== generation) return;
@@ -388,7 +392,7 @@
       const name = pName.value.trim(), code = pCode.value.trim(), pin = pPin.value;
       setMsg(pinMsg, '', '');
       if (!name) { pName.focus(); return; }
-      if (!CODE_RE.test(code)) { codeNote('err', errorText('CODE_INVALID')); pCode.focus(); return; }
+      if (!isCode(code)) { codeNote('err', errorText('CODE_INVALID')); pCode.focus(); return; }
       if (!PIN_RE.test(pin)) { setMsg(pinMsg, 'err', errorText(pin ? 'PIN_INVALID' : 'PIN_REQUIRED')); pPin.focus(); return; }
       submit.disabled = true;
       try {
@@ -447,7 +451,7 @@
     document.addEventListener('submit', async event => {
       if (event.target !== quick || quick.dataset.ppChecked === '1') return;
       const name = qName.value.trim(), code = qRoom.value.trim();
-      if (!name || !code || !CODE_RE.test(code) || window.PPIdentity.read(code)) return; // a stored proof resumes without a PIN
+      if (!name || !code || !isCode(code) || window.PPIdentity.read(code)) return; // a stored proof resumes without a PIN
       event.preventDefault();
       event.stopImmediatePropagation();
       const r = await status(code);
@@ -497,7 +501,7 @@
         history.replaceState(null, '', location.pathname + location.search);
       }
     } catch {}
-    if (!code || !CODE_RE.test(code)) return;
+    if (!code || !isCode(code)) return;
 
     let permanent = false;
     status(code).then(r => {

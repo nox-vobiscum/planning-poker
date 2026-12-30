@@ -118,7 +118,7 @@ public class FileRoomStore implements RoomStore {
             String base = name.endsWith(BACKUP) ? name.substring(0, name.length() - BACKUP.length()) : name;
             if (!base.endsWith(SUFFIX)) continue; // skips *.tmp and foreign files
             String code = RoomCodes.fromFileName(base.substring(0, base.length() - SUFFIX.length()));
-            if (RoomCodes.isValid(code)) codes.add(code);
+            if (code != null) codes.add(code);
         }
         return new ArrayList<>(codes);
     }

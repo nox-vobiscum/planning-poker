@@ -134,7 +134,7 @@ test.describe('Permanent rooms: landing and create flow', () => {
       await page.locator('#ppPin').fill('123456');
       await page.locator('#ppSubmit').click();
       await expect(page.locator('#ppPinMsg')).toContainText('Too easy to guess');
-      await page.locator('#ppCode').fill('a+b');
+      await page.locator('#ppCode').fill('ab');
       await expect(page.locator('#ppCodeStatus')).toContainText('3 to 40 characters');
     } finally { await context.close(); }
   });
@@ -505,8 +505,9 @@ test.describe('Permanent rooms: room page, menu and host actions', () => {
 });
 
 test.describe('Permanent rooms: promote a live quick room', () => {
-  test('a room name with spaces can be made permanent, and the invite link with PIN opens it', async ({ browser }) => {
-    const roomCode = `Major redux - ${code('SPC')}`;
+  for (const [label, start] of [['spaces', 'Major redux - '], ['umlaut and &', 'Büro 1 & 2 '], ['plus and brackets', 'T1 (+T2) '], ['slashes, % and quotes', '~1/a\\b 5%#?;"<b>{x} ']] as const)
+  test(`a room name with ${label} can be made permanent, and the invite link with PIN opens it`, async ({ browser }) => {
+    const roomCode = (start + code('S').replace(/-/g, '')).slice(0, 40);
     const host = await newPage(browser);
     const guest = await newPage(browser);
     try {
@@ -519,7 +520,8 @@ test.describe('Permanent rooms: promote a live quick room', () => {
       await expect(host.page.locator('#ppDialog [data-pp="code"]')).toHaveText(RECOVERY_RE);
       await expect(host.page.locator('#ppLock')).toBeVisible();
 
-      const status = await (await host.page.request.get(`/api/persistent-rooms/${encodeURIComponent(roomCode)}`)).json();
+      const segment = encodeURIComponent(roomCode.replace(/~/g, '~0').replace(/\//g, '~1').replace(/\\/g, '~2'));
+      const status = await (await host.page.request.get(`/api/persistent-rooms/${segment}`)).json();
       expect(status).toMatchObject({ code: roomCode, exists: true });
 
       await guest.page.goto(`/invite?roomCode=${encodeURIComponent(roomCode)}&lang=en#pin=${PIN}`);

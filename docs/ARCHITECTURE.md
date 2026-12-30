@@ -425,7 +425,7 @@ instance, so a recreated room with the same code cannot accept an old proof.
 | `vote:<name>:<value>` | Self | Cast a vote |
 | `revealCards` | Host | Reveal all votes |
 | `resetRoom` | Host | Start the next round, keep the topic (ignored unless a result is shown) |
-| `resetRoomClearTopic` | Host | Start the next round and clear topic label and link (ignored unless a result is shown) |
+| `resetRoomClearTopic` | Host | Start the next round and clear topic label and link (a topic changed since the reveal is kept; ignored unless a result is shown) |
 | `sequence:<seqId>` | Host | Change card sequence |
 | `topicSave:<text>` | Host | Save topic (auto-extracts JIRA links) |
 | `topicClear` | Host | Clear topic |

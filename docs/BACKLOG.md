@@ -187,6 +187,7 @@ The UI is delivered (see CHANGELOG and ARCHITECTURE, "Frontend"). Deliberately s
 - No confirmation dialog: both actions are non-destructive in practice (votes are already in the history). Allow no accidental double activation (disable briefly after activation).
 - Keyboard and screen readers: each action has a clear accessible name and description of its effect; focus moves to the vote area after activation.
 - Without a topic (or with the topic feature off) only one "New round" action is shown.
+- Once the host has saved a changed topic while the result is shown, only "New round" remains and the changed topic stays. The button changes on saving, which explains why.
 - Labels: "New round, same topic" / "New round, new topic" (German: "Neue Runde, gleiches Thema" / "Neue Runde, neues Thema").
 
 **Acceptance**
@@ -196,9 +197,9 @@ The UI is delivered (see CHANGELOG and ARCHITECTURE, "Frontend"). Deliberately s
 - Preview and wording decisions approved by the product owner before implementation.
 
 **Implementation notes**
-- The room has no switch for the topic feature any more (the topic panel is always visible), so "no topic set" is the only single-button case.
+- The room has no switch for the topic feature any more (the topic panel is always visible), so "no topic set" and "topic changed since the reveal" are the single-button cases.
 - The new command `resetRoomClearTopic` clears votes and topic in one step. The server ignores both new-round commands unless a result is shown, so a late or repeated command cannot touch the round that has just started.
-- Open point: a topic entered while the result is still shown also leads to the two actions. "Same topic" then keeps the topic just entered, "new topic" removes it.
+- The room remembers the topic at the reveal; the payload field `topicChanged` tells the client that the current one differs. The server also keeps a changed topic when an outdated client sends `resetRoomClearTopic`. Restoring the estimated topic brings the two actions back.
 
 ---
 

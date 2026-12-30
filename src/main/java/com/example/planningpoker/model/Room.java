@@ -76,6 +76,9 @@ public class Room {
 
     private String topicLabel;
     private String topicUrl;
+    /** Topic at the moment of the reveal; only meaningful while a result is shown. */
+    private String playedTopicLabel;
+    private String playedTopicUrl;
     /** Legacy: the topic panel is always visible now; kept only so stored snapshots stay readable. */
     private boolean topicVisible = false;
 
@@ -183,8 +186,11 @@ public class Room {
     }
 
     public void setCardsRevealed(boolean revealed) {
-        if (revealed && !cardsRevealed) freezeResult();
-        else if (!revealed) { frozenResult = null; currentHistorySeq = 0; }
+        if (revealed && !cardsRevealed) {
+            freezeResult();
+            playedTopicLabel = topicLabel;
+            playedTopicUrl = topicUrl;
+        } else if (!revealed) { frozenResult = null; currentHistorySeq = 0; }
         this.cardsRevealed = revealed;
     }
 
@@ -256,6 +262,15 @@ public class Room {
 
     public void setTopicUrl(String topicUrl) {
         this.topicUrl = (topicUrl == null || topicUrl.isBlank()) ? null : topicUrl.trim();
+    }
+
+    /**
+     * True while a result is shown and the topic is no longer the one that was estimated: the host has already
+     * entered (or removed) the topic for the next round.
+     */
+    public boolean isTopicChangedSinceReveal() {
+        return cardsRevealed
+                && !(Objects.equals(topicLabel, playedTopicLabel) && Objects.equals(topicUrl, playedTopicUrl));
     }
 
     public boolean isTopicVisible() {

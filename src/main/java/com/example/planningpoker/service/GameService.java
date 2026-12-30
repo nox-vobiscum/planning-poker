@@ -403,7 +403,7 @@ public class GameService {
     /** Starts the next round for the same topic. */
     public void reset(String roomCode) { startNextRound(roomCode, false); }
 
-    /** Starts the next round without a topic (label and link are removed together with the votes). */
+    /** Starts the next round without a topic (label and link of the estimated topic are removed together with the votes). */
     public void resetAndClearTopic(String roomCode) { startNextRound(roomCode, true); }
 
     /**
@@ -415,8 +415,10 @@ public class GameService {
         String actor = null;
         synchronized (room) {
             if (!room.areVotesRevealed()) return;
+            // A topic entered while the result is shown belongs to the next round: never remove it.
+            boolean clear = clearTopic && !room.isTopicChangedSinceReveal();
             room.reset();
-            if (clearTopic) {
+            if (clear) {
                 room.setTopicLabel(null);
                 room.setTopicUrl(null);
             }
@@ -1023,6 +1025,7 @@ public class GameService {
         payload.put("allowSpecials", room.isAllowSpecials());
 
         payload.put("topicLabel", room.getTopicLabel());
+        payload.put("topicChanged", room.isTopicChangedSinceReveal());
         payload.put("topicUrl", room.getTopicUrl());
         payload.put("historyEnabled", room.isHistoryEnabled());
         payload.put("currentHistorySeq", revealed ? room.getCurrentHistorySeq() : 0);

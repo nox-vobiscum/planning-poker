@@ -134,6 +134,7 @@
     historyEnabled: true,
     history: [],
     topicLabel: '',
+    topicChanged: false,       // topic edited since the reveal (server state)
     topicUrl: null,
 
     autoRevealEnabled: false,
@@ -732,6 +733,7 @@
       }
 
       // pending sequence (queued by the host while a result is shown; null when none)
+      if (has(m, 'topicChanged')) state.topicChanged = !!m.topicChanged;
       if (has(m, 'pendingSequenceId')) {
         state.pendingSequenceId = m.pendingSequenceId ? normalizeSeq(m.pendingSequenceId) : null;
       }
@@ -1435,12 +1437,13 @@
   } // end renderCards()
 
   // New-round actions (host, revealed state only). With a topic the host has to decide between keeping and
-  // removing it; without one there is nothing to decide and a single button remains.
+  // removing it. Without one, or once the topic for the next round is already entered, there is nothing to decide
+  // and a single button remains (it keeps the topic).
   function renderRoundActions() {
     const same = $('#resetButton');
     const fresh = $('#resetNewTopicButton');
     const show = !!(state.votesRevealed && state.isHost);
-    const choice = show && !!(state.topicLabel || state.topicUrl);
+    const choice = show && !state.topicChanged && !!(state.topicLabel || state.topicUrl);
     if (same) {
       const key = choice ? 'button.reset.sameTopic' : 'button.reset';
       same.hidden = !show;

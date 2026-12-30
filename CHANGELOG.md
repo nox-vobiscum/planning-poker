@@ -4,7 +4,7 @@ This file summarizes completed product changes.
 
 ## Unreleased
 
-- Let the host choose after the reveal between "New round, same topic" and "New round, new topic"; the second one removes the topic and its link. Without a topic there is one button, now called "New round". A double click starts one round only and does not reveal it. Implemented locally, not released.
+- Let the host choose after the reveal between "New round, same topic" and "New round, new topic"; the second one removes the topic and its link. Without a topic, or once the topic was changed after the reveal, there is one button, now called "New round", and the topic stays. A double click starts one round only and does not reveal it. Implemented locally, not released.
 
 ## 2026-12-29
 

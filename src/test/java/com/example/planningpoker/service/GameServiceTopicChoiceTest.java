@@ -54,6 +54,25 @@ class GameServiceTopicChoiceTest {
     }
 
     @Test
+    void aTopicEnteredWhileTheResultIsShownIsNeverRemoved() {
+        var service = new GameService();
+        var room = revealedRoom(service, "topic-5");
+        assertFalse(room.isTopicChangedSinceReveal());
+
+        service.saveTopic("topic-5", "PROJ-2");
+        assertTrue(room.isTopicChangedSinceReveal());
+        service.saveTopic("topic-5", URL);
+        assertFalse(room.isTopicChangedSinceReveal(), "the estimated topic again: the choice is back");
+
+        service.saveTopic("topic-5", "PROJ-2");
+        service.resetAndClearTopic("topic-5");
+        assertVoting(room);
+        assertEquals("PROJ-2", room.getTopicLabel());
+        assertFalse(room.isTopicChangedSinceReveal(), "only relevant while a result is shown");
+        assertEquals("PROJ-1", room.getHistory().get(0).topicLabel);
+    }
+
+    @Test
     void bothActionsActivateThePendingSequence() {
         var service = new GameService();
         var same = revealedRoom(service, "topic-3a");

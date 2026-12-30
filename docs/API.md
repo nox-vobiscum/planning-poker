@@ -542,7 +542,7 @@ resetRoom
 #### RESET ROOM AND CLEAR TOPIC
 **Format:** `resetRoomClearTopic`
 
-**Description:** Like `resetRoom`, and removes topic label and link in the same step (host-only). Ignored unless a result is shown.
+**Description:** Like `resetRoom`, and removes topic label and link in the same step (host-only). A topic changed since the reveal is kept, because it belongs to the next round. Ignored unless a result is shown.
 
 ---
 
@@ -965,6 +965,7 @@ interface RoomState {
   autoRevealEnabled: boolean;       // Auto-reveal toggle
   allowSpecials: boolean;           // Specials enabled
   topicLabel: string | null;        // Topic display text
+  topicChanged: boolean;            // Topic differs from the one at the reveal (false while voting)
   topicUrl: string | null;          // Topic link URL
   historyEnabled: boolean;          // Round history recording on/off
   history: HistoryEntry[];          // Revealed rounds, oldest first (max 100); no names, no individual votes

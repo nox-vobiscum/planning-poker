@@ -74,15 +74,47 @@ test.describe('Topic choice when starting a new round', () => {
       await expect(same(host)).toHaveText('Neue Runde');
       await expect(fresh(host)).toBeHidden();
 
+      // Entered after the reveal: it is the topic of the next round, so there is still nothing to decide.
       await setTopic(host, 'Login');
+      await expect(host.locator('#topicDisplay')).toHaveText('Login');
+      await expect(fresh(host)).toBeHidden();
+      await expect(same(host)).toHaveText('Neue Runde');
+      await same(host).click();
+      await expect(host.locator('#resultRow')).toBeHidden();
+      await expect(host.locator('#topicDisplay')).toHaveText('Login');
+
+      await voteAndReveal(host);
       await expect(same(host)).toHaveText('Neue Runde, gleiches Thema');
       await expect(fresh(host)).toHaveText('Neue Runde, neues Thema');
-
       await host.locator('#topicClearBtn').click();
       await expect(same(host)).toHaveText('Neue Runde');
       await expect(fresh(host)).toBeHidden();
+    } finally { await close(); }
+  });
+
+  test('a topic changed after the reveal leaves one button and stays for the next round', async ({ browser }) => {
+    const { host, close } = await setup(browser);
+    try {
+      await setTopic(host, 'PROJ-42');
+      await voteAndReveal(host);
+      await expect(fresh(host)).toBeVisible();
+      await setTopic(host, 'PROJ-43');
+      await expect(fresh(host)).toBeHidden();
+      await expect(same(host)).toHaveText('New round');
+
+      await host.reload({ waitUntil: 'domcontentloaded' });
+      await expect(host.locator('#resultRow')).toBeVisible();
+      await expect(same(host)).toHaveText('New round');
+      await expect(fresh(host)).toBeHidden();
+
+      await setTopic(host, 'PROJ-42');
+      await expect(fresh(host)).toBeVisible();
+      await setTopic(host, 'PROJ-43');
+      await expect(fresh(host)).toBeHidden();
       await same(host).click();
       await expect(host.locator('#resultRow')).toBeHidden();
+      await expect(host.locator('#topicDisplay')).toHaveText('PROJ-43');
+      await expect(host.locator('#historyList .history-entry', { hasText: 'PROJ-42' })).toHaveCount(1);
     } finally { await close(); }
   });
 

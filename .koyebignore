@@ -1,0 +1,27 @@
+# Koyeb: a push that changes only the paths below does not redeploy (same syntax as .gitignore).
+# Every redeploy deletes the open quick rooms. The image is built from Dockerfile, .mvn/, mvnw, pom.xml and
+# src/ only (see Dockerfile); never list those here.
+
+# Documentation
+*.md
+docs/
+
+# Tests and their tooling
+tests/
+src/test/
+playwright.config.ts
+package.json
+package-lock.json
+tsconfig.json
+tsconfig.base.json
+global.d.ts
+scripts/
+
+# Repository tooling
+.github/
+.githooks/
+.gitattributes
+.gitignore
+.koyebignore
+kill-8080.ps1
+src.zip

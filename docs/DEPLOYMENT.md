@@ -158,6 +158,12 @@ koyeb app create planning-poker --git github.com/nox-vobiscum/planning-poker
 4. Runs health checks
 5. Activates the deployment according to the Koyeb service settings
 
+**Documentation and test changes:** `.koyebignore` lists the paths that do not affect the image. According to the
+[Koyeb documentation](https://www.koyeb.com/docs/build-and-deploy/deploy-with-git), a push that changes only these
+paths does not redeploy. Not yet confirmed in production (added 2026-12-30): check it in the Koyeb dashboard with the
+first documentation-only merge after the file is in `main`. Until then, assume that every merge deploys.
+When the Dockerfile starts to copy another path, remove that path from `.koyebignore`.
+
 Do not assume that this application can use overlapping or multiple active
 instances safely. Live rooms, participant identity registries, proof hashes,
 connection ownership and leases are process-local. A replacement process creates
@@ -713,7 +719,7 @@ as a separate infrastructure change with WebSocket and cache validation.
 
 The repository default stays off (`features.persistentRooms.enabled=false`); a new environment needs the settings below first.
 
-**A merge to `main` deploys.** Koyeb rebuilds after every merge, documentation included. The restart deletes all open quick rooms; permanent rooms are kept.
+**A merge to `main` deploys.** Koyeb rebuilds after every merge; documentation-only merges are meant to be skipped through `.koyebignore` (not yet confirmed, see [Production Deployment](#production-deployment-koyeb)). The restart deletes all open quick rooms; permanent rooms are kept.
 
 **Environment (production):**
 ```

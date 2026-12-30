@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale}" lang="en">
 <head th:replace="~{fragments/head :: head(page='room')}"></head>
-<body class="page-room" th:with="persist=${@environment.getProperty('features.persistentRooms.enabled', 'false') == 'true'}" th:classappend="${persist} ? 'pp-persist'">
+<body class="page-room" th:with="persist=${@environment.getProperty('features.persistentRooms.enabled', 'false') == 'true'},roomChip=${true}" th:classappend="${persist} ? 'pp-persist'">
 
   <!-- App menu (fragment) -->
   <div th:replace="~{fragments/app-header :: appHeader}"></div>
@@ -241,10 +241,10 @@
   <div th:replace="~{fragments/persistent :: templates}"></div>
   <script defer th:src="@{/js/identity.js?v=3}"></script>
   <!-- Room connector (bump v-param if clients cache JS) -->
-  <script defer th:src="@{/js/room.js?v=81}"
+  <script defer th:src="@{/js/room.js?v=82}"
           th:attr="data-participant=${participantName},data-room=${roomCode}"></script>
   <script th:if="${persist}" defer th:src="@{/js/persistent-rooms.js?v=1}"></script>
-  <script th:if="${persist}" defer th:src="@{/js/persistent-room.js?v=1}"></script>
+  <script th:if="${persist}" defer th:src="@{/js/persistent-room.js?v=2}"></script>
 
   <div th:replace="~{fragments/footer :: footer}"></div>
 </body>

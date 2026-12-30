@@ -95,6 +95,13 @@
       pill.dataset.state = (info && info.status) === 'error' ? 'error' : ((info && info.status) === 'saving' ? 'saving' : 'saved');
     }
 
+    // phone header chip: same information as the lock and the pill
+    const roomChip = $('#roomChip');
+    const chipState = persistent && pill ? pill.dataset.state : 'quick';
+    if (roomChip) roomChip.dataset.state = chipState;
+    const chipDetails = $('#roomChipDetails');
+    if (chipDetails) chipDetails.dataset.state = chipState;
+
     // banners
     const attendance = $('#ppAttendance');
     if (attendance) attendance.hidden = !(persistent && info.attendanceRecorded !== false);
@@ -188,7 +195,6 @@
   $('#ppSaveErrorExport')?.addEventListener('click', () => { exportRoom(); });
 
   /*** ---------- invite links ---------- ***/
-  $('#ppMenuCopyInvite')?.addEventListener('click', () => { P.copyWithToast(P.inviteUrl(CODE())); });
   $('#ppMenuCopyInvitePin')?.addEventListener('click', () => {
     const pin = P.knownPin(CODE());
     if (pin) { P.copyWithToast(P.inviteUrl(CODE(), pin)); return; }

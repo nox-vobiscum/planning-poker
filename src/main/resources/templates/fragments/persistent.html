@@ -249,14 +249,14 @@
 </div>
 
 <!-- Menu: Invite group. One self-contained block (phones only) so it can be moved without changes elsewhere. -->
-<div th:fragment="menuInvite" th:if="${persist}" id="ppMenuInvite" class="menu-section menu-section--invite" role="group" aria-labelledby="ppMenuInviteHeading">
+<div th:fragment="menuInvite" id="ppMenuInvite" class="menu-section menu-section--invite" role="group" aria-labelledby="ppMenuInviteHeading">
   <h4 id="ppMenuInviteHeading" class="section-title menu-label" th:text="#{menu.invite.title}" data-i18n="menu.invite.title">Invite</h4>
   <button type="button" id="ppMenuCopyInvite" class="menu-item pp-menu-row">
     <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-link"/></svg></span>
     <span class="pp-menu-text"><strong th:text="#{menu.invite.copy}" data-i18n="menu.invite.copy">Copy invite link</strong>
       <small th:text="#{menu.invite.copy.sub}" data-i18n="menu.invite.copy.sub">Share it with your team</small></span>
   </button>
-  <button type="button" id="ppMenuCopyInvitePin" class="menu-item pp-menu-row" hidden>
+  <button th:if="${persist}" type="button" id="ppMenuCopyInvitePin" class="menu-item pp-menu-row" hidden>
     <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-lock"/></svg></span>
     <span class="pp-menu-text"><strong th:text="#{menu.invite.copyPin}" data-i18n="menu.invite.copyPin">Copy invite link with PIN</strong>
       <small th:text="#{menu.invite.copyPin.sub}" data-i18n="menu.invite.copyPin.sub">One click for your team – share it only inside the team</small></span>

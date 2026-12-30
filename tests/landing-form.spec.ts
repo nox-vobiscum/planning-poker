@@ -38,7 +38,7 @@ test('joining a room: the ID is looked up, letter case and separators do not mat
   await expect(id).toBeFocused();
 
   await id.fill('TEAM1');
-  await expect(note).toContainText('I, O, 0 and 1 are never used');
+  await expect(note).toHaveText('A room ID has 5 letters and digits.');
   await expect(id).toHaveAttribute('aria-invalid', 'true');
   await id.fill(newRoomCode('unused'));
   await expect(note).toHaveText('There is no open room with this ID.');
@@ -58,10 +58,24 @@ test('links without a usable room ID lead to the join form', async ({ page }) =>
   for (const path of ['/invite?roomCode=Team-Alpha', '/room?roomCode=Team-Alpha&participantName=Ada']) {
     await page.goto(path);
     await expect(page.locator('#tabJoin')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#roomInput')).toHaveValue('Team-Alpha');
+    await expect(page.locator('#roomInput')).toHaveValue('');
     await expect(page.locator('#roomIdNote')).toHaveClass(/pp-code-status--err/);
+    await expect(page.locator('#roomIdNote')).toContainText(/does not lead to a room|führt zu keinem Raum/);
     expect(new URL(page.url()).search).not.toContain('join=');
   }
+});
+
+test('a last room that is gone does not greet with an error', async ({ page }) => {
+  const code = await createNamedRoom('Still open');
+  await page.goto('/?lang=en');
+  for (const [last, tab] of [[code, '#tabJoin'], [newRoomCode('gone'), '#tabCreate']] as const) {
+    await page.evaluate(id => localStorage.setItem('pp-room', id), last);
+    await page.goto('/?lang=en');
+    await expect(page.locator(tab)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.pp-code-status--err')).toHaveCount(0);
+  }
+  await page.locator('#tabJoin').click();
+  await expect(page.locator('#roomInput')).toHaveValue('');
 });
 
 test('invitations accept lower-case IDs and show the room name', async ({ page }) => {

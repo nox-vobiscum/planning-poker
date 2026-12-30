@@ -33,7 +33,8 @@
     <!-- One form for both tabs (landing.js). data-for="MODE [permanent]" says when a part is visible. -->
     <form id="joinForm" class="join-form" action="/create" method="post" novalidate>
       <div class="pp-view" data-view="form">
-        <p class="join-lead" th:text="#{landing.lead}" data-i18n="landing.lead">Open a room, share the link, reveal together. No sign-up.</p>
+        <p class="join-lead" data-for="create" th:text="#{landing.lead}" data-i18n="landing.lead">Open a room, share the link, reveal together. No sign-up.</p>
+        <p class="join-lead" data-for="join" hidden th:text="#{landing.lead.join}" data-i18n="landing.lead.join">Enter the ID that you were given. It is also shown in the room.</p>
 
         <div class="form-row">
           <label for="nameInput">
@@ -50,7 +51,7 @@
           </label>
           <input id="roomInput" class="room-id-input" name="roomCode" type="text" maxlength="40" autocapitalize="characters" autocorrect="off"
                  spellcheck="false" autocomplete="off" placeholder="K7M2P" aria-describedby="roomIdNote">
-          <p id="roomIdNote" class="pp-hint pp-code-status" role="status" aria-live="polite" th:text="#{roomId.help}">5 characters, shown in the room and in the invitation link.</p>
+          <p id="roomIdNote" class="pp-hint pp-code-status" role="status" aria-live="polite" th:text="#{roomId.help}">5 letters and digits, for example K7M2P</p>
         </div>
 
         <div class="form-row" data-for="create">
@@ -100,7 +101,7 @@
   <script src="/js/identity.js?v=4"></script>
   <script th:if="${persist}" defer src="/js/persistent-rooms.js?v=3"></script>
   <!-- Not deferred: the remembered tab is chosen before the first paint. -->
-  <script src="/js/landing.js?v=1"></script>
+  <script src="/js/landing.js?v=2"></script>
 
   <script defer src="/js/index-flash.js?v=2"></script>
 

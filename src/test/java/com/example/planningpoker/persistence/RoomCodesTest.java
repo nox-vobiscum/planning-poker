@@ -17,6 +17,14 @@ class RoomCodesTest {
         }
     }
 
+    @Test void randomIdsDoNotReadLikeWords() {
+        for (int i = 0; i < 5000; i++) {
+            String id = RoomCodes.random();
+            assertTrue(id.matches(".*[A-Z].*") && id.matches(".*[2-9].*"), id);
+            assertFalse(id.matches(".*([AEIOUY]|[A-Z]{3}|88|SS|HH).*"), id);
+        }
+    }
+
     @Test void typedIdsAreNormalized() {
         for (String typed : List.of("K7M2P", "k7m2p", " k7m2p ", "K7M-2P", "k7 m2p", "K7M2P\u200b", "K7M\u00a02P"))
             assertEquals("K7M2P", RoomCodes.normalize(typed), typed);

@@ -164,6 +164,22 @@ class IdentityWebSocketHandlerTest {
         assertNull(service.getRoom("RQQMX"));
     }
 
+    @Test void slowRoomStoreDoesNotCountAgainstTheClient() throws Exception {
+        var hook = mock(com.example.planningpoker.persistence.PersistenceHook.class);
+        var allowed = new com.example.planningpoker.persistence.PersistenceHook.JoinDecision(true, "RQQMX", null);
+        when(hook.gateNewJoin(any(), any())).thenAnswer(i -> { advance(25); gateway.sweep(); return allowed; });
+        when(hook.recheckNewJoin(any(), any())).thenReturn(allowed);
+        @SuppressWarnings("unchecked")
+        org.springframework.beans.factory.ObjectProvider<com.example.planningpoker.persistence.PersistenceHook> provider =
+                mock(org.springframework.beans.factory.ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(hook);
+        gateway.setPersistence(provider);
+        Client c = client();
+        join(c, "Host");
+        assertTrue(c.open.get());
+        assertEquals("Host", c.last("identityReady").get("yourName"));
+    }
+
     @Test void resumePreservesVoteSpectatorAndRenamedIdentity() throws Exception {
         Client first = client(); Map<String, Object> grant = join(first, "Host");
         first.send("vote:ignored:5");

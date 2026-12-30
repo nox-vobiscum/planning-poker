@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { newRoomCode } from './utils/env';
+import { createNamedRoom, newRoomCode } from './utils/env';
 
 test('current settings are applied when CSS loads and survive reload', async ({ page }) => {
-  await page.addInitScript(() => {
+  const room = await createNamedRoom('Current team'); // a room that is gone would be cleared
+  await page.addInitScript(room => {
     localStorage.setItem('planningpoker-theme', 'light');
     localStorage.setItem('pp-name', 'Tester');
-    localStorage.setItem('pp-room', 'K7M2P');
+    localStorage.setItem('pp-room', room);
     // Observe bootstrap state when CSS loads without blocking the preload scanner.
     document.addEventListener('load', event => {
       if (event.target instanceof HTMLLinkElement && event.target.rel === 'stylesheet') {
@@ -14,11 +15,11 @@ test('current settings are applied when CSS loads and survive reload', async ({ 
         };
       }
     }, true);
-  });
+  }, room);
   await page.goto('/');
   expect(await page.evaluate(() => (window as any).__settingsAtStylesheet)).toEqual({ theme: 'light' });
   await expect(page.locator('#nameInput')).toHaveValue('Tester');
-  await expect(page.locator('#roomInput')).toHaveValue('K7M2P');
+  await expect(page.locator('#roomInput')).toHaveValue(room);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });

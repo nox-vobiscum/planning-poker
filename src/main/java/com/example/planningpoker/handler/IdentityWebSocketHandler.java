@@ -119,13 +119,18 @@ public class IdentityWebSocketHandler extends TextWebSocketHandler {
             boolean resume = "resume".equals(type);
             if (!resume && !"newJoin".equals(type)) { reject(c, "reloadRequired", 4406); return; }
             PersistenceHook hook = persistence == null ? null : persistence.getIfAvailable();
+            long gateNanos = 0; // the gate may wait for the room store; that time is not the client's delay
             if (hook != null && !resume) {
+                long before = clock.getAsLong();
+                c.admitting = true;
                 // A persistent code admits only with a join grant (correct PIN); quick codes pass unchanged.
                 PersistenceHook.JoinDecision gate = hook.gateNewJoin(code, string(request, "joinGrant"));
+                gateNanos = clock.getAsLong() - before;
                 if (!gate.allowed()) { reject(c, gate.reason(), 4403); return; }
                 code = gate.code();
             }
             final String roomCode = code;
+            final long deadline = c.created + 10 * SECOND + gateNanos;
             Room room = resume ? service.getRoom(roomCode) : service.getOrCreateRoom(roomCode);
             if (room == null) { reject(c, "invalid", 4401); return; }
             synchronized (c) {
@@ -134,7 +139,7 @@ public class IdentityWebSocketHandler extends TextWebSocketHandler {
             }
             service.roomTransaction(room, () -> {
                 if (connections.get(c.session.getId()) != c || !c.session.isOpen()) return;
-                if (service.getRoom(roomCode) != room || clock.getAsLong() - c.created >= 10 * SECOND) {
+                if (service.getRoom(roomCode) != room || clock.getAsLong() - deadline >= 0) {
                     reject(c, "expired", 4401); return;
                 }
                 if (hook != null && !resume) {
@@ -213,7 +218,7 @@ public class IdentityWebSocketHandler extends TextWebSocketHandler {
             try {
                 Room room = c.room;
                 if (room == null) {
-                    if (clock.getAsLong() - c.created >= 10 * SECOND) reject(c, "reloadRequired", 4406);
+                    if (!c.admitting && clock.getAsLong() - c.created >= 10 * SECOND) reject(c, "reloadRequired", 4406);
                     continue;
                 }
                 service.roomTransaction(room, () -> {
@@ -277,6 +282,7 @@ public class IdentityWebSocketHandler extends TextWebSocketHandler {
     }
 
     private static final class Connection {
+        volatile boolean admitting; // waiting for the room store: not an idle client
         final WebSocketSession session;
         final long created;
         volatile Room room;

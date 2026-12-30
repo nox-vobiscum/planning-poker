@@ -168,6 +168,7 @@
 
   let identityCredential = window.PPIdentity.read(state.roomCode);
   let identityBlocked = false;
+  let retryAdmission = false; // the server gave up on this attempt, not on the participant
   // Join grant of a permanent room, left by the landing/invite page (sessionStorage; the PIN itself is never kept here).
   function readJoinGrant() {
     try {
@@ -392,6 +393,21 @@
   }
   function stopWatchdog() { if (wdTimer) { clearInterval(wdTimer); wdTimer = null; } }
 
+  /** Banner while there is no connection: without it the room looks usable although nothing reaches the server. */
+  let connectionTimer = 0;
+  function showConnection(kind) {
+    const box = $('#connectionNotice');
+    if (!box) return;
+    clearTimeout(connectionTimer);
+    const show = function (visible) {
+      box.hidden = kind === 'ok' || !visible;
+      box.querySelectorAll('[data-connection]').forEach(function (el) { el.hidden = !el.dataset.connection.split(' ').includes(kind); });
+    };
+    // A short interruption is normal (page change, waking up) and needs no message.
+    if (kind === 'waiting') { if (box.hidden) connectionTimer = setTimeout(function () { show(true); }, 2500); }
+    else show(true);
+  }
+
   function scheduleReconnect(reason) {
     if (state.hardRedirect || identityBlocked) return;
     if (rcTimer) return;
@@ -442,6 +458,7 @@
   // Single, final version of connectWS (handles text + JSON)
   function connectWS() {
     if (identityBlocked) return;
+    showConnection('waiting');
     const u = wsUrl();
 
     if (state.ws && (state.ws.readyState === 0 || state.ws.readyState === 1)) {
@@ -477,6 +494,8 @@
       if (exitRequested && ev.code === 4400) { completeExit(); return; }
       if (state.hardRedirect) { location.href = state.hardRedirect; return; }
       if (identityBlocked) return;
+      showConnection('waiting');
+      if (retryAdmission) { retryAdmission = false; scheduleReconnect('admission'); return; }
 
       if (ev.code === 4000 || ev.code === 4001) {
         window.PPRoomReturn?.clear(state.roomCode, state.youName);
@@ -487,6 +506,7 @@
 
       if ([4005, 4401, 4406, 4409].includes(ev.code)) {
         identityBlocked = true;
+        showConnection('blocked');
         showToast(isDe() ? 'Teilnahme konnte nicht fortgesetzt werden. Bitte neu beitreten.' : 'Unable to resume participation. Please join again.');
         return;
       }
@@ -515,6 +535,7 @@
         }
         if (identity.type === 'identityReady') {
           state.connected = true;
+          showConnection('ok');
           if (identity.yourName) {
             state.youName = identity.yourName;
             showYouName();
@@ -537,12 +558,13 @@
         }
         if (identity.type === 'identityError') {
           state.connected = false;
-          if (identity.reason === 'expired' && identityCredential) return;
+          if (identity.reason === 'expired') { retryAdmission = !identityCredential; return; }
           if (exitRequested && identity.reason === 'invalid') { completeExit(); return; }
           identityBlocked = true;
           stopHeartbeat(); stopWatchdog();
           if (identity.reason === 'pinRequired' || identity.reason === 'storeUnavailable') {
             // Permanent room: persistent-room.js asks for the PIN (or reports the storage problem) and calls PPRoom.reconnect().
+            showConnection('ok'); // the dialog explains what is missing
             document.dispatchEvent(new CustomEvent('pp:join-blocked', { detail: { reason: identity.reason } }));
             return;
           }
@@ -559,6 +581,7 @@
             return;
           }
           const active = identity.reason === 'activeElsewhere';
+          showConnection(active ? 'elsewhere' : 'blocked');
           showToast(active
             ? (isDe() ? 'Diese Teilnahme ist bereits in einem anderen Fenster aktiv.' : 'This participation is already active in another window.')
             : (isDe() ? 'Teilnahme nicht möglich. Bitte neu beitreten oder die Seite neu laden.' : 'Unable to join. Please join again or reload the page.'));
@@ -2518,6 +2541,7 @@
       } catch { return false; }
     }
   }
+  $('#connectionReload')?.addEventListener('click', function () { location.reload(); });
   function bindCopyLink() {
     // Phones: the menu's Invite group is the only place to copy the link.
     $('#ppMenuCopyInvite')?.addEventListener('click', async function () {

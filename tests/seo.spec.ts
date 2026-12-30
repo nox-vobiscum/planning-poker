@@ -144,7 +144,7 @@ test('product branding is consistent in both languages and manifest', async ({ p
           await expect(page.locator('#planning-poker-heading')).toHaveText(lang === 'en'
             ? 'Free Online Planning Poker for Agile Teams'
             : 'Kostenloses Online Planning Poker für agile Teams');
-          await expect(page.locator('.join-lead')).toHaveText(lang === 'en'
+          await expect(page.locator('.join-lead:visible')).toHaveText(lang === 'en'
             ? 'Open a room, share the link, reveal together. No sign-up.'
             : 'Raum öffnen, Link teilen, gleichzeitig aufdecken. Ohne Anmeldung.');
         } else {

@@ -535,7 +535,8 @@ Never stored: individual votes, participants, tokens, the host role. Names appea
 ### Room IDs and room names
 
 - The server generates every room ID: 5 random characters from an alphabet of 32 without the look-alikes `I`, `O`, `0`, `1`
-  (about 33.5 million). In code, URLs and storage keys it is still called `roomCode`. Rooms cannot be created by guessing or
+  (about 33.5 million). Generated IDs have no vowels, never three letters in a row, always letters and digits, and none of
+  `88`, `SS`, `HH`, so that they do not read like words (about 7.2 million remain). In code, URLs and storage keys it is still called `roomCode`. Rooms cannot be created by guessing or
   typing a name; opening an unknown but valid ID over the WebSocket creates an unnamed quick room, so that everybody can come
   back into the same room after a restart.
 - The room name is free text (up to 40 characters, invisible characters removed, `RoomNames.clean`), optional, not unique,

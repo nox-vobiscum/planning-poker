@@ -34,6 +34,7 @@
     try {
       const value = JSON.parse(sessionStorage.getItem(key) || 'null');
       if (!value || !value.roomCode || !value.participantName || !value.url || value.tabId !== tabId() || window.name !== 'pp-room-return:' + value.tabId) return null;
+      if (!/^[A-HJ-NP-Z2-9]{5}$/.test(value.roomCode)) return null; // from before room IDs
       const url = new URL(value.url, location.origin);
       if (url.origin !== location.origin || url.pathname !== '/room' || url.searchParams.has('preflight')) return null;
       if (url.searchParams.get('roomCode') !== value.roomCode || url.searchParams.get('participantName') !== value.participantName) return null;

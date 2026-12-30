@@ -184,11 +184,22 @@ strong{color:var(--text-strong)}
   font-weight:var(--ui-meta-label-weight);line-height:var(--ui-meta-label-line-height);
   letter-spacing:var(--ui-meta-label-spacing);text-transform:uppercase;white-space:nowrap
 }
-.main-info dd > strong,.room-with-actions #roomCodeVal{
+.main-info dd > strong,.room-with-actions #roomNameVal{
   display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
 }
 .room-with-actions{display:flex;align-items:center;gap:8px;min-width:0;width:100%}
-.room-with-actions #roomCodeVal{flex:1 1 auto}
+.room-with-actions #roomNameVal{flex:0 1 auto}
+/* Room ID: small tag next to the free room name */
+.room-id{flex:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85em;font-weight:600;letter-spacing:.08em;white-space:nowrap}
+#roomCodeVal,#inviteHeading .room-id{padding:1px 7px;border:1px solid var(--ui-surface-border);border-radius:6px;color:var(--text-dim)}
+.room-id-input:not(:placeholder-shown){text-transform:uppercase;letter-spacing:.12em;font-weight:650}
+.label-optional{color:var(--text-dim);font-weight:500;font-size:.85em}
+.menu-room-name:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;cursor:default}
+.menu-room-name[hidden]{display:none}
+.menu-room-name label{grid-column:2 / -1;font-weight:700}
+.menu-room-name input{grid-column:1 / 3;width:100%;min-width:0;min-height:40px;font-size:16px}
+.menu-room-name .icon-button{margin:0;min-width:40px;min-height:40px}
+.menu-room-name .icon-button:disabled{opacity:.45;cursor:default}
 .room-with-actions .icon-button{position:absolute;inset-inline-end:14px;top:50%;translate:0 -50%;flex:none;margin-left:0}
 
 /* ---------- Topic row ---------------------------------------------------- */
@@ -1141,7 +1152,7 @@ h1,h2,h3{font-weight:var(--ui-heading-weight)}
   }
   .page-room .main-info-group--room{padding-inline-end:62px}
   .page-room .room-with-actions{display:flex;width:100%;min-width:0}
-  .page-room #roomCodeVal{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .page-room #roomNameVal{min-width:0;overflow:hidden;text-overflow:ellipsis}
   .page-room .room-with-actions .icon-button{flex:none;margin-left:0}
   .page-room .room-with-actions .icon-button,
   .page-room .topic-actions .icon-button{min-width:40px;min-height:40px}
@@ -1686,6 +1697,7 @@ body.votes-revealed #cardGrid{display:none !important}
     border:1px solid var(--ui-surface-border);border-radius:var(--ui-panel-radius);background:var(--ui-surface-raised);box-shadow:var(--ui-shadow-md);
   }
   .room-chip-details dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;margin:0;font-size:.9rem;line-height:1.4}
+  .room-chip-details .room-id{font-size:inherit;font-weight:650;line-height:inherit}
   .room-chip-details dt{color:var(--text-dim)}
   .room-chip-details dd{margin:0;color:var(--text-strong);font-weight:650;overflow-wrap:anywhere}
   #liveParticipantList .participant-icon[data-you-tag] .pp-status-icon{display:none}
@@ -1699,9 +1711,9 @@ body.votes-revealed #cardGrid{display:none !important}
 /* ===== Permanent rooms (rendered only while the feature flag is on) ===================================== */
 .pp-sr{position:absolute !important;width:1px !important;height:1px !important;padding:0 !important;margin:-1px !important;overflow:hidden !important;clip:rect(0,0,0,0) !important;white-space:nowrap !important;border:0 !important}
 /* Author display rules below must not defeat the hidden attribute. */
-:is(#joinForm,#permForm,#ppTabs,#ppMenuPerm,#ppMenuInvite,.pp-view,.pp-msg,.pp-banner,.pp-attendance,.pp-lock,.pp-status,.pp-menu-row,.pp-dialog-overlay,.pp-invite-pin,.pp-invite-state,.pp-state-btn,.pp-skeleton,.pp-hint,.pp-facts,.pp-link,.pp-subtabs,.history-quick-hint,[data-pp-open],[data-pp-create],[data-pp-landing],[data-pp-room])[hidden]{display:none !important}
+:is(#joinForm,#landingTabs,#roomCodeVal,[data-for],[data-room-named],#ppMenuPerm,#ppMenuInvite,.pp-view,.pp-msg,.pp-banner,.pp-attendance,.pp-lock,.pp-status,.pp-menu-row,.pp-dialog-overlay,.pp-invite-pin,.pp-invite-state,.pp-state-btn,.pp-skeleton,.pp-hint,.pp-facts,.pp-link,.pp-subtabs,.history-quick-hint,[data-pp-landing],[data-pp-room])[hidden]{display:none !important}
 
-/* Landing: Quick | Permanent switch */
+/* Landing: Create | Join, and Quick | Permanent */
 .pp-tabs,.pp-subtabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;max-width:400px;margin:0 auto 1rem;
   border:1px solid var(--ui-surface-border);border-radius:var(--ui-control-radius);background:var(--ui-surface)}
 .pp-subtabs{max-width:none;width:100%;margin:0 0 .2rem;padding:0;border:0;background:transparent;gap:8px}
@@ -1711,10 +1723,11 @@ body.votes-revealed #cardGrid{display:none !important}
 .pp-tab:hover,.pp-subtab:hover{color:var(--text-strong)}
 .pp-tab[aria-pressed="true"]{background:var(--panel-2);color:var(--text-strong);border-color:var(--ui-surface-border)}
 .pp-subtab{border-color:var(--ui-surface-border)}
-.pp-subtab[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.pp-subtab[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:color-mix(in srgb,var(--panel-2) 88%,var(--accent) 12%);color:var(--text-strong)}
+.pp-view > .pp-facts,.pp-view > .pp-facts span{font-size:.82rem}
+@media (max-width:360px){.pp-tab,.pp-subtab{padding:0 4px;gap:3px;font-size:.78rem}}
 .pp-status-icon,.pp-chip-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pp-view{display:flex;flex-direction:column;gap:1.1rem;width:100%;text-align:left}
-.page-landing .pp-perm{align-items:stretch}
 
 /* PIN and recovery code fields: one logical input, large spaced digits */
 .pp-pin-input,.pp-code-input{text-align:center;font-variant-numeric:tabular-nums}
@@ -1845,13 +1858,13 @@ body:not(.page-room) .app-header{border-bottom:1px solid var(--border)}
 .landing-hero h1{margin:0 0 8px;font-size:43px;font-weight:750;letter-spacing:-.05em;line-height:1.15;text-wrap:balance}
 .landing-hero p{margin:0;color:var(--text-dim);font-size:18px;font-weight:400;line-height:1.55}
 .page-landing .home-container{padding-top:0}
-.page-landing .join-form .join-lead{width:100%;margin:0 0 calc(10px - 1.1rem);color:var(--text-dim);font-size:14px;line-height:1.45;text-align:left;text-wrap:pretty}
+.page-landing .join-form .join-lead{width:100%;margin:0;color:var(--text-dim);font-size:14px;line-height:1.45;text-align:left;text-wrap:pretty}
 @media (min-width:601px) and (max-height:760px){.landing-hero{margin:16px auto 20px}}
 @media (max-width:600px){
   .landing-hero{margin:24px auto 32px}
   .landing-hero h1{font-size:28px}
   .landing-hero p{font-size:16px}
-  .page-landing .join-form .join-lead{margin-bottom:calc(8px - 1.1rem);font-size:13px}
+  .page-landing .join-form .join-lead{font-size:13px}
 }
 
 /* Landing: tabs and form share one card, with the brand mark's cards behind it. */
@@ -1871,7 +1884,6 @@ body:not(.page-room) .app-header{border-bottom:1px solid var(--border)}
 }
 /* Anchored to the top edge, so the cards stay put when the form height changes. */
 .landing-fan{position:absolute;left:0;top:233px;overflow:visible;pointer-events:none}
-.landing-stage:not(:has(.pp-tabs)) .landing-fan{top:167px}
 .landing-fan rect{stroke-width:1.5}
 .landing-fan .fan-back{fill:#303339;stroke:#50545c}
 .landing-fan .fan-middle{fill:#263650;stroke:#3766ad}

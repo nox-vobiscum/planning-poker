@@ -6,6 +6,7 @@ import {
   ensureMenuOpen as ensureMenuOpenH,
   ensureMenuClosed as ensureMenuClosedH,
   hasCoffeeCard as hasCoffeeCardH,
+  enableSpecials,
 } from './utils/helpers';
 
 
@@ -190,7 +191,7 @@ test('Specials do not affect average — votes [num, ☕, num] ⇒ mean(numbers)
 
   await ensureNumericFriendlyDeck(host);
   await ensureMenuOpenH(host);
-  await host.locator('#menuSpecialsToggle').check();
+  await enableSpecials(host);
   const coffeeOption = host.locator('#rowSpecialsPick .spc[data-id="coffee"]');
   if (await coffeeOption.getAttribute('aria-pressed') !== 'true') await coffeeOption.click();
   await expect(coffeeOption).toHaveAttribute('aria-pressed', 'true');

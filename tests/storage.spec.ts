@@ -1,10 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { newRoomCode } from './utils/env';
 
 test('current settings are applied when CSS loads and survive reload', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('planningpoker-theme', 'light');
     localStorage.setItem('pp-name', 'Tester');
-    localStorage.setItem('pp-room', 'current-team');
+    localStorage.setItem('pp-room', 'K7M2P');
     // Observe bootstrap state when CSS loads without blocking the preload scanner.
     document.addEventListener('load', event => {
       if (event.target instanceof HTMLLinkElement && event.target.rel === 'stylesheet') {
@@ -17,7 +18,7 @@ test('current settings are applied when CSS loads and survive reload', async ({ 
   await page.goto('/');
   expect(await page.evaluate(() => (window as any).__settingsAtStylesheet)).toEqual({ theme: 'light' });
   await expect(page.locator('#nameInput')).toHaveValue('Tester');
-  await expect(page.locator('#roomInput')).toHaveValue('current-team');
+  await expect(page.locator('#roomInput')).toHaveValue('K7M2P');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
@@ -40,7 +41,7 @@ test('invalid stored settings use defaults and unavailable storage is tolerated'
 });
 
 test('obsolete CID and preflight markers are removed while identity survives reload', async ({ page }) => {
-  const room = `storage-${Date.now()}`;
+  const room = newRoomCode();
   await page.addInitScript(room => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');

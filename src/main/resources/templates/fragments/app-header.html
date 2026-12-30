@@ -127,14 +127,15 @@
     <svg class="pp-chip-icon room-chip-lead room-chip-quick" aria-hidden="true"><use href="#pp-icon-room"/></svg>
     <svg class="pp-chip-icon room-chip-lead room-chip-perm" aria-hidden="true"><use href="#pp-icon-lock"/></svg>
     <span class="sr-only" th:text="#{label.room}" data-i18n="label.room">Room:</span>
-    <span id="roomChipName" class="room-chip-name" th:text="${roomCode}">demo</span>
+    <span id="roomChipName" class="room-chip-name" th:text="${roomName ?: roomCode}">K7M2P</span>
     <svg class="pp-chip-icon room-chip-saved" aria-hidden="true"><use href="#pp-icon-cloud"/></svg>
     <svg class="pp-chip-icon room-chip-saving" aria-hidden="true"><use href="#pp-icon-spin"/></svg>
     <svg class="pp-chip-icon room-chip-error" aria-hidden="true"><use href="#pp-icon-cloud-off"/></svg>
   </button>
   <div th:if="${roomChip}" id="roomChipDetails" class="room-chip-details" hidden>
     <dl>
-      <dt th:text="#{label.room}" data-i18n="label.room">Room:</dt><dd th:text="${roomCode}">demo</dd>
+      <dt data-room-named th:hidden="${roomName == null}" th:text="#{label.room}" data-i18n="label.room">Room:</dt><dd data-room-named id="roomChipFullName" th:hidden="${roomName == null}" th:text="${roomName}">Planning</dd>
+      <dt th:text="#{label.roomId.colon}" data-i18n="label.roomId.colon">Room ID:</dt><dd id="roomChipCode" class="room-id" th:text="${roomCode}">K7M2P</dd>
       <dt th:text="#{label.you}" data-i18n="label.you">You are:</dt><dd id="roomChipYou" th:text="${participantName}">Guest</dd>
       <dt th:text="#{room.chip.status}" data-i18n="room.chip.status">Status:</dt>
       <dd>

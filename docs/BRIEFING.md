@@ -293,9 +293,10 @@ consensus rule, round history and the two-column room layout) are recorded in
 
 - `GET /` → Landing page  
 - `GET /invite?roomCode=...` → Invite page (pre-fills hidden room field)  
-- `POST /join` → Validates inputs, decides persistent/non-persistent, redirects to `/room`  
+- `POST /create` → Creates a quick room with a random room ID, redirects to `/room`  
+- `POST /join` → Validates the room ID, redirects to `/room`  
 - `GET /room?roomCode=...&participantName=...` → Main room view  
-- `GET /api/rooms/check?name=...` → Returns `true` if the name is already taken (when feature backed)  
+- `GET /api/rooms/{roomCode}` → Looks up a room ID; `/name-taken?name=...` below it checks a participant name  
 - `GET /healthz` → Plain health probe (returns `ok`)  
 - **WebSocket:** `/gameSocket` (origins controlled via `app.websocket.allowed-origins`)
 
@@ -399,7 +400,7 @@ from snapshots.
    attempts cannot take over an existing participation.
 3. Explicit exit or kick prevents proof reuse; a subsequent join receives a fresh
    participant identity and normal defaults.
-4. Host transfer is retained across the former host's rejoin; a recreated room code
+4. Host transfer is retained across the former host's rejoin; a recreated room ID
    never accepts a proof from the previous room instance.
 
 The durable protocol contract is documented in `docs/ARCHITECTURE.md` and

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { newRoomCode, roomUrlFor } from './utils/env';
+import { enableSpecials } from './utils/helpers';
 
 async function joinPair(browser: any, width: number) {
   const hostContext = await browser.newContext({ viewport: { width, height: width <= 600 ? 667 : 900 } });
@@ -161,7 +162,7 @@ test('all voting cards share one size, the average outweighs median and range, t
   try {
     await p.host.locator('#menuButton').click();
     await p.host.locator('#menuSeqChoice input[value="fib.enh"]').check({ force: true });
-    await p.host.locator('#menuSpecialsToggle').check({ force: true });
+    await enableSpecials(p.host);
     await p.host.keyboard.press('Escape');
     await expect(p.host.locator('#cardGrid button[data-value="100"]')).toBeVisible();
     // Poll: the deck re-renders while the settings dialog closes, so wait for a laid-out hand.

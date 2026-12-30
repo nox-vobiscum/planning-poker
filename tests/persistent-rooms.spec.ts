@@ -1,5 +1,5 @@
 import { test, expect, Browser, BrowserContext, Page, APIRequestContext } from '@playwright/test';
-import { newRoomCode, roomUrlFor } from './utils/env';
+import { createNamedRoom, newRoomCode, roomUrlFor } from './utils/env';
 import { ensureMenuOpen, ensureMenuClosed, waitHostRole } from './utils/helpers';
 
 /**
@@ -11,10 +11,8 @@ import { ensureMenuOpen, ensureMenuClosed, waitHostRole } from './utils/helpers'
 const PIN = '482915';
 const RECOVERY_RE = /^[A-Z0-9]{4}(-[A-Z0-9]{4}){4}$/;
 
-const code = (prefix = 'PRM') => newRoomCode(prefix);
-
-async function createViaApi(request: APIRequestContext, roomCode: string, pin = PIN) {
-  const res = await request.post('/api/persistent-rooms', { data: { code: roomCode, pin } });
+async function createViaApi(request: APIRequestContext, name = '', pin = PIN) {
+  const res = await request.post('/api/persistent-rooms', { data: { name, pin } });
   expect(res.status()).toBe(201);
   const body = await res.json();
   return { code: body.code as string, recoveryCode: body.recoveryCode as string, grant: body.joinGrant as string };
@@ -32,79 +30,59 @@ async function newPage(browser: Browser, opts: Parameters<Browser['newContext']>
   return { context, page: await context.newPage() };
 }
 
-async function createOnLanding(page: Page, roomCode: string, name = 'Host') {
+/** The "Join room" form with name and ID filled in; the PIN field appears after the lookup. */
+async function openJoinForm(page: Page, roomCode: string, name = 'Ada') {
   await page.goto('/?lang=en');
-  await page.locator('#ppTabPerm').click();
-  await page.locator('#ppSubCreate').click();
-  await page.locator('#ppName').fill(name);
-  await page.locator('#ppCode').fill(roomCode);
-  await expect(page.locator('#ppCodeStatus')).toContainText('is available');
-  await page.locator('#ppPin').fill(PIN);
-  await page.locator('#ppSubmit').click();
-  await expect(page.locator('#permForm [data-pp="code"]')).toBeVisible();
+  await page.locator('#tabJoin').click();
+  await page.locator('#nameInput').fill(name);
+  await page.locator('#roomInput').fill(roomCode);
+  await expect(page.locator('#ppPin')).toBeVisible();
 }
 
-async function finishRecovery(page: Page) {
-  const recovery = ((await page.locator('[data-pp="code"]').textContent()) || '').trim();
-  await page.locator('[data-pp="saved"]').check();
-  await page.locator('[data-pp="enter"]').click();
-  return recovery;
+async function createOnLanding(page: Page, roomName = '') {
+  await page.goto('/?lang=en');
+  await page.locator('#typePermanent').click();
+  await page.locator('#nameInput').fill('Host');
+  await page.locator('#roomNameInput').fill(roomName);
+  await page.locator('#ppPin').fill(PIN);
+  await page.locator('#landingSubmit').click();
+  await expect(page.locator('#joinForm [data-pp="code"]')).toBeVisible();
 }
 
 test.describe('Permanent rooms: landing and create flow', () => {
-  test('feature is advertised and the quick form stays the default', async ({ page, request }) => {
+  test('feature is advertised, quick rooms stay the default and the PIN appears only for permanent rooms', async ({ page, request }) => {
     expect((await request.get('/api/persistent-rooms/config')).status()).toBe(200);
     await page.goto('/?lang=en');
-    await expect(page.locator('#ppTabQuick')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#joinForm')).toBeVisible();
-    await expect(page.locator('#permForm')).toBeHidden();
-    await page.locator('#ppTabPerm').click();
-    await expect(page.locator('#joinForm')).toBeHidden();
-    await expect(page.locator('#permForm')).toBeVisible();
-    await expect(page.locator('#ppSubOpen')).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('#ppTabQuick').click();
-    await expect(page.locator('#joinForm')).toBeVisible();
+    await expect(page.locator('#typeQuick')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#ppPin')).toBeHidden();
+    await page.locator('#typePermanent').click();
+    await expect(page.locator('#typePermanent')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#ppPin')).toBeVisible();
+    await expect(page.locator('#joinForm')).toContainText('Kept 180 days after last use');
+    await page.locator('#tabJoin').click();
+    await expect(page.locator('#typeQuick')).toBeHidden();
+    await expect(page.locator('#ppPin')).toBeHidden();
   });
 
-  test('room tabs never overlap or cut off their labels on phones', async ({ page }) => {
-    for (const lang of ['en', 'de']) {
-      for (const width of [320, 360, 393, 430]) {
-        await page.setViewportSize({ width, height: 852 });
-        await page.goto(`/?lang=${lang}`);
-        const boxes = await page.locator('#ppTabs .pp-tab').evaluateAll(tabs => tabs.map(tab => {
-          const range = document.createRange();
-          range.selectNodeContents(tab);
-          const label = range.getBoundingClientRect(), box = tab.getBoundingClientRect();
-          return { left: label.left - box.left, right: box.right - label.right };
-        }));
-        expect(boxes).toHaveLength(2);
-        for (const box of boxes) {
-          expect(box.left, `${lang} ${width}`).toBeGreaterThanOrEqual(4);
-          expect(box.right, `${lang} ${width}`).toBeGreaterThanOrEqual(4);
-        }
-      }
-    }
-  });
-
-  test('create: availability check, recovery code shown once, enter room as host', async ({ browser }) => {
+  test('create: recovery code shown once, enter room as host', async ({ browser }) => {
     const { context, page } = await newPage(browser);
-    const roomCode = code();
     try {
-      await createOnLanding(page, roomCode);
-      const shown = ((await page.locator('#permForm [data-pp="code"]').textContent()) || '').trim();
+      await createOnLanding(page, 'Büro 1 & 2');
+      const shown = ((await page.locator('#joinForm [data-pp="code"]').textContent()) || '').trim();
       expect(shown).toMatch(RECOVERY_RE);
       // Enter is locked until the code is confirmed; "Later" stays available.
       await expect(page.locator('[data-pp="enter"]')).toBeDisabled();
       await expect(page.locator('[data-pp="later"]')).toBeVisible();
       await expect(page.locator('[data-pp="copyWithPin"]')).toBeVisible();
       await expect(page.locator('[data-pp="copyWithoutPin"]')).toBeVisible();
-      await expect(page.locator('#permForm [data-view="recovery"] a[href="/faq#permanent-rooms"]')).toBeVisible();
+      await expect(page.locator('#joinForm [data-view="recovery"] a[href="/faq#permanent-rooms"]')).toBeVisible();
       await page.locator('[data-pp="saved"]').check();
       await page.locator('[data-pp="enter"]').click();
       await expect(page).toHaveURL(/\/room\?/);
       await waitHostRole(page);
       await expect(page.locator('#ppLock')).toBeVisible();
-      await expect(page.locator('#roomCodeVal')).toHaveText(roomCode);
+      await expect(page.locator('#roomNameVal')).toHaveText('Büro 1 & 2');
+      await expect(page.locator('#roomCodeVal')).toHaveText(new URL(page.url()).searchParams.get('roomCode')!);
       await expect(page.locator('#ppStatus')).toBeVisible();
       await expect(page.locator('#ppStatus')).toHaveAttribute('data-state', 'saved');
       await expect(page.locator('#ppStatus em.pp-st-saved')).toBeVisible();
@@ -118,31 +96,30 @@ test.describe('Permanent rooms: landing and create flow', () => {
     } finally { await context.close(); }
   });
 
-  test('create errors: taken code and weak PIN', async ({ browser, request }) => {
-    const { context, page } = await newPage(browser);
-    const taken = code('TKN');
-    await createViaApi(request, taken);
+  test('phone: the recovery code is on the screen right after creating the room', async ({ browser }) => {
+    const { context, page } = await newPage(browser, { viewport: { width: 375, height: 667 } });
     try {
-      await page.goto('/?lang=en');
-      await page.locator('#ppTabPerm').click();
-      await page.locator('#ppSubCreate').click();
-      await page.locator('#ppName').fill('Host');
-      await page.locator('#ppCode').fill(taken.toLowerCase());
-      await expect(page.locator('#ppCodeStatus')).toContainText('already in use');
-      await page.locator('#ppCode').fill(code('WEK'));
-      await expect(page.locator('#ppCodeStatus')).toContainText('is available');
-      await page.locator('#ppPin').fill('123456');
-      await page.locator('#ppSubmit').click();
-      await expect(page.locator('#ppPinMsg')).toContainText('Too easy to guess');
-      await page.locator('#ppCode').fill('ab');
-      await expect(page.locator('#ppCodeStatus')).toContainText('3 to 40 characters');
+      await createOnLanding(page);
+      await expect(page.locator('#joinForm [data-pp="code"]')).toBeInViewport({ ratio: 1 });
     } finally { await context.close(); }
+  });
+
+  test('create errors: missing and weak PIN', async ({ page }) => {
+    await page.goto('/?lang=en');
+    await page.locator('#typePermanent').click();
+    await page.locator('#nameInput').fill('Host');
+    await page.locator('#landingSubmit').click();
+    await expect(page.locator('#ppPinMsg')).toContainText('Enter the 6-digit PIN');
+    await expect(page.locator('#ppPin')).toBeFocused();
+    await page.locator('#ppPin').fill('123456');
+    await page.locator('#landingSubmit').click();
+    await expect(page.locator('#ppPinMsg')).toContainText('Too easy to guess');
   });
 
   test('"Later" enters the room and keeps management locked until the code is confirmed', async ({ browser }) => {
     const { context, page } = await newPage(browser);
     try {
-      await createOnLanding(page, code('LTR'));
+      await createOnLanding(page);
       await page.locator('[data-pp="later"]').click();
       await expect(page).toHaveURL(/\/room\?/);
       await waitHostRole(page);
@@ -165,30 +142,27 @@ test.describe('Permanent rooms: landing and create flow', () => {
 
 test.describe('Permanent rooms: PIN join, invite links, wake-up', () => {
   test('open with the PIN, remember it, then rejoin silently from the invite page', async ({ browser, request }) => {
-    const roomCode = code('OPN');
-    await createViaApi(request, roomCode);
+    const { code: roomCode } = await createViaApi(request);
     const { context, page } = await newPage(browser);
     try {
-      await page.goto('/?lang=en');
-      await page.locator('#ppTabPerm').click();
+      await openJoinForm(page, roomCode.toLowerCase());
+      await expect(page.locator('#roomIdNote')).toHaveText('Permanent room. You need the PIN.');
       await expect(page.locator('#ppPin')).toHaveAttribute('inputmode', 'numeric');
       await expect(page.locator('#ppPin')).toHaveAttribute('autocomplete', 'one-time-code');
       await expect(page.locator('#ppPin')).toHaveAccessibleName('PIN');
       await expect(page.locator('#ppPinMsg')).toHaveAttribute('role', 'status');
       await expect(page.locator('#ppPinMsg')).toHaveAttribute('aria-live', 'polite');
-      await page.locator('#ppName').fill('Ada');
-      await page.locator('#ppCode').fill(roomCode.toLowerCase());
       await page.locator('#ppPin').fill('12ab34');
       await expect(page.locator('#ppPin')).toHaveValue('1234');
       await page.locator('#ppPin').fill('135790');
-      await page.locator('#ppSubmit').click();
+      await page.locator('#landingSubmit').click();
       await expect(page.locator('#ppPinMsg')).toContainText('Wrong PIN. 4 attempts left.');
       await page.locator('#ppPin').fill(PIN);
       await page.locator('#ppRemember').check();
-      await page.locator('#ppSubmit').click();
+      await page.locator('#landingSubmit').click();
       await expect(page).toHaveURL(/\/room\?/);
       // Canonical code from the server is used for the room.
-      await expect(page.locator('#roomCodeVal')).toHaveText(roomCode);
+      await expect(page.locator('#roomNameVal')).toHaveText(roomCode);
       await expect(page.locator('#ppLock')).toBeVisible();
       expect(await page.evaluate(k => localStorage.getItem(k), 'pp-pin:' + roomCode.toLowerCase())).toBe(PIN);
 
@@ -206,8 +180,7 @@ test.describe('Permanent rooms: PIN join, invite links, wake-up', () => {
   });
 
   test('invite link with #pin joins without asking and clears the fragment', async ({ browser, request }) => {
-    const roomCode = code('INV');
-    await createViaApi(request, roomCode);
+    const { code: roomCode } = await createViaApi(request);
     const { context, page } = await newPage(browser);
     try {
       await page.goto(`/invite?roomCode=${encodeURIComponent(roomCode)}&lang=en#pin=${PIN}`);
@@ -224,8 +197,7 @@ test.describe('Permanent rooms: PIN join, invite links, wake-up', () => {
   });
 
   test('invite link without PIN asks for it on the invite page', async ({ browser, request }) => {
-    const roomCode = code('INP');
-    await createViaApi(request, roomCode);
+    const { code: roomCode } = await createViaApi(request);
     const { context, page } = await newPage(browser);
     try {
       await page.goto(`/invite?roomCode=${encodeURIComponent(roomCode)}&lang=en`);
@@ -242,25 +214,22 @@ test.describe('Permanent rooms: PIN join, invite links, wake-up', () => {
     } finally { await context.close(); }
   });
 
-  test('typing a permanent code into the quick form switches to the PIN step', async ({ browser, request }) => {
-    const roomCode = code('QCK');
-    await createViaApi(request, roomCode);
-    const { context, page } = await newPage(browser);
-    try {
-      await page.goto('/?lang=en');
-      await page.locator('#nameInput').fill('Ada');
-      await page.locator('#roomInput').fill(roomCode);
-      await page.locator('#joinForm .button').click();
-      await expect(page.locator('#permForm')).toBeVisible();
-      await expect(page.locator('#ppCode')).toHaveValue(roomCode);
-      await expect(page.locator('#ppName')).toHaveValue('Ada');
-      await expect(page.locator('#ppPin')).toBeFocused();
-    } finally { await context.close(); }
+  test('the name of a permanent room is not told without the PIN', async ({ page, request }) => {
+    const { code: roomCode } = await createViaApi(request, 'Apollo project');
+    expect(await (await request.get(`/api/rooms/${roomCode}`)).text()).not.toContain('Apollo');
+    expect(await (await request.get(`/api/persistent-rooms/${roomCode}`)).text()).not.toContain('Apollo');
+    await page.goto(`/invite?roomCode=${roomCode}&lang=en`);
+    expect(await page.content()).not.toContain('Apollo');
+    await page.goto(roomUrlFor('Ada', roomCode) + '&lang=en', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('dialog', { name: 'This room is protected' })).toBeVisible();
+    expect(await page.content()).not.toContain('Apollo');
+    await page.locator('#ppDialog input.pp-pin-input').fill(PIN);
+    await page.getByRole('button', { name: 'Open room' }).click();
+    await expect(page.locator('#roomNameVal')).toHaveText('Apollo project');
   });
 
   test('"Waking up your room" while the room is loading, then the room opens', async ({ browser, request }) => {
-    const roomCode = code('WAK');
-    await createViaApi(request, roomCode);
+    const { code: roomCode } = await createViaApi(request);
     const { context, page } = await newPage(browser);
     try {
       let calls = 0;
@@ -268,12 +237,9 @@ test.describe('Permanent rooms: PIN join, invite links, wake-up', () => {
         if (calls++ < 2) return route.fulfill({ status: 202, contentType: 'application/json', body: '{"state":"loading","code":"' + roomCode + '"}' });
         return route.continue();
       });
-      await page.goto('/?lang=en');
-      await page.locator('#ppTabPerm').click();
-      await page.locator('#ppName').fill('Ada');
-      await page.locator('#ppCode').fill(roomCode);
+      await openJoinForm(page, roomCode);
       await page.locator('#ppPin').fill(PIN);
-      await page.locator('#ppSubmit').click();
+      await page.locator('#landingSubmit').click();
       await expect(page.getByRole('heading', { name: 'Waking up your room…' })).toBeVisible();
       await expect(page).toHaveURL(/\/room\?/, { timeout: 15_000 });
       expect(calls).toBeGreaterThanOrEqual(3);
@@ -281,8 +247,7 @@ test.describe('Permanent rooms: PIN join, invite links, wake-up', () => {
   });
 
   test('storage down and expired rooms show their own messages', async ({ browser, request }) => {
-    const roomCode = code('GON');
-    await createViaApi(request, roomCode);
+    const { code: roomCode } = await createViaApi(request);
     const { context, page } = await newPage(browser);
     try {
       let mode: 'down' | 'expired' = 'down';
@@ -290,24 +255,21 @@ test.describe('Permanent rooms: PIN join, invite links, wake-up', () => {
         mode === 'down'
           ? route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"STORE_UNAVAILABLE"}' })
           : route.fulfill({ status: 410, contentType: 'application/json', body: '{"error":"ROOM_EXPIRED"}' }));
-      await page.goto('/?lang=en');
-      await page.locator('#ppTabPerm').click();
-      await page.locator('#ppName').fill('Ada');
-      await page.locator('#ppCode').fill(roomCode);
+      await openJoinForm(page, roomCode);
       await page.locator('#ppPin').fill(PIN);
-      await page.locator('#ppSubmit').click();
+      await page.locator('#landingSubmit').click();
       await expect(page.getByRole('heading', { name: 'Room storage is not reachable' })).toBeVisible();
       mode = 'expired';
       await page.getByRole('button', { name: 'Try again' }).click();
       await expect(page.getByRole('heading', { name: 'This room has expired' })).toBeVisible();
-      await page.getByRole('button', { name: 'Create room again' }).click();
-      await expect(page.locator('#ppSubCreate')).toHaveAttribute('aria-pressed', 'true');
+      await page.getByRole('button', { name: 'Create a new room' }).click();
+      await expect(page.locator('#tabCreate')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('#typePermanent')).toHaveAttribute('aria-pressed', 'true');
     } finally { await context.close(); }
   });
 
   test('the room page asks for the PIN without a grant and joins after the right one', async ({ browser, request }) => {
-    const roomCode = code('PRO');
-    await createViaApi(request, roomCode);
+    const { code: roomCode } = await createViaApi(request);
     const { context, page } = await newPage(browser);
     try {
       await page.goto(roomUrlFor('Ada', roomCode) + '&lang=en', { waitUntil: 'domcontentloaded' });
@@ -330,17 +292,13 @@ test.describe('Permanent rooms: PIN join, invite links, wake-up', () => {
   // Kept last on purpose: the lock also counts per IP, and a successful join clears it again.
   test('PIN lock: countdown in a live region, right PIN refused until it is over', async ({ browser, request }) => {
     test.setTimeout(120_000);
-    const roomCode = code('LCK');
-    await createViaApi(request, roomCode);
+    const { code: roomCode } = await createViaApi(request);
     const { context, page } = await newPage(browser);
     try {
-      await page.goto('/?lang=en');
-      await page.locator('#ppTabPerm').click();
-      await page.locator('#ppName').fill('Ada');
-      await page.locator('#ppCode').fill(roomCode);
+      await openJoinForm(page, roomCode);
       for (let i = 0; i < 5; i++) {
         await page.locator('#ppPin').fill('135790');
-        await page.locator('#ppSubmit').click();
+        await page.locator('#landingSubmit').click();
         await expect(page.locator('#ppPinMsg')).not.toBeHidden();
         await expect(page.locator('#ppPinMsg')).toContainText(i < 4 ? 'Wrong PIN' : 'Too many attempts');
       }
@@ -348,13 +306,13 @@ test.describe('Permanent rooms: PIN join, invite links, wake-up', () => {
       await expect(page.locator('#ppPinMsg')).toHaveAttribute('aria-live', 'polite');
       await expect(page.locator('#ppPinMsg [aria-hidden="true"]')).toContainText(/0[01]:\d\d/);
       await page.locator('#ppPin').fill(PIN);
-      await page.locator('#ppSubmit').click();
+      await page.locator('#landingSubmit').click();
       await expect(page.locator('#ppPinMsg')).toContainText('Too many attempts');
       await expect(page).toHaveURL(/\/\?lang=en|\/$/);
       // Wait the lock out (60 s), then the right PIN opens the room.
       await expect(page.locator('#ppPinMsg')).toBeHidden({ timeout: 75_000 });
       await page.locator('#ppPin').fill(PIN);
-      await page.locator('#ppSubmit').click();
+      await page.locator('#landingSubmit').click();
       await expect(page).toHaveURL(/\/room\?/);
     } finally { await context.close(); }
   });
@@ -362,8 +320,8 @@ test.describe('Permanent rooms: PIN join, invite links, wake-up', () => {
 
 test.describe('Permanent rooms: room page, menu and host actions', () => {
   async function livePermanentRoom(browser: Browser, request: APIRequestContext) {
-    const roomCode = code('RMP');
-    const created = await createViaApi(request, roomCode);
+    const created = await createViaApi(request);
+    const roomCode = created.code;
     const host = await newPage(browser, { acceptDownloads: true });
     await enterWithGrant(host.page, roomCode, 'Host', created.grant);
     await waitHostRole(host.page);
@@ -494,7 +452,7 @@ test.describe('Permanent rooms: room page, menu and host actions', () => {
     } finally { await r.close(); }
     const quick = await newPage(browser);
     try {
-      await quick.page.goto(roomUrlFor('Solo', code('QHI')) + '&lang=en', { waitUntil: 'domcontentloaded' });
+      await quick.page.goto(roomUrlFor('Solo', newRoomCode('QHI')) + '&lang=en', { waitUntil: 'domcontentloaded' });
       await waitHostRole(quick.page);
       await expect(quick.page.locator('#ppLock')).toBeHidden();
       await quick.page.locator('#historyTab').click();
@@ -506,8 +464,9 @@ test.describe('Permanent rooms: room page, menu and host actions', () => {
 
 test.describe('Permanent rooms: promote a live quick room', () => {
   for (const [label, start] of [['spaces', 'Major redux - '], ['umlaut and &', 'Büro 1 & 2 '], ['plus and brackets', 'T1 (+T2) '], ['slashes, % and quotes', '~1/a\\b 5%#?;"<b>{x} ']] as const)
-  test(`a room name with ${label} can be made permanent, and the invite link with PIN opens it`, async ({ browser }) => {
-    const roomCode = (start + code('S').replace(/-/g, '')).slice(0, 40);
+  test(`a room name with ${label} can be made permanent and stays, and the invite link with PIN opens it`, async ({ browser }) => {
+    const roomName = start.trim();
+    const roomCode = await createNamedRoom(roomName);
     const host = await newPage(browser);
     const guest = await newPage(browser);
     try {
@@ -520,20 +479,20 @@ test.describe('Permanent rooms: promote a live quick room', () => {
       await expect(host.page.locator('#ppDialog [data-pp="code"]')).toHaveText(RECOVERY_RE);
       await expect(host.page.locator('#ppLock')).toBeVisible();
 
-      const segment = encodeURIComponent(roomCode.replace(/~/g, '~0').replace(/\//g, '~1').replace(/\\/g, '~2'));
-      const status = await (await host.page.request.get(`/api/persistent-rooms/${segment}`)).json();
+      const status = await (await host.page.request.get(`/api/persistent-rooms/${roomCode}`)).json();
       expect(status).toMatchObject({ code: roomCode, exists: true });
 
       await guest.page.goto(`/invite?roomCode=${encodeURIComponent(roomCode)}&lang=en#pin=${PIN}`);
       await guest.page.locator('input[name="participantName"]').fill('Guest');
       await guest.page.locator('form button[type="submit"]').click();
+      await expect(guest.page.locator('#roomNameVal')).toHaveText(roomName);
       await expect(guest.page.locator('#roomCodeVal')).toHaveText(roomCode);
       await expect(host.page.locator('#liveParticipantList .participant-row')).toHaveCount(2);
     } finally { await host.context.close(); await guest.context.close(); }
   });
 
   test('host makes a running room permanent without interrupting the round', async ({ browser }) => {
-    const roomCode = code('PRO');
+    const roomCode = newRoomCode('PRO');
     const host = await newPage(browser);
     const guest = await newPage(browser);
     try {
@@ -579,8 +538,8 @@ test.describe('Permanent rooms: promote a live quick room', () => {
 
 test.describe('Permanent rooms: phones and desktop invite entry points', () => {
   test('phone: copy-link button leaves the chip, Invite group sits on top of the menu', async ({ browser, request }) => {
-    const roomCode = code('PHN');
-    const created = await createViaApi(request, roomCode);
+    const created = await createViaApi(request);
+    const roomCode = created.code;
     const { context, page } = await newPage(browser, { viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
     try {
       await enterWithGrant(page, roomCode, 'Host', created.grant);
@@ -620,7 +579,7 @@ test.describe('Permanent rooms: phones and desktop invite entry points', () => {
   test('phone: a guest in a quick room also gets the Invite group (link only, no PIN row)', async ({ browser }) => {
     const { context, page } = await newPage(browser, { viewport: { width: 390, height: 844 } });
     try {
-      await page.goto(roomUrlFor('Solo', code('PHQ')) + '&lang=en', { waitUntil: 'domcontentloaded' });
+      await page.goto(roomUrlFor('Solo', newRoomCode('PHQ')) + '&lang=en', { waitUntil: 'domcontentloaded' });
       await waitHostRole(page);
       await expect(page.locator('#copyRoomLink')).toBeHidden();
       await ensureMenuOpen(page);
@@ -632,7 +591,7 @@ test.describe('Permanent rooms: phones and desktop invite entry points', () => {
   test('desktop: copy-link button stays in the chip, Invite group is not shown', async ({ browser }) => {
     const { context, page } = await newPage(browser, { viewport: { width: 1280, height: 800 } });
     try {
-      await page.goto(roomUrlFor('Solo', code('DSK')) + '&lang=en', { waitUntil: 'domcontentloaded' });
+      await page.goto(roomUrlFor('Solo', newRoomCode('DSK')) + '&lang=en', { waitUntil: 'domcontentloaded' });
       await waitHostRole(page);
       await expect(page.locator('#copyRoomLink')).toBeVisible();
       await ensureMenuOpen(page);
@@ -665,11 +624,11 @@ test.describe('Permanent rooms: information pages and languages', () => {
 
   test('landing and recovery step switch language at runtime', async ({ page }) => {
     await page.goto('/?lang=de');
-    await expect(page.locator('#ppTabPerm')).toContainText('Dauerhafter Raum');
-    await page.locator('#ppTabPerm').click();
-    await expect(page.locator('#ppSubCreate')).toHaveText('Neu anlegen');
-    await expect(page.locator('#permForm')).toContainText('PIN vergessen?');
+    await expect(page.locator('#typePermanent')).toHaveText('Dauerhaft');
+    await page.locator('#typePermanent').click();
+    await expect(page.locator('#tabJoin')).toHaveText('Raum beitreten');
     await page.evaluate(() => (window as any).setLanguage('en'));
-    await expect(page.locator('#ppSubCreate')).toHaveText('Create new');
+    await expect(page.locator('#tabJoin')).toHaveText('Join room');
+    await expect(page.locator('#typePermanent')).toHaveAttribute('aria-pressed', 'true');
   });
 });

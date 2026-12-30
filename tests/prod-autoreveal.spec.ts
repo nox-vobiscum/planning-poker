@@ -4,6 +4,7 @@
 
 import { test, expect } from '@playwright/test';
 import { roomUrlFor, ensureMenuOpen, ensureMenuClosed } from './_setup/prod-helpers.js';
+import { newRoomCode } from './utils/env';
 
 const PP_BASE_URL = process.env.PP_BASE_URL || '';
 const PP_ROOM_URL = process.env.PP_ROOM_URL || '';
@@ -12,7 +13,7 @@ test.skip(!PP_BASE_URL || !PP_ROOM_URL, 'PP_BASE_URL / PP_ROOM_URL not set → s
 
 test('Prod: Auto-Reveal toggled → 3 votes → reveal auto', async ({ page, browser }) => {
   // Frischer Raumcode für Isolation
-  const room = `AR-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+  const room = newRoomCode();
 
   // Seiten: Host + 2 Gäste
   const host = page;

@@ -105,72 +105,73 @@ class PersistentRoomsIntegrationTest {
         assertEquals(180, send("GET", "/config", null).body().path("retentionDays").asInt());
 
         // create from the landing page
-        var created = send("POST", "", Map.of("code", "int-alpha", "pin", PIN));
+        var created = send("POST", "", Map.of("name", "Int Alpha", "pin", PIN));
+        String alpha = created.body().path("code").asString();
+        assertTrue(RoomCodes.isValid(alpha), alpha);
         assertEquals(201, created.status(), created.raw());
         String recovery = created.body().path("recoveryCode").asString();
         assertTrue(RecoveryCodes.isWellFormed(recovery));
-        assertEquals(409, send("POST", "", Map.of("code", "INT-alpha", "pin", PIN)).status());
-        assertEquals("PIN_WEAK", send("POST", "", Map.of("code", "int-weak", "pin", "123456")).body().path("error").asString());
+        assertEquals("PIN_WEAK", send("POST", "", Map.of("name", "Weak", "pin", "123456")).body().path("error").asString());
 
-        // status: exists, not available, canonical code
-        var status = send("GET", "/INT-ALPHA", null);
-        assertEquals("int-alpha", status.body().path("code").asString());
+        // status: exists, canonical ID
+        var status = send("GET", "/" + alpha.toLowerCase(), null);
+        assertEquals(alpha, status.body().path("code").asString());
         assertTrue(status.body().path("exists").asBoolean());
-        assertFalse(status.body().path("available").asBoolean());
 
         // the WebSocket refuses a join without grant
         Client intruder = new Client();
-        intruder.join("int-alpha", "Mallory", null);
+        intruder.join(alpha, "Mallory", null);
         assertEquals("pinRequired", intruder.next("identityError").path("reason").asString());
         // ... and with a forged one
         Client forger = new Client();
-        forger.join("int-alpha", "Mallory", "forged");
+        forger.join(alpha, "Mallory", "forged");
         assertEquals("pinRequired", forger.next("identityError").path("reason").asString());
 
         // wrong PIN, then the right one
-        var wrong = send("POST", "/int-alpha/join", Map.of("pin", "000001"));
+        var wrong = send("POST", "/" + alpha + "/join", Map.of("pin", "000001"));
         assertEquals(401, wrong.status());
         assertEquals("PIN_WRONG", wrong.body().path("error").asString());
         assertEquals(4, wrong.body().path("attemptsLeft").asInt());
-        var ok = send("POST", "/int-alpha/join", Map.of("pin", PIN));
+        var ok = send("POST", "/" + alpha + "/join", Map.of("pin", PIN));
         assertEquals(200, ok.status(), ok.raw());
         assertEquals("ready", ok.body().path("state").asString());
 
         Client ada = new Client();
-        ada.join("int-alpha", "Ada", ok.body().path("joinGrant").asString());
+        ada.join(alpha, "Ada", ok.body().path("joinGrant").asString());
         ada.admit();
         JsonNode state = ada.next("voteUpdate");
+        assertEquals("Int Alpha", state.path("roomName").asString());
         assertTrue(state.path("persistence").path("persistent").asBoolean(), state.toString());
         assertTrue(state.path("persistence").path("attendanceRecorded").asBoolean());
         assertFalse(state.path("persistence").path("keptUntil").asString().isEmpty());
 
         // a quick room is unaffected and can be promoted by its host only
         Client host = new Client();
-        host.join("int-quick", "Hanna", null);
+        host.join("JNTQK", "Hanna", null);
         JsonNode credential = host.admit();
         JsonNode quickState = host.next("voteUpdate");
         assertFalse(quickState.path("persistence").path("persistent").asBoolean());
         Map<String, String> cred = Map.of("roomInstanceId", credential.path("roomInstanceId").asString(),
                 "participantId", credential.path("participantId").asString(), "token", credential.path("token").asString());
 
-        assertEquals(403, send("POST", "/int-quick/promote", Map.of("pin", PIN, "credential",
+        assertEquals(403, send("POST", "/JNTQK/promote", Map.of("pin", PIN, "credential",
                 Map.of("roomInstanceId", cred.get("roomInstanceId"), "participantId", cred.get("participantId"),
                         "token", "x".repeat(43)))).status());
-        var promoted = send("POST", "/int-quick/promote", Map.of("pin", PIN, "credential", cred));
+        var promoted = send("POST", "/JNTQK/promote", Map.of("pin", PIN, "credential", cred));
         assertEquals(200, promoted.status(), promoted.raw());
         assertTrue(RecoveryCodes.isWellFormed(promoted.body().path("recoveryCode").asString()));
         JsonNode after = host.next("voteUpdate");
         assertTrue(after.path("persistence").path("persistent").asBoolean(), "everyone is told that the room is permanent");
 
-        var export = send("POST", "/int-quick/export", Map.of("credential", cred));
+        var export = send("POST", "/JNTQK/export", Map.of("credential", cred));
         assertEquals(200, export.status());
         assertEquals("Hanna", export.body().path("sessions").get(0).path("names").get(0).asString());
         assertTrue(export.body().path("pinHash").isNull() || export.body().path("pinHash").isMissingNode());
 
         // delete needs the recovery code and closes the live room
-        assertEquals(403, send("POST", "/int-alpha/delete", Map.of("recoveryCode", "AAAA-AAAA-AAAA-AAAA-AAAA")).status());
-        assertEquals(200, send("POST", "/int-alpha/delete", Map.of("recoveryCode", recovery)).status());
-        assertTrue(send("GET", "/int-alpha", null).body().path("available").asBoolean());
+        assertEquals(403, send("POST", "/" + alpha + "/delete", Map.of("recoveryCode", "AAAA-AAAA-AAAA-AAAA-AAAA")).status());
+        assertEquals(200, send("POST", "/" + alpha + "/delete", Map.of("recoveryCode", recovery)).status());
+        assertFalse(send("GET", "/" + alpha, null).body().path("exists").asBoolean());
 
         for (Client c : new Client[]{intruder, forger, ada, host}) c.socket.abort();
     }
@@ -191,8 +192,9 @@ class PersistentRoomsIntegrationTest {
     @Test void clientIpComesFromTheProxyHeaderEvenThoughTheFrameworkFilterStripsIt() throws Exception {
         String[] rooms = new String[32];
         for (int i = 0; i < rooms.length; i++) {
-            rooms[i] = "ip-chain-" + i;
-            assertEquals(201, send("POST", "", Map.of("code", rooms[i], "pin", PIN), "198.51.100." + (i + 1)).status());
+            var created = send("POST", "", Map.of("name", "IP chain", "pin", PIN), "198.51.100." + (i + 1));
+            assertEquals(201, created.status());
+            rooms[i] = created.body().path("code").asString();
         }
         // 31 wrong PINs, each from another real client behind the proxy (forged left entries are all identical):
         // none of them shares a bucket, so none is locked. With the socket address (127.0.0.1) they would be.
@@ -217,17 +219,18 @@ class PersistentRoomsIntegrationTest {
     @Test void responsesWithSecretsAreNotCacheable() throws Exception {
         var builder = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/persistent-rooms"))
                 .header("Content-Type", "application/json").header("X-Forwarded-For", "198.51.100.200")
-                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("code", "no-store-room", "pin", PIN))));
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("pin", PIN))));
         var created = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
         assertEquals(201, created.statusCode());
         assertEquals("no-store", created.headers().firstValue("Cache-Control").orElse(null));
         String recovery = json.readTree(created.body()).get("recoveryCode").asString();
-        var join = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/persistent-rooms/no-store-room/join"))
+        String code = json.readTree(created.body()).get("code").asString();
+        var join = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/persistent-rooms/" + code + "/join"))
                 .header("Content-Type", "application/json").header("X-Forwarded-For", "198.51.100.201")
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("pin", PIN))));
         assertEquals("no-store", http.send(join.build(), HttpResponse.BodyHandlers.ofString())
                 .headers().firstValue("Cache-Control").orElse(null));
-        var fresh = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/persistent-rooms/no-store-room/recovery"))
+        var fresh = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/persistent-rooms/" + code + "/recovery"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("recoveryCode", recovery))));
         var r = http.send(fresh.build(), HttpResponse.BodyHandlers.ofString());

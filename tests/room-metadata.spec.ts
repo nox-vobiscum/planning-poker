@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { newRoomCode, roomUrlFor } from './utils/env';
+import { createNamedRoom, newRoomCode, roomUrlFor } from './utils/env';
 
 // Up to 600 px the room name sits in the header instead (mobile-room-header.spec.ts).
 const widths = [601, 768, 769, 1280];
@@ -7,7 +7,8 @@ const widths = [601, 768, 769, 1280];
 for (const width of widths) {
   test(`room metadata remains compact and contained at ${width}px`, async ({ page }) => {
     const participantName = `A very long participant name for ${width}px metadata verification`;
-    const roomCode = `metadata-${width}-${Date.now()}-with-a-deliberately-long-room-code`;
+    const roomName = 'A deliberately long room name for a team'; // 40 characters, the maximum
+    const roomCode = await createNamedRoom(roomName);
     await page.setViewportSize({ width, height: 900 });
     await page.addInitScript(() => localStorage.setItem('planningpoker-theme', 'dark'));
     await page.goto(`${roomUrlFor(participantName, roomCode)}&lang=en`);
@@ -18,6 +19,7 @@ for (const width of widths) {
     await expect(metadata).toBeVisible();
     await expect(metadata.locator('.main-info-group')).toHaveCount(2);
     await expect(page.locator('#youName')).toHaveText(participantName);
+    await expect(page.locator('#roomNameVal')).toHaveText(roomName);
     await expect(page.locator('#roomCodeVal')).toHaveText(roomCode);
     await expect(page.locator('#copyRoomLink')).toBeVisible();
     await expect(page.locator('#copyRoomLink')).toHaveAccessibleName(/copy.*room/i);
@@ -80,7 +82,7 @@ for (const theme of ['light', 'system'] as const) {
 for (const width of [601, 769, 805, 1280]) {
   test(`desktop metadata gives the participant only its required width at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto(`${roomUrlFor('Ada', `${newRoomCode('METADATA')}-room-with-available-space`)}&lang=en`);
+    await page.goto(`${roomUrlFor('Ada', await createNamedRoom('Room with available space'))}&lang=en`);
 
     const geometry = await page.evaluate(() => {
       const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
@@ -112,14 +114,14 @@ for (const width of [601, 769, 805, 1280]) {
 
 test('desktop metadata caps a long participant while preserving the flexible room area', async ({ page }) => {
   await page.setViewportSize({ width: 805, height: 800 });
-  await page.goto(`${roomUrlFor(`Participant-${'n'.repeat(68)}`, 'Room-' + 'r'.repeat(100))}&lang=en`);
+  await page.goto(`${roomUrlFor(`Participant-${'n'.repeat(68)}`, await createNamedRoom('R'.repeat(40)))}&lang=en`);
 
   const geometry = await page.evaluate(() => {
     const metadata = document.querySelector('.main-info')!.getBoundingClientRect();
     const participant = document.querySelector('.main-info-group--participant')!.getBoundingClientRect();
     const room = document.querySelector('.main-info-group--room')!.getBoundingClientRect();
     const name = document.querySelector<HTMLElement>('#youName')!;
-    const code = document.querySelector<HTMLElement>('#roomCodeVal')!;
+    const code = document.querySelector<HTMLElement>('#roomNameVal')!;
     const share = document.querySelector('#copyRoomLink')!.getBoundingClientRect();
     return {
       participantShare: participant.width / metadata.width,

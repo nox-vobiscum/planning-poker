@@ -116,7 +116,8 @@
   const state = {
     _chipAnimShown: false,
 
-    roomCode: ds.room || url.searchParams.get('roomCode') || 'demo',
+    roomCode: ds.room || url.searchParams.get('roomCode') || '',
+    roomName: null,
     youName:  ds.participant || url.searchParams.get('participantName') || 'Guest',
     ws: null,
     connected: false,
@@ -632,7 +633,7 @@
     switch (m.type) {
       case 'you': {
         if (m.yourName && m.yourName !== state.youName) { state.youName = m.yourName; showYouName(); }
-        window.PPRoomReturn?.remember(state.roomCode, state.youName);
+        window.PPRoomReturn?.remember(state.roomCode, state.youName, state.roomName);
         break;
       }
       case 'roomClosed': {
@@ -672,6 +673,7 @@
       }
       case 'voteUpdate': {
         applyVoteUpdate(m);
+        applyRoomName(m.roomName || null);
         try { document.dispatchEvent(new CustomEvent('pp:room-state', { detail: m })); } catch {}
         break;
       }
@@ -2047,6 +2049,7 @@
   function historyJson() {
     return JSON.stringify({
       room: state.roomCode,
+      roomName: state.roomName,
       exportedAt: new Date().toISOString(),
       rounds: state.history.map(function (e) {
         return {
@@ -2078,6 +2081,43 @@
   function showYouName() {
     setText('#youName', state.youName);
     setText('#roomChipYou', state.youName);
+  }
+
+  /*** ---------- Room name (free text of the host; the room ID stands in while there is none) ---------- ***/
+  function applyRoomName(name) {
+    const changed = name !== state.roomName;
+    state.roomName = name;
+    ['#roomNameVal', '#roomHeadingName', '#roomChipName'].forEach(function (sel) { setText(sel, name || state.roomCode); });
+    setText('#roomChipFullName', name || '');
+    const id = $('#roomCodeVal');
+    if (id) id.hidden = !name;
+    document.querySelectorAll('[data-room-named]').forEach(function (el) { el.hidden = !name; });
+    fitRoomChip();
+    if (changed) window.PPRoomReturn?.remember(state.roomCode, state.youName, name);
+    syncRoomNameForm();
+  }
+  function syncRoomNameForm() {
+    const form = $('#roomNameForm'), input = $('#menuRoomName');
+    if (!form || !input) return;
+    form.hidden = !state.isHost;
+    if (document.activeElement !== input) input.value = state.roomName || ''; // never overwrite what is being typed
+    $('#menuRoomNameSave').disabled = input.value.trim() === (state.roomName || '');
+  }
+  function wireRoomNameForm() {
+    const form = $('#roomNameForm'), input = $('#menuRoomName'), save = $('#menuRoomNameSave');
+    if (!form || !input) return;
+    input.addEventListener('input', syncRoomNameForm);
+    form.addEventListener('focusout', function (e) {
+      if (!form.contains(e.relatedTarget)) setTimeout(syncRoomNameForm, 0); // left without saving: back to the current name
+    });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!state.isHost || save.disabled) return;
+      send('roomName:' + encodeURIComponent(input.value));
+      save.disabled = true;
+      input.focus();
+      showToast(t('room.name.saved', isDe() ? 'Raumname gespeichert' : 'Room name saved'));
+    });
   }
 
   /*** ---------- Phone header: room name chip ---------- ***/
@@ -2247,6 +2287,8 @@
     const guestLeave = $('#menuLeaveRoomBtn');
     if (hostClose) hostClose.classList.toggle('hidden', !state._hostKnown || !state.isHost);
     if (guestLeave) guestLeave.classList.toggle('hidden', !state._hostKnown || state.isHost);
+
+    syncRoomNameForm();
 
     // Disable guest controls once host info is known
     setRowDisabled('menuAutoRevealToggle', !state.isHost && state._hostKnown);
@@ -3027,6 +3069,7 @@
   async function boot() {
     placeHistoryButton();
     wireRoomChip();
+    wireRoomNameForm();
     window.addEventListener('resize', fitParticipantNames);
     preloadMessages();
 

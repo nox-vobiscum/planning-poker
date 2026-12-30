@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { newRoomCode, roomUrlFor } from './utils/env';
+import { createNamedRoom, newRoomCode, roomUrlFor } from './utils/env';
 
 /** Exact text width, because scrollWidth is rounded and misses a cut of less than one pixel. */
 const nameState = (page: Page) => page.locator('#roomChipName').evaluate(el => {
@@ -29,7 +29,7 @@ for (const width of [320, 360, 390, 600]) {
   test(`phone header holds logo, room name, history and menu in one row at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     const room = `Produktteam-Wien-${width}`; // same length class as the name in the approved preview
-    await page.goto(roomUrlFor('Host', room) + '&lang=en');
+    await page.goto(roomUrlFor('Host', await createNamedRoom(room)) + '&lang=en');
     await expect(page.locator('#roomChipName')).toHaveText(room);
     await expect(page.locator('.main-info')).toBeHidden();
     await expect.poll(async () => (await nameState(page)).cut).toBe(false);
@@ -48,11 +48,12 @@ for (const width of [320, 360, 390, 600]) {
 
 test('a short room name keeps the full size, an extreme one shrinks to 12 px and opens in full on tap', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto(roomUrlFor('Host', 'SPRINT-42') + '&lang=en');
+  await page.goto(roomUrlFor('Host', await createNamedRoom('SPRINT-42')) + '&lang=en');
   await expect.poll(() => nameState(page)).toEqual({ fontSize: 16, cut: false });
 
   const long = 'W'.repeat(40);
-  await page.goto(roomUrlFor('Host', long) + '&lang=en');
+  const code = await createNamedRoom(long);
+  await page.goto(roomUrlFor('Host', code) + '&lang=en');
   await expect.poll(() => nameState(page)).toEqual({ fontSize: 12, cut: true });
 
   const chip = page.locator('#roomChip');
@@ -60,7 +61,8 @@ test('a short room name keeps the full size, an extreme one shrinks to 12 px and
   await expect(details).toBeHidden();
   await chip.click();
   await expect(chip).toHaveAttribute('aria-expanded', 'true');
-  await expect(details).toContainText(long);
+  await expect(page.locator('#roomChipFullName')).toHaveText(long);
+  await expect(page.locator('#roomChipCode')).toHaveText(code);
   await expect(page.locator('#roomChipYou')).toHaveText('Host');
   await expect(details.locator('.room-chip-quick')).toBeVisible();
   await expect(details.locator('.room-chip-saved')).toBeHidden();
@@ -69,7 +71,7 @@ test('a short room name keeps the full size, an extreme one shrinks to 12 px and
   await expect(details).toBeHidden();
   await expect(chip).toBeFocused();
   await chip.click();
-  await page.locator('#participantHeading').click();
+  await page.mouse.click(160, 780); // below the details
   await expect(details).toBeHidden();
 });
 

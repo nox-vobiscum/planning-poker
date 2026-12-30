@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { newRoomCode } from './utils/env';
 
 const origin = (process.env.PP_CANONICAL_ORIGIN || 'https://planning-poker.at').replace(/\/+$/, '');
 
@@ -67,8 +68,9 @@ test('every information page has its own title, description and canonical addres
 });
 
 test('room and room invitations are noindex without public metadata', async ({ page }) => {
-  for (const path of ['/room?roomCode=seo-check&participantName=Seo',
-    '/room?roomCode=seo-check', '/invite?roomCode=seo-check']) {
+  const room = newRoomCode();
+  for (const path of [`/room?roomCode=${room}&participantName=Seo`,
+    `/room?roomCode=${room}`, `/invite?roomCode=${room}`]) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
     await expect(page.locator('meta[name="robots"]')).toHaveCount(1);
@@ -127,7 +129,7 @@ test('language switching updates public content and metadata', async ({ page }) 
 
 test('product branding is consistent in both languages and manifest', async ({ page, request }) => {
   for (const lang of ['en', 'de']) {
-    for (const path of ['/', '/about', '/invite', '/room?roomCode=brand-check&participantName=Brand']) {
+    for (const path of ['/', '/about', `/invite?roomCode=${newRoomCode()}`, `/room?roomCode=${newRoomCode()}&participantName=Brand`]) {
       await page.goto(`${path}${path.includes('?') ? '&' : '?'}lang=${lang}`);
       await expect(page.locator('.app-brand img')).toHaveCount(1);
       await expect(page.locator('.container img[src*="brandmark-rbs"]')).toHaveCount(0);
@@ -143,8 +145,8 @@ test('product branding is consistent in both languages and manifest', async ({ p
             ? 'Free Online Planning Poker for Agile Teams'
             : 'Kostenloses Online Planning Poker für agile Teams');
           await expect(page.locator('.join-lead')).toHaveText(lang === 'en'
-            ? 'Join a room, share the code, reveal together. No sign-up.'
-            : 'Raum betreten, Code teilen, gleichzeitig aufdecken. Ohne Anmeldung.');
+            ? 'Open a room, share the link, reveal together. No sign-up.'
+            : 'Raum öffnen, Link teilen, gleichzeitig aufdecken. Ohne Anmeldung.');
         } else {
           await expect(page.locator('h1')).toHaveClass(/sr-only/);
           await expect(page.locator('h1')).not.toHaveText('Planning Poker');

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { newRoomCode, roomUrlFor } from './utils/env';
+import { createNamedRoom, newRoomCode, roomUrlFor } from './utils/env';
 
 for (const mode of ['light', 'dark', 'system-light', 'system-dark']) {
   test(`return chip: ${mode}`, async ({ page }, testInfo) => {
@@ -7,13 +7,14 @@ for (const mode of ['light', 'dark', 'system-light', 'system-dark']) {
     await page.addInitScript(({ mode }) => {
       localStorage.setItem('planningpoker-theme', mode.startsWith('system') ? 'system' : mode);
     }, { mode });
-    const room = newRoomCode('CHIP') + '-long-room-name-for-mobile-ellipsis';
+    const roomName = 'Long room name for the mobile ellipsis';
+    const room = await createNamedRoom(roomName);
     await page.goto(roomUrlFor('Returner', room));
     await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('pp-room-return') || 'null')?.roomCode)).toBe(room);
     for (const [width, lang] of [[320, 'de'], [1280, 'en']] as const) {
       await page.setViewportSize({ width, height: 800 });
       let position: { x: number; y: number } | undefined;
-      for (const path of ['/', '/invite', '/about', '/imprint']) {
+      for (const path of ['/', `/invite?roomCode=${newRoomCode()}`, '/about', '/imprint']) {
         // Information pages lead to the page visited last, so they are opened from the room.
         if (path === '/about') { await page.goto(roomUrlFor('Returner', room)); await expect(page.locator('#youName')).toHaveText('Returner'); position = undefined; }
         await page.goto(path);
@@ -21,8 +22,8 @@ for (const mode of ['light', 'dark', 'system-light', 'system-dark']) {
         await page.evaluate(lang => (window as any).PPUI.setLanguage(lang), lang);
         const link = page.locator('#roomReturnLink');
         const name = page.locator('#roomReturnName');
-        await expect(link).toHaveAccessibleName(`${lang === 'de' ? 'Zurück zu Raum' : 'Return to room'} ${room}`);
-        await expect(name).toHaveText(room);
+        await expect(link).toHaveAccessibleName(`${lang === 'de' ? 'Zurück zu Raum' : 'Return to room'} ${roomName}`);
+        await expect(name).toHaveText(roomName);
         await expect(link).toHaveAttribute('href', `/room?roomCode=${room}&participantName=Returner`);
         await expect(link).toBeInViewport();
         await expect(link).toHaveCSS('text-decoration-line', 'none');

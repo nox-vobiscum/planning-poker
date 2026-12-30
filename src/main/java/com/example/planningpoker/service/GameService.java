@@ -22,6 +22,7 @@ import jakarta.annotation.PostConstruct;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -157,12 +158,15 @@ public class GameService {
     public Room getRoom(String roomCode) { return rooms.get(roomCode); }
     public Room room(String roomCode) { return getRoom(roomCode); }
 
-    /** The code of a live room that equals the given one ignoring case, or null. */
-    public String findLiveCodeIgnoreCase(String roomCode) {
-        if (roomCode == null) return null;
-        String wanted = RoomCodes.key(roomCode);
-        for (String code : rooms.keySet()) if (RoomCodes.key(code).equals(wanted)) return code;
-        return null;
+    /** Opens an empty room with a new ID that is neither live nor {@code taken}. The first one to join becomes host. */
+    public Room createRoom(String name, Predicate<String> taken) {
+        for (;;) {
+            String code = RoomCodes.random();
+            if (rooms.containsKey(code) || taken.test(code)) continue;
+            Room room = new Room(code, identityClock);
+            room.setName(name);
+            if (rooms.putIfAbsent(code, room) == null) return room;
+        }
     }
 
     /** Selected specials of a room (empty when specials are off); used to persist the room settings. */
@@ -438,6 +442,15 @@ public class GameService {
             room.setTopicLabel(parsed[0]);
             room.setTopicUrl(parsed[1]);
         }
+        broadcastRoomState(room);
+        snapshot(room, "ws");
+    }
+
+    /** Changes the room name; a blank name removes it (the room then shows its ID). */
+    public void renameRoom(String roomCode, String name) {
+        Room room = getRoom(roomCode);
+        if (room == null) return;
+        synchronized (room) { room.setName(name); }
         broadcastRoomState(room);
         snapshot(room, "ws");
     }
@@ -917,6 +930,7 @@ public class GameService {
     private String buildRoomStateJsonLocked(Room room) {
         Map<String, Object> payload = new HashMap<>();
         payload.put("type", "voteUpdate");
+        payload.put("roomName", room.getName());
 
         List<Participant> ordered = getOrderedParticipants(room);
         Map<String, Map<String, Object>> byName = new LinkedHashMap<>();

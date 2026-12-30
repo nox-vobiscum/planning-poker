@@ -1,71 +1,38 @@
 package com.example.planningpoker.persistence;
 
-import java.text.Normalizer;
+import java.security.SecureRandom;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * Code rules for persistent rooms: 3 to 40 characters (UTF-16 units, like the {@code maxlength} of the forms), any visible
- * character and inner spaces. Invisible characters are refused, because two codes must not look the same.
+ * Room IDs: 5 characters from A-Z and 2-9 without I, O, 0 and 1 (about 33.5 million). The server generates them; the
+ * room name is a separate, free text that need not be unique. In code, forms and URLs the ID is called {@code roomCode}.
  */
 public final class RoomCodes {
 
-    /** Control, format, unpaired surrogate and private characters, line separators, every space except U+0020. */
-    private static final Pattern INVISIBLE =
-            Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Cs}\\p{Co}\\p{Zl}\\p{Zp}]|[\\p{Zs}&&[^ ]]");
+    static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    public static final int LENGTH = 5;
+
+    private static final Pattern VALID = Pattern.compile("[" + ALPHABET + "]{" + LENGTH + "}");
+    private static final Pattern IGNORED = Pattern.compile("[\\s\\p{Z}\\p{Cf}-]+");
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     private RoomCodes() {}
 
+    /** Whether this is a room ID in its canonical form (see {@link #normalize}). */
     public static boolean isValid(String code) {
-        return code != null && code.length() >= 3 && code.length() <= 40
-                && code.equals(code.strip()) && !INVISIBLE.matcher(code).find();
+        return code != null && VALID.matcher(code).matches();
     }
 
-    /** Identity of a code: case does not matter, and neither does how an umlaut is composed (some devices send u + U+0308). */
-    public static String key(String code) {
-        return code == null ? "" : Normalizer.normalize(code.trim(), Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
+    /** Canonical form of an ID as typed or pasted: upper case, without spaces and hyphens. Never null, maybe invalid. */
+    public static String normalize(String input) {
+        return input == null ? "" : IGNORED.matcher(input).replaceAll("").toUpperCase(Locale.ROOT);
     }
 
-    /**
-     * File name without suffix. Letters a-z, digits, '-' and '_' stay; every other UTF-16 unit becomes '+' and four hex
-     * digits. FTP commands and listings therefore only see plain ASCII without separators, at most 200 characters.
-     */
-    static String toFileName(String code) {
-        StringBuilder out = new StringBuilder();
-        for (char c : code.toCharArray()) {
-            if (isPlain(c)) out.append(c);
-            else out.append(String.format("+%04x", (int) c));
-        }
+    /** A random ID; the caller checks that it is free. */
+    public static String random() {
+        StringBuilder out = new StringBuilder(LENGTH);
+        for (int i = 0; i < LENGTH; i++) out.append(ALPHABET.charAt(RANDOM.nextInt(ALPHABET.length())));
         return out.toString();
-    }
-
-    /** Reverse of {@link #toFileName}, or null when no code has this file name (a foreign file). */
-    static String fromFileName(String name) {
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i < name.length(); i++) {
-            char c = name.charAt(i);
-            if (c != '+') { out.append(c); continue; }
-            if (i + 5 > name.length()) return null;
-            try {
-                out.append((char) Integer.parseInt(name.substring(i + 1, i + 5), 16));
-            } catch (NumberFormatException foreign) {
-                return null;
-            }
-            i += 4;
-        }
-        String code = out.toString();
-        return isValid(code) && toFileName(code).equals(name) ? code : null;
-    }
-
-    private static boolean isPlain(char c) {
-        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_';
-    }
-
-    /**
-     * A code as it arrives in an API path. Servers and proxies refuse an encoded slash or backslash in a path, so clients
-     * write "~" as "~0", "/" as "~1" (as in JSON Pointer, RFC 6901) and "\\" as "~2".
-     */
-    public static String fromPath(String segment) {
-        return segment.replace("~2", "\\").replace("~1", "/").replace("~0", "~");
     }
 }

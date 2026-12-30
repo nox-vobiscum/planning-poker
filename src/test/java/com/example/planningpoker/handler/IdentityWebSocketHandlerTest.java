@@ -79,7 +79,7 @@ class IdentityWebSocketHandlerTest {
 
     private Client client() throws Exception { return new Client(""); }
     private Map<String, Object> begin(Client c, String name) {
-        c.send(Map.of("version", 2, "type", "newJoin", "roomCode", "room", "participantName", name));
+        c.send(Map.of("version", 2, "type", "newJoin", "roomCode", " rq-qmx ", "participantName", name));
         Map<String, Object> grant = c.last("identityGrant");
         assertFalse(grant.isEmpty());
         return grant;
@@ -92,33 +92,33 @@ class IdentityWebSocketHandlerTest {
     }
     private void resume(Client c, Map<String, Object> grant) {
         Map<String, Object> request = new HashMap<>(grant);
-        request.put("type", "resume"); request.put("version", 2); request.put("roomCode", "room");
+        request.put("type", "resume"); request.put("version", 2); request.put("roomCode", " rq-qmx ");
         c.send(request);
     }
     private void advance(int seconds) { now.addAndGet(Duration.ofSeconds(seconds).toNanos()); }
     private void heartbeat(Client c) { c.send("identityPong:" + c.last("identityChallenge").get("nonce")); }
 
     @Test void legacyAndUnauthenticatedCommandsNeverJoinOrReceiveRoomState() throws Exception {
-        Client legacy = new Client("?roomCode=room&participantName=Host&cid=known");
+        Client legacy = new Client("?roomCode=RQQMX&participantName=Host&cid=known");
         assertFalse(legacy.open.get());
         assertTrue(legacy.frames.isEmpty());
         Client raw = client(); raw.send("revealCards");
         assertFalse(raw.open.get());
-        assertNull(service.getRoom("room"));
-        assertEquals(410, new SignalController(service).bye("room", "known").getStatusCode().value());
+        assertNull(service.getRoom("RQQMX"));
+        assertEquals(410, new SignalController(service).bye("RQQMX", "known").getStatusCode().value());
     }
 
     @Test void initialGrantRequiresAcknowledgementAndAbandonedReservationExpires() throws Exception {
         Client pending = client(); Map<String, Object> lost = begin(pending, "Host");
-        assertFalse(service.nameAvailability("room", "Host").available());
-        assertNull(service.getRoom("room").getParticipant("Host"));
+        assertFalse(service.nameAvailability("RQQMX", "Host").available());
+        assertNull(service.getRoom("RQQMX").getParticipant("Host"));
         assertTrue(pending.last("roomState").isEmpty());
         Client collision = client();
-        collision.send(Map.of("version", 2, "type", "newJoin", "roomCode", "room", "participantName", "Host"));
+        collision.send(Map.of("version", 2, "type", "newJoin", "roomCode", " rq-qmx ", "participantName", "Host"));
         assertEquals("nameTaken", collision.last("identityError").get("reason"));
         advance(30); gateway.sweep();
         assertFalse(pending.open.get());
-        assertTrue(service.nameAvailability("room", "Host").available());
+        assertTrue(service.nameAvailability("RQQMX", "Host").available());
         Client fresh = client(); join(fresh, "Host");
         Client stale = client(); resume(stale, lost);
         assertEquals("invalid", stale.last("identityError").get("reason"));
@@ -126,7 +126,7 @@ class IdentityWebSocketHandlerTest {
 
     @Test void advisoryAvailabilityDoesNotPermitTwoConcurrentNewJoins() throws Exception {
         Client a = client(), b = client();
-        assertTrue(service.nameAvailability("room", "Same").available());
+        assertTrue(service.nameAvailability("RQQMX", "Same").available());
         ExecutorService pool = Executors.newFixedThreadPool(2);
         CountDownLatch start = new CountDownLatch(1);
         try {
@@ -134,7 +134,7 @@ class IdentityWebSocketHandlerTest {
             for (Client c : List.of(a, b)) {
                 attempts.add(pool.submit(() -> {
                     try { start.await(); } catch (InterruptedException e) { throw new RuntimeException(e); }
-                    c.send(Map.of("version", 2, "type", "newJoin", "roomCode", "room", "participantName", "Same"));
+                    c.send(Map.of("version", 2, "type", "newJoin", "roomCode", " rq-qmx ", "participantName", "Same"));
                 }));
             }
             start.countDown();
@@ -144,24 +144,24 @@ class IdentityWebSocketHandlerTest {
             assertEquals("nameTaken", loser.last("identityError").get("reason"));
             assertTrue(loser.last("identityGrant").isEmpty());
             winner.send("identityAck");
-            assertEquals(1, service.getRoom("room").getParticipants().size());
+            assertEquals(1, service.getRoom("RQQMX").getParticipants().size());
             assertEquals("Same", winner.last("identityReady").get("yourName"));
-            assertFalse(service.nameAvailability("room", "Same").available());
+            assertFalse(service.nameAvailability("RQQMX", "Same").available());
         } finally { pool.shutdownNow(); }
     }
 
     @Test void pendingDisconnectReleasesOnlyItsOwnRoomReservation() throws Exception {
         Client pending = client(); begin(pending, "Same");
-        var other = service.getOrCreateRoom("other");
+        var other = service.getOrCreateRoom("THERE");
         assertTrue(other.reserveName("Same", "other-socket"));
         pending.disconnect();
-        assertTrue(service.nameAvailability("room", "Same").available());
-        assertFalse(service.nameAvailability("other", "Same").available());
+        assertTrue(service.nameAvailability("RQQMX", "Same").available());
+        assertFalse(service.nameAvailability("THERE", "Same").available());
     }
     @Test void handshakeDeadlineIsEnforcedWithoutADisconnectEvent() throws Exception {
         Client c = client(); advance(10); gateway.sweep();
         assertFalse(c.open.get());
-        assertNull(service.getRoom("room"));
+        assertNull(service.getRoom("RQQMX"));
     }
 
     @Test void resumePreservesVoteSpectatorAndRenamedIdentity() throws Exception {
@@ -169,14 +169,14 @@ class IdentityWebSocketHandlerTest {
         first.send("vote:ignored:5");
         first.send("participation:false");
         first.send("rename:Renamed");
-        String vote = service.getRoom("room").getParticipant("Renamed").getVote();
+        String vote = service.getRoom("RQQMX").getParticipant("Renamed").getVote();
         first.disconnect();
         Client second = client(); resume(second, grant);
         assertEquals("Renamed", second.last("identityReady").get("yourName"));
-        var p = service.getRoom("room").getParticipant("Renamed");
+        var p = service.getRoom("RQQMX").getParticipant("Renamed");
         assertTrue(p.isSpectator());
         assertEquals(vote, p.getVote());
-        assertEquals(1, service.getRoom("room").getParticipants().size());
+        assertEquals(1, service.getRoom("RQQMX").getParticipants().size());
         first.send("participation:true");
         gateway.afterConnectionClosed(first.socket, CloseStatus.NORMAL);
         assertTrue(p.isSpectator());
@@ -189,9 +189,9 @@ class IdentityWebSocketHandlerTest {
         assertEquals("activeElsewhere", second.last("identityError").get("reason"));
         assertTrue(second.last("identityReady").isEmpty());
         second.send("vote:Host:40");
-        assertNull(service.getRoom("room").getParticipant("Host").getVote());
+        assertNull(service.getRoom("RQQMX").getParticipant("Host").getVote());
         owner.send("vote:Host:3");
-        assertEquals("3", service.getRoom("room").getParticipant("Host").getVote());
+        assertEquals("3", service.getRoom("RQQMX").getParticipant("Host").getVote());
     }
 
     @Test void authenticatedNavigationReleasePreservesStateAndFencesLateDisconnect() throws Exception {
@@ -205,10 +205,10 @@ class IdentityWebSocketHandlerTest {
         old.send("releaseForNavigation");
         assertFalse(old.last("navigationReleased").isEmpty());
         assertFalse(old.open.get());
-        var participant = service.getRoom("room").getParticipant("Host");
+        var participant = service.getRoom("RQQMX").getParticipant("Host");
         assertEquals("8", participant.getVote());
         assertTrue(participant.isHost());
-        assertTrue(service.getRoom("room").getParticipant("Spectator").isSpectator());
+        assertTrue(service.getRoom("RQQMX").getParticipant("Spectator").isSpectator());
 
         Client resumed = client(); resume(resumed, grant);
         assertFalse(resumed.last("identityReady").isEmpty());
@@ -218,7 +218,7 @@ class IdentityWebSocketHandlerTest {
         assertTrue(participant.isHost());
         resumed.send("vote:Host:5");
         assertEquals("5", participant.getVote());
-        assertTrue(service.getRoom("room").getParticipant("Spectator").isActive());
+        assertTrue(service.getRoom("RQQMX").getParticipant("Spectator").isActive());
     }
 
     @Test void unauthenticatedOrStaleSocketCannotReleaseCurrentNavigationOwner() throws Exception {
@@ -234,7 +234,7 @@ class IdentityWebSocketHandlerTest {
         Client parallel = client(); resume(parallel, grant);
         assertEquals("activeElsewhere", parallel.last("identityError").get("reason"));
         current.send("vote:Host:3");
-        assertEquals("3", service.getRoom("room").getParticipant("Host").getVote());
+        assertEquals("3", service.getRoom("RQQMX").getParticipant("Host").getVote());
     }
 
     @Test void lostNavigationReleaseAcknowledgementDoesNotRetainOwnership() throws Exception {
@@ -246,7 +246,7 @@ class IdentityWebSocketHandlerTest {
         Client resumed = client(); resume(resumed, grant);
         assertFalse(resumed.last("identityReady").isEmpty());
         resumed.send("vote:Host:8");
-        assertEquals("8", service.getRoom("room").getParticipant("Host").getVote());
+        assertEquals("8", service.getRoom("RQQMX").getParticipant("Host").getVote());
     }
 
     @Test void staleSocketIsFencedAndLatePongOrCloseCannotDamageNewOwner() throws Exception {
@@ -258,8 +258,8 @@ class IdentityWebSocketHandlerTest {
         old.send("vote:Host:40"); heartbeat(old);
         gateway.afterConnectionClosed(old.socket, CloseStatus.NORMAL);
         resumed.send("vote:Host:5");
-        assertEquals("5", service.getRoom("room").getParticipant("Host").getVote());
-        assertTrue(service.getRoom("room").getParticipant("Host").isActive());
+        assertEquals("5", service.getRoom("RQQMX").getParticipant("Host").getVote());
+        assertTrue(service.getRoom("RQQMX").getParticipant("Host").isActive());
     }
 
     @Test void onlyMatchingChallengeResponseRenewsLease() throws Exception {
@@ -285,7 +285,7 @@ class IdentityWebSocketHandlerTest {
             start.countDown(); fa.get(5, TimeUnit.SECONDS); fb.get(5, TimeUnit.SECONDS);
         }
         assertEquals(1, (a.last("identityReady").isEmpty() ? 0 : 1) + (b.last("identityReady").isEmpty() ? 0 : 1));
-        assertEquals(1, service.getRoom("room").getParticipants().size());
+        assertEquals(1, service.getRoom("RQQMX").getParticipants().size());
     }
 
     @Test void exitReleasesNameButNeverRestoresOldProofOrState() throws Exception {
@@ -294,31 +294,31 @@ class IdentityWebSocketHandlerTest {
         old.send("vote:Host:8"); old.send("participation:false"); old.send("intentionalLeave");
         assertFalse(old.last("exited").isEmpty());
         assertEquals(1, observer.count("participantLeft"));
-        assertNull(service.getRoom("room").getParticipant("Host"));
-        assertNull(service.getClientName("room", (String) grant.get("participantId")));
+        assertNull(service.getRoom("RQQMX").getParticipant("Host"));
+        assertNull(service.getClientName("RQQMX", (String) grant.get("participantId")));
         Client fresh = client(); Map<String, Object> replacement = join(fresh, "Host");
         assertNotEquals(grant.get("participantId"), replacement.get("participantId"));
-        assertNull(service.getRoom("room").getParticipant("Host").getVote());
-        assertFalse(service.getRoom("room").getParticipant("Host").isSpectator());
+        assertNull(service.getRoom("RQQMX").getParticipant("Host").getVote());
+        assertFalse(service.getRoom("RQQMX").getParticipant("Host").isSpectator());
         old.send("vote:Host:40");
         Client stale = client(); resume(stale, grant);
         assertEquals("invalid", stale.last("identityError").get("reason"));
-        assertNull(service.getRoom("room").getParticipant("Host").getVote());
+        assertNull(service.getRoom("RQQMX").getParticipant("Host").getVote());
     }
 
     @Test void kickRevokesProofAndGuestsCannotRunHostCommands() throws Exception {
         Client host = client(); join(host, "Host");
         Client guest = client(); Map<String, Object> proof = join(guest, "Guest");
         guest.send("revealCards"); guest.send("resetRoom"); guest.send("kick:Host");
-        assertFalse(service.getRoom("room").areVotesRevealed());
-        assertNotNull(service.getRoom("room").getParticipant("Host"));
+        assertFalse(service.getRoom("RQQMX").areVotesRevealed());
+        assertNotNull(service.getRoom("RQQMX").getParticipant("Host"));
         host.send("kick:Guest");
-        assertNull(service.getRoom("room").getParticipant("Guest"));
+        assertNull(service.getRoom("RQQMX").getParticipant("Guest"));
         guest.send("vote:Guest:40");
         Client rejected = client(); resume(rejected, proof);
         assertEquals("invalid", rejected.last("identityError").get("reason"));
         Client fresh = client(); join(fresh, "Guest");
-        assertNull(service.getRoom("room").getParticipant("Guest").getVote());
+        assertNull(service.getRoom("RQQMX").getParticipant("Guest").getVote());
     }
 
     @Test void onlyTheHostCanStartARoundAndClearTheTopic() throws Exception {
@@ -326,11 +326,11 @@ class IdentityWebSocketHandlerTest {
         Client guest = client(); join(guest, "Guest");
         host.send("topicSave:PROJ-1"); host.send("vote:Host:5"); host.send("revealCards");
         guest.send("resetRoomClearTopic"); guest.send("resetRoom");
-        assertTrue(service.getRoom("room").areVotesRevealed());
-        assertEquals("PROJ-1", service.getRoom("room").getTopicLabel());
+        assertTrue(service.getRoom("RQQMX").areVotesRevealed());
+        assertEquals("PROJ-1", service.getRoom("RQQMX").getTopicLabel());
         host.send("resetRoomClearTopic");
-        assertFalse(service.getRoom("room").areVotesRevealed());
-        assertNull(service.getRoom("room").getTopicLabel());
+        assertFalse(service.getRoom("RQQMX").areVotesRevealed());
+        assertNull(service.getRoom("RQQMX").getTopicLabel());
     }
 
     @Test void transferredHostRightsAreNotReclaimedOnResume() throws Exception {
@@ -339,19 +339,19 @@ class IdentityWebSocketHandlerTest {
         oldHost.send("makeHost:Next"); oldHost.disconnect();
         Client resumed = client(); resume(resumed, proof);
         resumed.send("revealCards");
-        assertEquals("Next", service.getRoom("room").getHost().getName());
-        assertFalse(service.getRoom("room").areVotesRevealed());
+        assertEquals("Next", service.getRoom("RQQMX").getHost().getName());
+        assertFalse(service.getRoom("RQQMX").areVotesRevealed());
     }
 
     @Test void closeAndRecreatedRoomRejectPriorInstanceCredentials() throws Exception {
         Client host = client(); Map<String, Object> proof = join(host, "Host");
-        host.send("closeRoom"); assertNull(service.getRoom("room"));
+        host.send("closeRoom"); assertNull(service.getRoom("RQQMX"));
         Client fresh = client(); Map<String, Object> newProof = join(fresh, "Host");
         assertNotEquals(proof.get("roomInstanceId"), newProof.get("roomInstanceId"));
         Client stale = client(); resume(stale, proof);
         assertEquals("invalid", stale.last("identityError").get("reason"));
         host.send("closeRoom");
-        assertNotNull(service.getRoom("room"));
+        assertNotNull(service.getRoom("RQQMX"));
     }
     @Test void oldPresenceTimersCannotDeactivateRejoinedOrReplacedParticipation() throws Exception {
         Client host = client(); Map<String, Object> proof = join(host, "Host");
@@ -360,12 +360,12 @@ class IdentityWebSocketHandlerTest {
         List<Runnable> oldTimers = List.copyOf(scheduled); scheduled.clear();
         Client resumed = client(); resume(resumed, proof);
         oldTimers.forEach(Runnable::run);
-        assertTrue(service.getRoom("room").getParticipant("Host").isActive());
-        assertEquals("Host", service.getRoom("room").getHost().getName());
+        assertTrue(service.getRoom("RQQMX").getParticipant("Host").isActive());
+        assertEquals("Host", service.getRoom("RQQMX").getHost().getName());
         resumed.send("intentionalLeave");
         Client newPerson = client(); join(newPerson, "Host");
         oldTimers.forEach(Runnable::run);
-        assertTrue(service.getRoom("room").getParticipant("Host").isActive());
+        assertTrue(service.getRoom("RQQMX").getParticipant("Host").isActive());
     }
 
     @Test void actualDisconnectTransfersHostAndResumeDoesNotUndoIt() throws Exception {
@@ -373,16 +373,16 @@ class IdentityWebSocketHandlerTest {
         Client guest = client(); join(guest, "Guest");
         host.disconnect();
         List.copyOf(scheduled).forEach(Runnable::run);
-        assertEquals("Guest", service.getRoom("room").getHost().getName());
+        assertEquals("Guest", service.getRoom("RQQMX").getHost().getName());
         Client resumed = client(); resume(resumed, proof);
         resumed.send("revealCards");
-        assertEquals("Guest", service.getRoom("room").getHost().getName());
-        assertFalse(service.getRoom("room").areVotesRevealed());
+        assertEquals("Guest", service.getRoom("RQQMX").getHost().getName());
+        assertFalse(service.getRoom("RQQMX").areVotesRevealed());
     }
 
     @Test void gameAndSnapshotWritesLeaveTheRoomMonitorBeforeSocketIo() throws Exception {
         Client host = client(); join(host, "Host");
-        var room = service.getRoom("room");
+        var room = service.getRoom("RQQMX");
         doAnswer(call -> {
             assertFalse(Thread.holdsLock(room), "Network write while holding Room monitor");
             return null;
@@ -392,14 +392,14 @@ class IdentityWebSocketHandlerTest {
         host.send("intentionalLeave");
     }
 
-    @Test void roomKeyCleanupCannotInvalidateAnotherRoomWithPrefixCode() throws Exception {
+    @Test void roomKeyCleanupCannotInvalidateAnotherRoom() throws Exception {
         Client a = client(); Map<String, Object> proof = join(a, "Host");
         Client b = client();
-        b.send(Map.of("version", 2, "type", "newJoin", "roomCode", "room|other", "participantName", "Host"));
+        b.send(Map.of("version", 2, "type", "newJoin", "roomCode", "THERE", "participantName", "Host"));
         Map<String, Object> other = b.last("identityGrant"); b.send("identityAck");
         a.send("closeRoom");
-        assertEquals("Host", service.getClientName("room|other", (String) other.get("participantId")));
+        assertEquals("Host", service.getClientName("THERE", (String) other.get("participantId")));
         b.send("vote:Host:8");
-        assertEquals("8", service.getRoom("room|other").getParticipant("Host").getVote());
+        assertEquals("8", service.getRoom("THERE").getParticipant("Host").getVote());
     }
 }

@@ -16,16 +16,16 @@
 <dt>Über dich</dt>
 <dd>dein angezeigter Name, deine Karte, ob du Host bist, zuschaust oder gerade verbunden bist</dd>
 <dt>Über den Raum</dt>
-<dd>Raumcode, Einstellungen, Thema mit Link und der Verlauf der Runden (Ergebnisse ohne Namen und Einzelstimmen)</dd></dl>
+<dd>Raum-ID, Raumname, Einstellungen, Thema mit Link und der Verlauf der Runden (Ergebnisse ohne Namen und Einzelstimmen)</dd></dl>
 <p>Ich verarbeite diese Daten, damit ihr gemeinsam schätzen könnt. Rechtsgrundlage ist das berechtigte Interesse, dir und deinem Team genau diese Funktion anzubieten (Art. 6 Abs. 1 lit. f DSGVO).</p>
 <p>Deine Angaben sind freiwillig. Ohne einen Namen kannst du aber keinem Raum beitreten. Ein Vorname oder Spitzname reicht. Gib in Themen bitte nichts Vertrauliches ein.</p>
 <h2>Wer die Daten sieht</h2>
-<p>Alle im selben Raum. Wer den Raumcode kennt, kann beitreten. Der Host kann den Verlauf als Datei exportieren. Außerdem haben meine Hosting-Anbieter und ich technisch Zugriff auf die Daten.</p>
+<p>Alle im selben Raum. Wer die Raum-ID kennt, kann beitreten. Der Host kann den Verlauf als Datei exportieren. Außerdem haben meine Hosting-Anbieter und ich technisch Zugriff auf die Daten.</p>
 <h2>Wann gelöscht wird</h2>
 <p>Solange ein Raum nicht dauerhaft gemacht wurde, liegen seine Daten nur im Arbeitsspeicher des Servers. Schließt der Host den Raum, sind sie sofort gelöscht. Sonst werden sie 48 Stunden, nachdem zuletzt jemand im Raum war, gelöscht. Auch ein Neustart des Servers löscht sie.</p>
 <div th:if="${persist}">
 <h2>Dauerhafte Räume</h2>
-<p>Macht der Host einen Raum dauerhaft, werden Raumcode, Einstellungen, der Verlauf von bis zu 100 Runden und eine Liste der letzten 200 Treffen gespeichert. Zu jedem Treffen gehören Datum, Dauer, Anzahl der Runden und die Namen der Teilnehmenden, aber nie, wer welche Karte gewählt hat. Ein Hinweis im Raum weist darauf hin.</p>
+<p>Macht der Host einen Raum dauerhaft, werden Raum-ID, Raumname, Einstellungen, der Verlauf von bis zu 100 Runden und eine Liste der letzten 200 Treffen gespeichert. Zu jedem Treffen gehören Datum, Dauer, Anzahl der Runden und die Namen der Teilnehmenden, aber nie, wer welche Karte gewählt hat. Ein Hinweis im Raum weist darauf hin.</p>
 <ul>
 <li>Namen werden nach 12 Monaten entfernt.</li>
 <li>Der Raum wird 180 Tage nach der letzten Nutzung gelöscht, auf Wunsch des Hosts sofort.</li>
@@ -39,7 +39,7 @@
 <dd>deine Sprache</dd>
 <dt>Dein Name <small>bleibt, bis du ihn löschst</small></dt>
 <dd>damit das Formular beim nächsten Mal ausgefüllt ist</dd>
-<dt>Raumcode <small>48 Stunden nach der letzten Nutzung</small></dt>
+<dt>Raum-ID <small>48 Stunden nach der letzten Nutzung</small></dt>
 <dd>ebenfalls für das Formular</dd>
 <dt>Teilnahme-Nachweis <small>bis du den Raum verlässt, sonst 48 Stunden nach der letzten Nutzung</small></dt>
 <dd>damit du nach dem Neuladen wieder du selbst bist</dd>
@@ -50,18 +50,18 @@
 <dt>Rückweg <small>bis du den Tab schließt</small></dt>
 <dd>damit du von dieser Seite dorthin zurückfindest, wo du warst</dd>
 <dt th:if="${persist}">PIN eines dauerhaften Raums <small>nur wenn du es auswählst</small></dt>
-<dd th:if="${persist}">damit du sie nicht jedes Mal eingeben musst; der Raumcode bleibt dann ebenfalls gespeichert</dd></dl>
+<dd th:if="${persist}">damit du sie nicht jedes Mal eingeben musst; die Raum-ID bleibt dann ebenfalls gespeichert</dd></dl>
 <p>Nach Ablauf der 48 Stunden entfernt Planning Poker die Einträge, sobald du die Website in diesem Browser wieder öffnest. All das ist nötig, damit Planning Poker funktioniert und sich deine Auswahl merkt. Eine Einwilligung ist dafür nicht erforderlich (§ 165 Abs. 3 TKG 2021). Du kannst alles in den Einstellungen deines Browsers löschen.</p>
 <h2>Aufruf der Website und Hosting</h2>
 <p>Planning Poker läuft auf einem Server in Frankfurt am Main. Betrieben wird er von Koyeb, einem Cloud-Dienst von Mistral AI in Paris. Damit eine Seite bei dir ankommt, verarbeitet der Anbieter technische Verbindungsdaten wie deine IP-Adresse. Er kann dafür Dienstleister in den USA einsetzen. Dann gelten die Garantien, die die DSGVO verlangt, etwa das EU-US Data Privacy Framework oder Standardvertragsklauseln der EU. Näheres schicke ich dir gern per E-Mail. Rechtsgrundlage ist das berechtigte Interesse an einem zuverlässigen und sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</p>
-<p>Der Server führt ein technisches Protokoll, um Fehler zu finden. Es enthält keine Namen, keine Raumcodes und keine Schätzungen und wird nach höchstens 30 Tagen gelöscht.</p>
+<p>Der Server führt ein technisches Protokoll, um Fehler zu finden. Es enthält keine Namen, keine Raum-IDs und keine Schätzungen und wird nach höchstens 30 Tagen gelöscht.</p>
 <h2>Wenn du mir schreibst</h2>
 <p>Schickst du eine E-Mail, verwende ich deine Adresse und den Inhalt, um dir zu antworten. Rechtsgrundlage ist mein berechtigtes Interesse, Anfragen zu beantworten (Art. 6 Abs. 1 lit. f DSGVO). Ich lösche die Nachricht, sobald die Sache erledigt ist und keine gesetzliche Pflicht zur Aufbewahrung besteht.</p>
 <p>Das Postfach liegt bei Google (Gmail). Dabei können Daten in die USA gelangen. Google stützt sich dafür auf das EU-US Data Privacy Framework und auf Standardvertragsklauseln der EU. Mehr dazu in der <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Datenschutzerklärung von Google</a>.</p>
 <h2>Kein Tracking, keine Werbung</h2>
 <p>Es gibt keine Besucherstatistik, keine Werbung und keine eingebetteten Inhalte fremder Anbieter. Links zu anderen Websites werden erst aufgerufen, wenn du sie anklickst. Dort gilt deren Datenschutzerklärung.</p>
 <h2>Deine Rechte</h2>
-<p>Du kannst Auskunft über deine Daten verlangen, sie berichtigen, löschen oder einschränken lassen und sie in einem gängigen Format erhalten, soweit die gesetzlichen Voraussetzungen vorliegen. Schreib dafür an <a href="mailto:kontakt@rbsnet.at">kontakt@rbsnet.at</a>. Nenne dabei den Raumcode, sonst kann ich deine Daten nicht zuordnen.</p>
+<p>Du kannst Auskunft über deine Daten verlangen, sie berichtigen, löschen oder einschränken lassen und sie in einem gängigen Format erhalten, soweit die gesetzlichen Voraussetzungen vorliegen. Schreib dafür an <a href="mailto:kontakt@rbsnet.at">kontakt@rbsnet.at</a>. Nenne dabei die Raum-ID, sonst kann ich deine Daten nicht zuordnen.</p>
 <div class="info-note">
 <h3>Widerspruchsrecht</h3>
 <p>Verarbeitungen, die auf einem berechtigten Interesse beruhen, kannst du aus Gründen, die sich aus deiner besonderen Situation ergeben, jederzeit widersprechen. Eine formlose E-Mail genügt.</p></div>
@@ -85,16 +85,16 @@
 <dt>About you</dt>
 <dd>the name you display, your card, whether you are the host, watching or currently connected</dd>
 <dt>About the room</dt>
-<dd>room code, settings, topic with link and the history of the rounds (results without names or individual votes)</dd></dl>
+<dd>room ID, room name, settings, topic with link and the history of the rounds (results without names or individual votes)</dd></dl>
 <p>I process this data so that you can estimate together. The legal basis is the legitimate interest in offering exactly this function to you and your team (Art. 6(1)(f) GDPR).</p>
 <p>What you enter is voluntary. Without a name, however, you cannot join a room. A first name or nickname is enough. Please do not enter anything confidential in topics.</p>
 <h2>Who sees the data</h2>
-<p>Everyone in the same room. Whoever knows the room code can join. The host can export the history as a file. In addition, my hosting providers and I have technical access to the data.</p>
+<p>Everyone in the same room. Whoever knows the room ID can join. The host can export the history as a file. In addition, my hosting providers and I have technical access to the data.</p>
 <h2>When data is deleted</h2>
 <p>Unless a room has been made permanent, its data exists only in the server’s memory. If the host closes the room, it is deleted immediately. Otherwise it is deleted 48 hours after someone was last in the room. A server restart deletes it as well.</p>
 <div th:if="${persist}">
 <h2>Permanent rooms</h2>
-<p>If the host makes a room permanent, the room code, the settings, the history of up to 100 rounds and a list of the last 200 meetings are stored. Each meeting includes its date, duration, number of rounds and the names of the participants, but never who picked which card. A notice in the room points this out.</p>
+<p>If the host makes a room permanent, the room ID, the room name, the settings, the history of up to 100 rounds and a list of the last 200 meetings are stored. Each meeting includes its date, duration, number of rounds and the names of the participants, but never who picked which card. A notice in the room points this out.</p>
 <ul>
 <li>Names are removed after 12 months.</li>
 <li>The room is deleted 180 days after it was last used, or immediately if the host wishes.</li>
@@ -108,7 +108,7 @@
 <dd>your language</dd>
 <dt>Your name <small>stays until you delete it</small></dt>
 <dd>so that the form is already filled in next time</dd>
-<dt>Room code <small>48 hours after last use</small></dt>
+<dt>Room ID <small>48 hours after last use</small></dt>
 <dd>also for the form</dd>
 <dt>Proof of participation <small>until you leave the room, otherwise 48 hours after last use</small></dt>
 <dd>so that you are still you after a reload</dd>
@@ -119,18 +119,18 @@
 <dt>Way back <small>until you close the tab</small></dt>
 <dd>so that you find your way from this page back to where you were</dd>
 <dt th:if="${persist}">PIN of a permanent room <small>only if you choose this</small></dt>
-<dd th:if="${persist}">so that you do not have to enter it every time; the room code is then kept as well</dd></dl>
+<dd th:if="${persist}">so that you do not have to enter it every time; the room ID is then kept as well</dd></dl>
 <p>Once the 48 hours are over, Planning Poker removes the entries the next time you open the website in this browser. All of this is necessary for Planning Poker to work and to remember your choices. It does not require consent (section 165(3) of the Austrian Telecommunications Act 2021). You can delete everything in your browser settings.</p>
 <h2>Visiting the website and hosting</h2>
 <p>Planning Poker runs on a server in Frankfurt, Germany. It is operated by Koyeb, a cloud service of Mistral AI in Paris. To deliver a page to you, the provider processes technical connection data such as your IP address. It may use service providers in the USA for this. In that case the safeguards required by the GDPR apply, such as the EU-US Data Privacy Framework or the EU’s standard contractual clauses. I will gladly send you details by email. The legal basis is the legitimate interest in reliable and secure operation (Art. 6(1)(f) GDPR).</p>
-<p>The server keeps a technical log to find errors. It contains no names, no room codes and no estimates, and is deleted after 30 days at most.</p>
+<p>The server keeps a technical log to find errors. It contains no names, no room IDs and no estimates, and is deleted after 30 days at most.</p>
 <h2>If you write to me</h2>
 <p>If you send an email, I use your address and its content to reply to you. The legal basis is my legitimate interest in answering enquiries (Art. 6(1)(f) GDPR). I delete the message once the matter is settled and no law requires me to keep it.</p>
 <p>The mailbox is hosted by Google (Gmail). Data may reach the USA in the process. For this, Google relies on the EU-US Data Privacy Framework and on the EU’s standard contractual clauses. More in <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google’s privacy policy</a>.</p>
 <h2>No tracking, no advertising</h2>
 <p>There are no visitor statistics, no advertising and no embedded content from other providers. Links to other websites are only opened when you click them. Their own privacy policies apply there.</p>
 <h2>Your rights</h2>
-<p>You can ask for access to your data, have it corrected, deleted or restricted, and receive it in a common format, as far as the legal conditions are met. To do so, write to <a href="mailto:kontakt@rbsnet.at">kontakt@rbsnet.at</a>. Please include the room code, otherwise I cannot match your data.</p>
+<p>You can ask for access to your data, have it corrected, deleted or restricted, and receive it in a common format, as far as the legal conditions are met. To do so, write to <a href="mailto:kontakt@rbsnet.at">kontakt@rbsnet.at</a>. Please include the room ID, otherwise I cannot match your data.</p>
 <div class="info-note">
 <h3>Right to object</h3>
 <p>You can object at any time, on grounds relating to your particular situation, to processing that is based on a legitimate interest. An informal email is enough.</p></div>

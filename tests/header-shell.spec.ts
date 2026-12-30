@@ -1,15 +1,16 @@
 import { test, expect } from '@playwright/test';
+import { newRoomCode } from './utils/env';
 
 for (const width of [320, 375, 768, 769, 1280]) {
   for (const [name, path] of [
     ['home', '/'], ['about', '/about'],
-    ['invite', '/invite?roomCode=header-invite'],
-    ['room', '/room?roomCode=header-shell&participantName=HeaderHost'],
+    ['invite', '/invite?roomCode='],
+    ['room', '/room?participantName=HeaderHost&roomCode='],
   ]) {
     test('header ' + name + ' at ' + width + 'px', async ({ page }, testInfo) => {
       await page.setViewportSize({ width, height: 900 });
       // Unique room per width: a lingering session of the previous case would block the join.
-      await page.goto(name === 'room' ? path + '-' + width : path!);
+      await page.goto(path!.endsWith('=') ? path + newRoomCode() : path!);
       const header = page.locator('.app-header');
       const trigger = page.locator('#menuButton');
       await expect(header).toHaveCount(1);

@@ -13,7 +13,10 @@ public class Room {
     // Core identity
     // ---------------------------------------------------------------------
 
+    /** Room ID (see RoomCodes); unique and fixed. */
     private final String code;
+    /** Name given by the host, or null. Free text, not unique. */
+    private String name;
 
     /** Last moment somebody was connected to this room; quick rooms are removed a fixed time after it. */
     private volatile long lastActivityAt = System.currentTimeMillis();
@@ -154,6 +157,9 @@ public class Room {
     public String getCode() {
         return code;
     }
+
+    public String getName() { return name; }
+    public void setName(String name) { this.name = RoomNames.clean(name); }
 
     public String getSequenceId() {
         return sequenceId;

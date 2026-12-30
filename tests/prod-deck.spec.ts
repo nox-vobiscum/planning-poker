@@ -1,6 +1,6 @@
 // Prod: verify deck composition differs by sequence; specials present in all
 import { test, expect } from '@playwright/test';
-import { roomUrlFor, newRoomCode, ensureMenuOpen, ensureMenuClosed } from './_setup/prod-helpers.js';
+import { roomUrlFor, newRoomCode, ensureMenuOpen, ensureMenuClosed, enableSpecials } from './_setup/prod-helpers.js';
 
 async function pickSequence(page, value: string) {
   await ensureMenuOpen(page);
@@ -54,7 +54,7 @@ test('Deck composition matches sequence rules in prod', async ({ page }) => {
 
   // Establish the palette explicitly: coffee is not selected by default.
   await ensureMenuOpen(page);
-  await page.locator('#menuSpecialsToggle').check();
+  await enableSpecials(page);
   const coffee = page.locator('#rowSpecialsPick .spc[data-id="coffee"]');
   if (await coffee.getAttribute('aria-pressed') !== 'true') await coffee.click();
   await expect(coffee).toHaveAttribute('aria-pressed', 'true');

@@ -1,4 +1,4 @@
-// Permanent rooms: shared client for the /api/persistent-rooms contract plus the landing and invite flows.
+// Permanent rooms: shared client for the /api/persistent-rooms contract plus the invite flow (the start page uses it through landing.js).
 // Loaded only while features.persistentRooms.enabled (the templates render nothing otherwise).
 // Secrets: the PIN travels only in POST bodies and in the URL fragment of an invite link; a join grant (not the PIN)
 // is handed to the room page through sessionStorage.
@@ -6,13 +6,7 @@
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-  const enc = encodeURIComponent;
-  const low = code => String(code || '').normalize('NFC').toLowerCase();
-  /** Same rule as RoomCodes.java: 3 to 40 characters, no invisible ones, no space at either end. */
-  const INVISIBLE = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}]|(?! )\p{Zs}/u;
-  const isCode = code => code.length >= 3 && code.length <= 40 && code === code.trim() && !INVISIBLE.test(code);
-  /** Room code as one API path segment; an encoded slash or backslash would be refused on the way (RoomCodes.fromPath). */
-  const pathCode = code => encodeURIComponent(code.replace(/~/g, '~0').replace(/\//g, '~1').replace(/\\/g, '~2'));
+  const low = code => String(code || '').toLowerCase();
   const PIN_RE = /^\d{6}$/;
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -57,14 +51,14 @@
     }
   }
   const config = () => api('GET', '/config').then(r => (r.ok ? r.data : null));
-  const status = code => api('GET', '/' + pathCode(code));
-  const create = (code, pin) => api('POST', '', { code, pin });
+  const status = code => api('GET', '/' + code);
+  const create = (name, pin) => api('POST', '', { name, pin });
 
   // Verifies the PIN and returns a join grant. 202 (room is being loaded) is polled until it is ready.
   async function joinRoom(code, pin, onWake) {
     const deadline = Date.now() + 60000;
     for (;;) {
-      const r = await api('POST', '/' + pathCode(code) + '/join', { pin });
+      const r = await api('POST', '/' + code + '/join', { pin });
       if (r.status === 200 && r.data.state === 'ready') return { ok: true, code: r.data.code || code, grant: r.data.joinGrant };
       if (r.status === 202) {
         if (onWake) onWake();
@@ -99,8 +93,6 @@
 
   /*** ---------- messages ---------- ***/
   const ERR = {
-    CODE_TAKEN: 'This room code is already in use. Choose another.',
-    CODE_INVALID: 'Room codes need 3 to 40 characters and must not contain invisible characters.',
     PIN_WEAK: 'Too easy to guess (e.g. 123456). Pick another PIN.',
     PIN_INVALID: 'The PIN needs exactly 6 digits.',
     PIN_REQUIRED: 'Enter the 6-digit PIN.',
@@ -109,7 +101,7 @@
     RECOVERY_REQUIRED: 'Enter the recovery code.',
     RECOVERY_INVALID: 'That recovery code does not match. {n} attempts left.',
     RECOVERY_LOCKED: 'Too many attempts. Try again in {time}.',
-    ROOM_NOT_FOUND: 'There is no permanent room with this code.',
+    ROOM_NOT_FOUND: 'There is no permanent room with this ID.',
     ROOM_LIMIT: 'No more permanent rooms can be created right now.',
     RATE_LIMITED: 'Too many rooms were created from your network. Please try again later.',
     NOT_HOST: 'Only the host can do this.',
@@ -208,7 +200,7 @@
   }
   // The PIN lives only in the fragment, so it never reaches a server log.
   function inviteUrl(code, pin) {
-    return location.origin + '/invite?roomCode=' + enc(code) + (pin ? '#pin=' + pin : '');
+    return location.origin + '/invite?roomCode=' + code + (pin ? '#pin=' + pin : '');
   }
   function download(filename, text) {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
@@ -221,7 +213,7 @@
   /*** ---------- state views (waking, expired, deleted, storage down) ---------- ***/
   const STATES = {
     wake: { icon: 'spin', title: ['pr.wake.title', 'Waking up your room…'], body: ['pr.wake.body', 'First visit after a break can take a few seconds. Settings and round history are being restored.'] },
-    expired: { icon: 'calendar', title: ['pr.gone.expired.title', 'This room has expired'], body: ['pr.gone.expired.body', 'Permanent rooms are deleted 180 days after their last use. You can create the room again with the same code.'], button: ['pr.gone.expired.button', 'Create room again'] },
+    expired: { icon: 'calendar', title: ['pr.gone.expired.title', 'This room has expired'], body: ['pr.gone.expired.body', 'Permanent rooms are deleted 180 days after their last use. You can create a new one.'], button: ['pr.gone.expired.button', 'Create a new room'] },
     deleted: { icon: 'delete', title: ['pr.gone.deleted.title', 'This room was deleted'], body: ['pr.gone.deleted.body', 'The host deleted the room including its history.'], button: ['pr.gone.deleted.button', 'Back to start'] },
     unavailable: { icon: 'cloud-off', title: ['pr.gone.unavailable.title', 'Room storage is not reachable'], body: ['pr.gone.unavailable.body', 'We cannot load this permanent room right now. Nothing was lost. Try again in a minute.'], button: ['pr.gone.unavailable.button', 'Try again'] }
   };
@@ -277,207 +269,8 @@
     t, localize, cloneTpl, api, config, status, create, joinRoom,
     setGrant, readGrant, rememberedPin, sessionPin, pendingRecovery, knownPin,
     errorText, formatDuration, setMsg, showLock, showFailure, bindPin,
-    copyText, copyWithToast, toast, inviteUrl, download, stateNode, recoveryStep, pathCode, PIN_RE
+    copyText, copyWithToast, toast, inviteUrl, download, stateNode, recoveryStep, PIN_RE
   });
-
-  /*** ---------- landing page ---------- ***/
-  function initLanding() {
-    const tabs = $('#ppTabs');
-    if (!tabs) return;
-    const quick = $('#joinForm');
-    const tabQuick = $('#ppTabQuick'), tabPerm = $('#ppTabPerm');
-    const qName = $('#nameInput'), qRoom = $('#roomInput');
-    // The permanent card lives in a <template> and is built on first use.
-    let perm, subOpen, subCreate, pName, pCode, pPin, codeStatus, pinMsg, remember, submit, views;
-    let mode = 'quick';
-    let generation = 0;
-    let checkTimer = null;
-    function mountPerm() {
-      if (perm) return;
-      const tpl = document.getElementById('ppTplLanding');
-      perm = tpl.content.firstElementChild.cloneNode(true);
-      localize(perm);
-      quick.after(perm);
-      subOpen = $('#ppSubOpen'); subCreate = $('#ppSubCreate');
-      pName = $('#ppName'); pCode = $('#ppCode'); pPin = $('#ppPin');
-      codeStatus = $('#ppCodeStatus'); pinMsg = $('#ppPinMsg'); remember = $('#ppRemember');
-      submit = $('#ppSubmit');
-      views = { form: $('[data-view="form"]', perm), recovery: $('[data-view="recovery"]', perm), state: $('[data-view="state"]', perm) };
-      bindPin(pPin);
-      pCode.addEventListener('input', () => scheduleCheck());
-      perm.addEventListener('submit', onPermSubmit);
-      subOpen.addEventListener('click', () => setMode('open'));
-      subCreate.addEventListener('click', () => setMode('create'));
-    }
-
-    function showView(name) {
-      Object.entries(views).forEach(([key, el]) => { el.hidden = key !== name; });
-      $('.pp-subtabs', perm).hidden = name !== 'form';
-    }
-    function setMode(next) {
-      if (next !== 'quick') mountPerm();
-      if (mode === 'quick' && next !== 'quick') { pName.value = qName.value; pCode.value = qRoom.value; }
-      if (mode !== 'quick' && next === 'quick') { qName.value = pName.value; qRoom.value = pCode.value; }
-      mode = next;
-      const isQuick = next === 'quick';
-      quick.hidden = !isQuick;
-      if (perm) perm.hidden = isQuick;
-      tabQuick.setAttribute('aria-pressed', String(isQuick));
-      tabPerm.setAttribute('aria-pressed', String(!isQuick));
-      if (isQuick) return;
-      subOpen.setAttribute('aria-pressed', String(next === 'open'));
-      subCreate.setAttribute('aria-pressed', String(next === 'create'));
-      showView('form');
-      const creating = next === 'create';
-      $$('[data-pp-open]', perm).forEach(el => { el.hidden = creating; });
-      $$('[data-pp-create]', perm).forEach(el => { el.hidden = !creating; });
-      pPin.classList.toggle('pp-pin-mask', !creating);
-      pPin.setAttribute('autocomplete', creating ? 'off' : 'one-time-code');
-      pPin.value = '';
-      setMsg(pinMsg, '', '');
-      setMsg(codeStatus, '', '');
-      codeStatus.className = 'pp-hint pp-code-status';
-      scheduleCheck(0);
-    }
-
-    /* code availability (create) and PIN hints (open) */
-    function scheduleCheck(delay) { clearTimeout(checkTimer); checkTimer = setTimeout(checkCode, delay == null ? 350 : delay); }
-    function codeNote(kind, text) {
-      codeStatus.className = 'pp-hint pp-code-status' + (kind ? ' pp-code-status--' + kind : '');
-      codeStatus.textContent = text || '';
-    }
-    async function checkCode() {
-      const code = pCode.value.trim();
-      const gen = ++generation;
-      codeNote('', '');
-      if (!code) return;
-      if (!isCode(code)) { if (mode === 'create' || code.length >= 3) codeNote('err', errorText('CODE_INVALID')); return; }
-      if (mode === 'create') codeNote('', t('pr.code.checking', 'Checking the room code…'));
-      const r = await status(code);
-      if (gen !== generation) return;
-      if (!r.ok) { codeNote(r.data.error === 'STORE_UNAVAILABLE' ? 'err' : '', r.data.error ? errorText(r.data.error, r.data) : ''); return; }
-      if (mode === 'create') {
-        if (r.data.available) codeNote('ok', t('pr.code.available', '{code} is available', { code }));
-        else codeNote('err', errorText('CODE_TAKEN'));
-      } else if (mode === 'open') {
-        if (!r.data.exists) { codeNote('err', errorText('ROOM_NOT_FOUND')); return; }
-        const saved = rememberedPin(r.data.code || code).get();
-        if (saved && !pPin.value) { pPin.value = saved; remember.checked = true; codeNote('ok', t('pr.pin.remembered', 'PIN remembered on this device.')); }
-        if (r.data.lockSeconds > 0) showLock(pinMsg, r.data.lockSeconds, 'PIN_LOCKED');
-      }
-    }
-
-    /* state views */
-    function showState(kind) {
-      views.state.textContent = '';
-      views.state.append(stateNode(kind, onStateButton));
-      showView('state');
-      const title = $('.pp-title', views.state);
-      if (title) title.focus({ preventScroll: true });
-    }
-    function onStateButton(kind) {
-      if (kind === 'expired') { setMode('create'); }
-      else { showView('form'); submit.click(); }
-    }
-
-    /* entering the room: the grant travels in sessionStorage, the form posts name and canonical code */
-    function enterRoom(canonical) {
-      pCode.value = canonical;
-      try { localStorage.setItem('pp-name', pName.value.trim()); localStorage.setItem('pp-room', canonical); } catch {}
-      perm.submit();
-    }
-
-    async function onPermSubmit(event) {
-      event.preventDefault();
-      const name = pName.value.trim(), code = pCode.value.trim(), pin = pPin.value;
-      setMsg(pinMsg, '', '');
-      if (!name) { pName.focus(); return; }
-      if (!isCode(code)) { codeNote('err', errorText('CODE_INVALID')); pCode.focus(); return; }
-      if (!PIN_RE.test(pin)) { setMsg(pinMsg, 'err', errorText(pin ? 'PIN_INVALID' : 'PIN_REQUIRED')); pPin.focus(); return; }
-      submit.disabled = true;
-      try {
-        if (mode === 'create') await doCreate(name, code, pin);
-        else await doOpen(code, pin);
-      } finally { submit.disabled = false; }
-    }
-
-    async function doCreate(name, code, pin) {
-      const r = await create(code, pin);
-      if (!r.ok) {
-        const error = r.data.error;
-        if (error === 'CODE_TAKEN' || error === 'CODE_INVALID') { codeNote('err', errorText(error)); pCode.focus(); }
-        else { setMsg(pinMsg, 'err', errorText(error, r.data)); pPin.focus(); }
-        return;
-      }
-      const canonical = r.data.code || code;
-      setGrant(canonical, r.data.joinGrant);
-      sessionPin(canonical).set(pin);
-      pendingRecovery(canonical).set(r.data.recoveryCode);
-      const step = recoveryStep({
-        code: canonical, pin, recoveryCode: r.data.recoveryCode, mode: 'landing',
-        onEnter: () => enterRoom(canonical)
-      });
-      views.recovery.textContent = '';
-      views.recovery.append(step);
-      showView('recovery');
-      $('.pp-title', views.recovery).focus({ preventScroll: true });
-    }
-
-    async function doOpen(code, pin) {
-      let woke = false;
-      const result = await joinRoom(code, pin, () => { if (!woke) { woke = true; showState('wake'); } });
-      if (result.ok) {
-        setGrant(result.code, result.grant);
-        sessionPin(result.code).set(pin);
-        if (remember.checked) rememberedPin(result.code).set(pin);
-        else rememberedPin(result.code).del();
-        enterRoom(result.code);
-        return;
-      }
-      if (woke) showView('form');
-      if (result.error === 'ROOM_EXPIRED') { showState('expired'); return; }
-      if (result.error === 'STORE_UNAVAILABLE') { showState('unavailable'); return; }
-      if (result.error === 'PIN_WRONG') rememberedPin(code).del();
-      if (result.error === 'ROOM_NOT_FOUND') { codeNote('err', errorText('ROOM_NOT_FOUND')); pCode.focus(); return; }
-      showFailure(pinMsg, result);
-      if (result.error !== 'PIN_LOCKED') { pPin.value = ''; pPin.focus(); }
-    }
-
-    /* wiring */
-    tabQuick.addEventListener('click', () => setMode('quick'));
-    tabPerm.addEventListener('click', () => setMode(mode === 'create' ? 'create' : 'open'));
-
-    // Typing the code of an existing permanent room into the quick form: it cannot become a quick room, ask for the PIN.
-    document.addEventListener('submit', async event => {
-      if (event.target !== quick || quick.dataset.ppChecked === '1') return;
-      const name = qName.value.trim(), code = qRoom.value.trim();
-      if (!name || !code || !isCode(code) || window.PPIdentity.read(code)) return; // a stored proof resumes without a PIN
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      const r = await status(code);
-      if (r.ok && r.data.exists) {
-        setMode('open');
-        pName.value = name; pCode.value = r.data.code || code;
-        const saved = rememberedPin(pCode.value).get();
-        if (saved) { pPin.value = saved; remember.checked = true; }
-        scheduleCheck(0);
-        (saved ? submit : pPin).focus();
-        return;
-      }
-      quick.dataset.ppChecked = '1';
-      quick.requestSubmit();
-    }, true);
-    quick.addEventListener('input', () => { delete quick.dataset.ppChecked; });
-
-    // "Create room again" from an expired invite
-    let wanted = null;
-    try { wanted = sessionStorage.getItem('pp-persist-tab'); sessionStorage.removeItem('pp-persist-tab'); } catch {}
-    if (wanted === 'create') {
-      setMode('create');
-      try { pName.value = localStorage.getItem('pp-name') || ''; pCode.value = localStorage.getItem('pp-room') || ''; } catch {}
-      scheduleCheck(0);
-    }
-  }
 
   /*** ---------- invite page ---------- ***/
   function initInvite() {
@@ -501,7 +294,7 @@
         history.replaceState(null, '', location.pathname + location.search);
       }
     } catch {}
-    if (!code || !isCode(code)) return;
+    if (!window.PPRoomId.isValid(code)) return;
 
     let permanent = false;
     status(code).then(r => {
@@ -555,7 +348,7 @@
         stateHost.textContent = '';
         stateHost.append(stateNode(kind, () => {
           if (kind === 'unavailable') { stateHost.hidden = true; form.hidden = false; form.requestSubmit(); return; }
-          try { sessionStorage.setItem('pp-persist-tab', 'create'); localStorage.setItem('pp-room', code); } catch {}
+          try { sessionStorage.setItem('pp-persist-tab', 'create'); } catch {}
           location.assign('/');
         }));
         form.hidden = true; stateHost.hidden = false;
@@ -567,7 +360,6 @@
     form.addEventListener('input', () => { delete form.dataset.ppGranted; });
   }
 
-  function boot() { initLanding(); initInvite(); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
-  else boot();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initInvite, { once: true });
+  else initInvite();
 })();

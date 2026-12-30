@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale}" lang="en">
-<head th:replace="~{fragments/head :: head(page=${roomCode != null and !#strings.isEmpty(roomCode) ? 'room' : 'invite'})}"></head>
+<head th:replace="~{fragments/head :: head(page='room')}"></head>
 <body class="page-landing" th:with="persist=${@environment.getProperty('features.persistentRooms.enabled', 'false') == 'true'}">
 
   <!-- App menu (minimal on invite) -->
@@ -9,23 +9,18 @@
   <div th:replace="~{fragments/menu :: appMenu(showSeq=${false}, showAuto=${false}, showRoom=${false})}"></div>
   <th:block th:replace="~{fragments/app-header :: headerScripts}"></th:block>
 
-  <!-- Use 'rc' as a safe roomCode (model or query param) -->
-  <div class="container landing-container" role="main" th:with="rc=${roomCode != null ? roomCode : param.roomCode}">
+  <!-- The controller passes a valid room ID; roomName is null for unnamed and for permanent rooms. -->
+  <div class="container landing-container" role="main">
     <h1 class="sr-only" th:text="#{invite.pageTitle}" data-i18n="invite.pageTitle">Join a room</h1>
 
-    <!-- Safe heading without MessageFormat to avoid 500s -->
-    <p class="hint" id="inviteHeading"
-       th:if="${rc != null and !#strings.isEmpty(rc)}"
-       th:utext="${'You’ve been invited to room <strong>' + #strings.escapeXml(rc) + '</strong>.'}">
-      You've been invited to room <strong>demo</strong>.
-    </p>
-    <p class="hint" th:if="${rc == null or #strings.isEmpty(rc)}"
-       th:text="#{invite.generic}" data-i18n="invite.generic">
-      Join the room
+    <p class="hint" id="inviteHeading">
+      <span th:text="#{invite.to}" data-i18n="invite.to">You are invited to this room:</span>
+      <strong th:if="${roomName}" th:text="${roomName}">Planning</strong>
+      <span class="room-id" th:text="${roomCode}">K7M2P</span>
     </p>
 
     <form th:action="@{/join}" method="post" id="joinForm" class="join-form">
-      <input type="hidden" name="roomCode" th:value="${rc}">
+      <input type="hidden" name="roomCode" th:value="${roomCode}">
       <div class="form-row">
         <div class="form-field">
           <label for="participantName" th:text="#{label.yourName}" data-i18n="label.yourName">Your name</label>
@@ -46,8 +41,8 @@
   </div>
 
   <div th:replace="~{fragments/persistent :: templates}"></div>
-  <script defer src="/js/identity.js?v=3"></script>
-  <script th:if="${persist}" defer src="/js/persistent-rooms.js?v=2"></script>
+  <script defer src="/js/identity.js?v=4"></script>
+  <script th:if="${persist}" defer src="/js/persistent-rooms.js?v=3"></script>
   <script defer src="/js/invite-name-check.js?v=6"></script>
 
   <div th:replace="~{fragments/footer :: footer}"></div>

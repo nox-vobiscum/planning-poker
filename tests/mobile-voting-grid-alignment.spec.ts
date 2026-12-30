@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   ensureMenuClosed,
   ensureMenuOpen,
+  enableSpecials,
   newRoomCode,
   roomUrlFor,
   setSequenceViaEvent,
@@ -11,6 +12,7 @@ import {
 // The mobile card row is one start-aligned, sideways scrolling track: centring an overflowing flex row
 // would make the first cards unreachable.
 async function expectScrollingRow(page: Page) {
+  await page.mouse.move(0, 0); // a card under the pointer is raised by one pixel
   const geometry = await page.locator('#cardGrid').evaluate(grid => {
     const gridRect = grid.getBoundingClientRect();
     const buttons = Array.from(grid.querySelectorAll('button')).map(button => button.getBoundingClientRect());
@@ -47,8 +49,7 @@ for (const width of [320, 375, 393, 430]) {
 
     if (width === 393) {
       await ensureMenuOpen(page);
-      const toggle = page.locator('#menuSpecialsToggle');
-      if (!(await toggle.isChecked())) await toggle.click({ force: true });
+      await enableSpecials(page);
       const coffee = page.locator('#rowSpecialsPick .spc[data-id="coffee"]');
       await expect(coffee).toBeVisible();
       if (await coffee.getAttribute('aria-pressed') !== 'true') await coffee.click({ force: true });

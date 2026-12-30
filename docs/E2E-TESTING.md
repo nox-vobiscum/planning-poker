@@ -238,6 +238,8 @@ host actions (export, change PIN, new recovery code, delete), status pill/banner
   (the environment variable `FEATURES_PERSISTENTROOMS_ENABLED=false` works too), then
   `npx playwright test --grep-invert "Permanent rooms"`. This spec is skipped there (the feature is absent), everything
   else must pass unchanged. Check the mode first: `/api/persistent-rooms/config` answers 404 with the flag off.
+- Room IDs in specs: `newRoomCode()` returns a random valid ID, `createNamedRoom(name)` creates a quick room with a name.
+  Any other value in `roomCode` redirects to the start page.
 - The copy-link button does not depend on the flag: up to 600 px it is `#ppMenuCopyInvite` in the menu, above 600 px
   `#copyRoomLink` next to the room name. Specs whose expectations do depend on the flag ask `persistentRoomsEnabled()`
   from `tests/utils/env.ts` and assert the expected state explicitly.

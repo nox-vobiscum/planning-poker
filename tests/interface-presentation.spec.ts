@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { newRoomCode } from './utils/env';
 
 for (const width of [375, 768, 1280]) {
   for (const theme of ['dark', 'light', 'system']) {
@@ -6,7 +7,7 @@ for (const width of [375, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
       await page.addInitScript(theme => localStorage.setItem('planningpoker-theme', theme), theme);
-      const roomCode = `interface-${theme}-${width}-${Date.now()}`;
+      const roomCode = newRoomCode();
       for (const path of ['/?lang=en', '/about?lang=en', `/room?roomCode=${roomCode}&participantName=Tester`]) {
         await page.goto(path);
         expect(await page.locator('html').getAttribute('data-theme')).toBe(theme === 'system' ? null : theme);
@@ -50,7 +51,7 @@ test(`vote, reveal and reset remain functional`, async ({ browser }, testInfo) =
   const host = await context.newPage();
   const guestContext = await browser.newContext();
   const guest = await guestContext.newPage();
-  const room = `interface-${Date.now()}`;
+  const room = newRoomCode();
   let state: any;
   host.on('websocket', socket => socket.on('framereceived', event => {
     try {

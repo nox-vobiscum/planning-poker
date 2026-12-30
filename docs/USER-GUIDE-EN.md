@@ -4,13 +4,13 @@ This guide describes the current behavior of [planning-poker.at](https://plannin
 
 ## Quick start
 
-1. Enter your display name and a room code.
-2. As host, use the link button beside the room code to share an invitation.
+1. Choose "Create room" on the start page and enter your name. A room name is optional; the room gets a 5-character room ID automatically (for example `K7M2P`). To join an existing room, choose "Join room" and enter its ID; upper or lower case does not matter.
+2. As host, use the link button beside the room name (in the menu on phones) to share an invitation. You can change the room name in the menu at any time; the ID stays the same.
 3. Configure the estimation topic, deck, special cards and automatic reveal as needed.
 4. Everyone currently participating selects a card privately. A selection can be changed until reveal.
 5. The host reveals the cards and starts a new round after the discussion.
 
-There is no public room directory. Keep the link or room code if you want to return.
+There is no public room directory. Keep the link or room ID if you want to return.
 
 ## Interface and settings
 
@@ -106,7 +106,7 @@ There are no global number, reveal or reset shortcuts.
 ## Troubleshooting
 
 - **Cannot select a card:** check spectator status and connection; after reveal, wait for the next round.
-- **Changes are missing:** verify the room code, allow reconnection to complete or reload. Proxies/firewalls may block WebSocket.
+- **Changes are missing:** verify the room ID, allow reconnection to complete or reload. Proxies/firewalls may block WebSocket.
 - **Name already in use:** display names alone are not identities. Use the existing invitation and browser session or choose a unique name.
 - **Participation cannot be resumed:** deliberately join again through the invitation. An old proof or one issued for another room cannot be transferred.
 

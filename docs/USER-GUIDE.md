@@ -4,13 +4,13 @@ Dieses Handbuch beschreibt die aktuelle Bedienung von [planning-poker.at](https:
 
 ## Schnellstart
 
-1. Gib deinen Anzeigenamen und einen Raumcode ein.
-2. Teile als Host den Einladungslink über den Link-Button neben dem Raumcode.
+1. Wähle auf der Startseite „Raum erstellen“ und gib deinen Namen ein. Ein Raumname ist optional; der Raum bekommt automatisch eine Raum-ID aus 5 Zeichen (zum Beispiel `K7M2P`). Einem bestehenden Raum trittst du unter „Raum beitreten“ mit seiner ID bei, Groß- und Kleinschreibung ist egal.
+2. Teile als Host den Einladungslink über den Link-Button neben dem Raumnamen (am Handy im Menü). Den Raumnamen kannst du jederzeit im Menü ändern, die ID bleibt gleich.
 3. Konfiguriere bei Bedarf Schätzthema, Kartensatz, Spezialkarten und automatisches Aufdecken.
 4. Alle aktiv Mitschätzenden wählen verdeckt eine Karte. Die Auswahl kann bis zum Aufdecken geändert werden.
 5. Der Host deckt auf und startet nach der Diskussion eine neue Runde.
 
-Es gibt keine öffentliche Raumliste. Bewahre Link oder Raumcode auf, wenn du zurückkehren möchtest.
+Es gibt keine öffentliche Raumliste. Bewahre Link oder Raum-ID auf, wenn du zurückkehren möchtest.
 
 ## Oberfläche und Einstellungen
 
@@ -106,7 +106,7 @@ Es gibt keine globalen Ziffern-, Reveal- oder Reset-Tastenkürzel.
 ## Fehlerbehebung
 
 - **Karte nicht auswählbar:** Zuschauerstatus und Verbindung prüfen; nach dem Aufdecken die nächste Runde abwarten.
-- **Änderungen fehlen:** Raumcode prüfen, automatische Wiederverbindung abwarten oder neu laden. Proxies/Firewalls können WebSocket blockieren.
+- **Änderungen fehlen:** Raum-ID prüfen, automatische Wiederverbindung abwarten oder neu laden. Proxies/Firewalls können WebSocket blockieren.
 - **Name bereits in Verwendung:** Anzeigenamen allein sind keine Identität. Bestehende Einladung und Browsersitzung nutzen oder einen eindeutigen Namen wählen.
 - **Teilnahme kann nicht fortgesetzt werden:** Über die Einladung bewusst neu beitreten. Ein alter oder in einem anderen Raum ausgestellter Wiederherstellungsnachweis kann nicht übernommen werden.
 

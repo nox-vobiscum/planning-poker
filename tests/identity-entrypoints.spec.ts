@@ -40,6 +40,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
         await guest.goto(baseUrl + '/');
         await expect.poll(() => participants.find(p => p.name === 'Canonical')?.disconnected).toBe(true);
         await guest.locator('#nameInput').fill('Outdated form name');
+        await guest.locator('#tabJoin').click();
         await guest.locator('#roomInput').fill(room);
         await guest.locator('button[type=submit]').click();
         await expect(guest.locator('#youName')).toHaveText('Canonical');
@@ -74,6 +75,7 @@ for (const engine of ['chromium', 'webkit'] as const) {
         await freshPage.goto(baseUrl + '/');
         expect(await freshPage.evaluate(() => sessionStorage.getItem('pp-room-return'))).toBeNull();
         await freshPage.locator('#nameInput').fill('Canonical');
+        await freshPage.locator('#tabJoin').click();
         await freshPage.locator('#roomInput').fill(room);
         await freshPage.locator('button[type=submit]').click();
         await expect(freshPage.locator('.participant-row.spectator .name')).toHaveText('Canonical');
@@ -142,18 +144,21 @@ for (const engine of ['chromium', 'webkit'] as const) {
           await page.route('**/api/rooms/**', async route => {
             requested();
             await waiting;
-            await route.fulfill({ json: path === '/' ? true : { available: false, suggestion: 'Old (2)' } });
+            await route.fulfill({ json: path === '/' ? { code: 'STALE', exists: true, permanent: false } : { available: false, suggestion: 'Old (2)' } });
           });
           let dialogs = 0;
           const dismiss = async (dialog: any) => { dialogs++; await dialog.dismiss(); };
           page.on('dialog', dismiss);
           await page.goto(baseUrl + path);
           await page.locator('[name=participantName]').fill('Old');
-          if (path === '/') await page.locator('[name=roomCode]').fill('STALE');
+          if (path === '/') {
+            await page.locator('#tabJoin').click();
+            await page.locator('[name=roomCode]').fill('STALE');
+          }
           await page.locator('button[type=submit]').click();
           await started;
           await page.locator('[name=participantName]').fill('Current');
-          if (path === '/') await page.locator('[name=roomCode]').fill('OTHER');
+          if (path === '/') await page.locator('[name=roomCode]').fill('NEWER');
           const response = page.waitForResponse(response => response.url().includes('/api/rooms/'));
           release();
           await response;

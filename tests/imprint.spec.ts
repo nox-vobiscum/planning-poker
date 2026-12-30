@@ -33,7 +33,7 @@ test('imprint offers the contextual return to an active room', async ({ page }) 
 });
 
 test('shared footer links to the imprint and the page remains usable on mobile', async ({ page }) => {
-  for (const path of ['/', '/about', '/invite', '/room?roomCode=footer-check&participantName=Check']) {
+  for (const path of ['/', '/about', `/invite?roomCode=${newRoomCode()}`, `/room?roomCode=${newRoomCode()}&participantName=Check`]) {
     await page.goto(path);
     await expect(page.locator('.tbx-legal a[href="/imprint"]')).toHaveCount(1);
     await expect(page.locator('.tbx-legal a[href="/privacy"]')).toHaveCount(1);

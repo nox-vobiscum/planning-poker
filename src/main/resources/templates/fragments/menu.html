@@ -82,6 +82,16 @@
           <span data-i18n="menu.roomFunctions">Room functions</span>
         </h4>
 
+        <!-- Room name (host only) -->
+        <form id="roomNameForm" class="menu-item menu-room-name" autocomplete="off" hidden>
+          <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-room"/></svg></span>
+          <label for="menuRoomName" th:text="#{label.roomName}" data-i18n="label.roomName">Room name</label>
+          <input id="menuRoomName" type="text" maxlength="40" enterkeyhint="done">
+          <button id="menuRoomNameSave" type="submit" class="icon-button" disabled th:attr="title=#{room.name.save},aria-label=#{room.name.save}"
+                  data-i18n-attr="title:room.name.save;aria-label:room.name.save" title="Save room name" aria-label="Save room name">
+            <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-confirm"/></svg></button>
+        </form>
+
         <!-- Auto-reveal -->
         <div class="menu-item switch" role="group" id="rowAutoReveal"
              th:attr="title=#{menu.autoreveal}" data-i18n-attr="title:menu.autoreveal">

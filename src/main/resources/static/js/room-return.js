@@ -50,13 +50,13 @@
     render();
   }
 
-  function remember(roomCode, participantName) {
+  function remember(roomCode, participantName, roomName) {
     if (!roomCode || !participantName) return;
     const id = tabId();
     if (!id) return;
     window.name = 'pp-room-return:' + id;
     const url = '/room?roomCode=' + encodeURIComponent(roomCode) + '&participantName=' + encodeURIComponent(participantName);
-    try { sessionStorage.setItem(key, JSON.stringify({ roomCode, participantName, url, tabId: id })); } catch {}
+    try { sessionStorage.setItem(key, JSON.stringify({ roomCode, participantName, roomName: roomName || null, url, tabId: id })); } catch {}
     rememberOrigin('room');
   }
 
@@ -69,7 +69,7 @@
     document.querySelectorAll('.room-return').forEach(row => {
       if (!context || onNameTaken) { row.hidden = true; return; }
       row.querySelector('a').href = context.url;
-      row.querySelector('.room-return-name').textContent = context.roomCode;
+      row.querySelector('.room-return-name').textContent = context.roomName || context.roomCode;
       row.hidden = false;
     });
   }
@@ -85,7 +85,7 @@
     else if (/^\/invite(\?|$)/.test(from)) { kind = 'invite'; href = from; }
     else if (from === 'home') kind = 'home';
     row.querySelector('a').href = href;
-    row.querySelector('.room-return-name').textContent = kind === 'room' ? context.roomCode : '';
+    row.querySelector('.room-return-name').textContent = kind === 'room' ? (context.roomName || context.roomCode) : '';
     row.querySelectorAll('[data-return]').forEach(part => { part.hidden = part.dataset.return !== kind; });
   }
 

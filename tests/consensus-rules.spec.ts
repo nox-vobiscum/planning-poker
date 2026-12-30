@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { newRoomCode, roomUrlFor } from './utils/env';
+import { enableSpecials } from './utils/helpers';
 
 async function pair(browser: any) {
   const hostContext = await browser.newContext();
@@ -58,7 +59,7 @@ test('special cards follow the menu order in the card grid', async ({ page }) =>
   await page.goto(roomUrlFor('Host', newRoomCode('CR011')) + '&lang=en');
   await expect(page.locator('body')).toHaveClass(/is-host/);
   await page.locator('#menuButton').click();
-  await page.locator('#menuSpecialsToggle').check();
+  await enableSpecials(page);
   await page.locator('#spcSelectAll').click();
   await page.keyboard.press('Escape');
   await expect(page.locator('#cardGrid button[data-value="⚠️"]')).toBeVisible();

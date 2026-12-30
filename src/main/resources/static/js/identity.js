@@ -1,3 +1,9 @@
+// Room IDs as people type them; the same rule as RoomCodes.java.
+window.PPRoomId = Object.freeze({
+  normalize: input => String(input ?? '').replace(/[\s\p{Z}\p{Cf}-]+/gu, '').toUpperCase(),
+  isValid: code => /^[A-HJ-NP-Z2-9]{5}$/.test(code)
+});
+
 // Resume proofs and proof-bound lifecycle intent only. Room state remains server-authoritative.
 (() => {
   'use strict';

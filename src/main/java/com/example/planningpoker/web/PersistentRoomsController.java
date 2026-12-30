@@ -2,18 +2,15 @@ package com.example.planningpoker.web;
 
 import com.example.planningpoker.persistence.PersistenceException;
 import com.example.planningpoker.persistence.PersistentRoomService;
-import com.example.planningpoker.persistence.RoomCodes;
 import com.example.planningpoker.persistence.StoredRoom;
 import com.example.planningpoker.service.RoomIdentityRegistry.Credential;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -39,7 +36,7 @@ public class PersistentRoomsController {
         }
     }
 
-    public record CreateBody(String code, String pin) {}
+    public record CreateBody(String name, String pin) {}
     public record PromoteBody(String pin, CredentialBody credential) {}
     public record JoinBody(String pin) {}
     public record PinBody(String recoveryCode, String newPin) {}
@@ -64,11 +61,10 @@ public class PersistentRoomsController {
 
     @GetMapping("/{code}")
     public Map<String, Object> status(@PathVariable String code, HttpServletRequest request) {
-        var s = service.status(RoomCodes.fromPath(code), ClientIp.of(request));
+        var s = service.status(code, ClientIp.of(request));
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("code", s.code());
         m.put("exists", s.exists());
-        m.put("available", s.available());
         m.put("state", s.state());
         m.put("live", s.live());
         m.put("lockSeconds", s.lockSeconds());
@@ -77,20 +73,20 @@ public class PersistentRoomsController {
 
     @PostMapping
     public ResponseEntity<Map<String, Object>> create(@RequestBody CreateBody body, HttpServletRequest request) {
-        var c = service.create(body.code(), body.pin(), ClientIp.of(request));
+        var c = service.create(body.name(), body.pin(), ClientIp.of(request));
         return noStore(201, created(c));
     }
 
     @PostMapping("/{code}/promote")
     public ResponseEntity<Map<String, Object>> promote(@PathVariable String code, @RequestBody PromoteBody body) {
-        var c = service.promote(RoomCodes.fromPath(code), body.pin(), body.credential() == null ? null : body.credential().toCredential());
+        var c = service.promote(code, body.pin(), body.credential() == null ? null : body.credential().toCredential());
         return noStore(200, created(c));
     }
 
     @PostMapping("/{code}/join")
     public ResponseEntity<Map<String, Object>> join(@PathVariable String code, @RequestBody JoinBody body,
                                                     HttpServletRequest request) {
-        var r = service.join(RoomCodes.fromPath(code), body.pin(), ClientIp.of(request));
+        var r = service.join(code, body.pin(), ClientIp.of(request));
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("state", r.state());
         m.put("code", r.code());
@@ -100,30 +96,29 @@ public class PersistentRoomsController {
 
     @PostMapping("/{code}/pin")
     public Map<String, Object> changePin(@PathVariable String code, @RequestBody PinBody body, HttpServletRequest request) {
-        service.changePin(RoomCodes.fromPath(code), body.recoveryCode(), body.newPin(), ClientIp.of(request));
+        service.changePin(code, body.recoveryCode(), body.newPin(), ClientIp.of(request));
         return Map.of("ok", true);
     }
 
     @PostMapping("/{code}/recovery")
     public ResponseEntity<Map<String, Object>> newRecovery(@PathVariable String code, @RequestBody RecoveryBody body,
                                            HttpServletRequest request) {
-        String fresh = service.newRecoveryCode(RoomCodes.fromPath(code), body.recoveryCode(), ClientIp.of(request));
+        String fresh = service.newRecoveryCode(code, body.recoveryCode(), ClientIp.of(request));
         return noStore(200, Map.of("recoveryCode", fresh));
     }
 
     @PostMapping("/{code}/delete")
     public Map<String, Object> delete(@PathVariable String code, @RequestBody RecoveryBody body, HttpServletRequest request) {
-        service.delete(RoomCodes.fromPath(code), body.recoveryCode(), ClientIp.of(request));
+        service.delete(code, body.recoveryCode(), ClientIp.of(request));
         return Map.of("ok", true);
     }
 
     @PostMapping("/{code}/export")
     public ResponseEntity<StoredRoom> export(@PathVariable String code, @RequestBody HostBody body) {
-        StoredRoom room = service.export(RoomCodes.fromPath(code), body.credential() == null ? null : body.credential().toCredential());
+        StoredRoom room = service.export(code, body.credential() == null ? null : body.credential().toCredential());
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_JSON)
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
-                        .filename("planning-poker-" + room.code() + ".json", StandardCharsets.UTF_8).build().toString())
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"planning-poker-" + room.code() + ".json\"")
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .body(room);
     }

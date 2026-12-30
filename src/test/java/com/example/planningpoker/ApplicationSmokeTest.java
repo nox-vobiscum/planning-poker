@@ -29,8 +29,7 @@ class ApplicationSmokeTest {
             for (String origin : new String[]{"https://planning-poker.at"}) {
                 var socket = client.newWebSocketBuilder().header("Origin", origin)
                         .connectTimeout(Duration.ofSeconds(5))
-                        .buildAsync(URI.create("ws://localhost:" + port + "/gameSocket?roomCode=origin-"
-                                + System.nanoTime() + "&participantName=OriginCheck"), new WebSocket.Listener() {})
+                        .buildAsync(URI.create("ws://localhost:" + port + "/gameSocket?roomCode=BSMKE&participantName=OriginCheck"), new WebSocket.Listener() {})
                         .get(10, TimeUnit.SECONDS);
                 socket.sendClose(WebSocket.NORMAL_CLOSURE, "done").get(5, TimeUnit.SECONDS);
             }
@@ -47,7 +46,7 @@ class ApplicationSmokeTest {
     void persistentRoomsApiIsNotReachableWhileTheFeatureIsOff() throws Exception {
         try (var client = HttpClient.newHttpClient()) {
             String base = "http://localhost:" + port + "/api/persistent-rooms";
-            for (String path : new String[]{"", "/config", "/team-alpha", "/team-alpha/join", "/team-alpha/export"}) {
+            for (String path : new String[]{"", "/config", "/TEAMA", "/TEAMA/join", "/TEAMA/export"}) {
                 for (String method : new String[]{"GET", "POST"}) {
                     var request = HttpRequest.newBuilder(URI.create(base + path)).timeout(Duration.ofSeconds(10))
                             .header("Content-Type", "application/json")
@@ -66,7 +65,7 @@ class ApplicationSmokeTest {
         try (var client = HttpClient.newHttpClient()) {
             String base = "http://localhost:" + port;
             for (String path : new String[]{"/", "/healthz", "/sequences",
-                    "/room?roomCode=boot-smoke&participantName=Host"}) {
+                    "/room?roomCode=BSMKE&participantName=Host"}) {
                 var response = client.send(HttpRequest.newBuilder(URI.create(base + path))
                         .timeout(Duration.ofSeconds(10)).GET().build(), HttpResponse.BodyHandlers.ofString());
                 assertEquals(200, response.statusCode(), path);
@@ -99,7 +98,7 @@ class ApplicationSmokeTest {
                 socket.sendText(mapper.writeValueAsString(Map.of(
                         "version", 2,
                         "type", "newJoin",
-                        "roomCode", "boot-smoke",
+                        "roomCode", "BSMKE",
                         "participantName", "Host")), true).get(5, TimeUnit.SECONDS);
 
                 boolean identityAcknowledged = false;

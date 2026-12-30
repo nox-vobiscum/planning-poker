@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { COPY_LINK_IN_MENU_MAX_WIDTH } from './utils/env';
+import { newRoomCode } from './utils/env';
 
 for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, height: 667 }, { width: 667, height: 375 }]) {
   test(`mobile content and controls remain reachable at ${width}x${height}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height });
-    for (const path of ['/', '/about', '/invite?roomCode=mobile-check', `/room?roomCode=mobile-${width}-${height}-${Date.now()}&participantName=Host`]) {
+    for (const path of ['/', '/about', `/invite?roomCode=${newRoomCode()}`, `/room?roomCode=${newRoomCode()}&participantName=Host`]) {
       await page.goto(path);
       const trigger = page.locator('#menuButton');
       await expect(trigger).toBeVisible();

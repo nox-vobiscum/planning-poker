@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class RoomNameCheckControllerTest {
     private final GameService service = new GameService();
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(
-            new RoomNameCheckController(service), new NameAvailabilityController(service)).build();
+            new RoomNameCheckController(service, "PERMA"::equals), new NameAvailabilityController(service)).build();
 
     private void check(String code, String name, boolean available, String suggestion) throws Exception {
         mvc.perform(get("/api/rooms/{code}/name-taken", code).param("name", name))
@@ -28,57 +28,86 @@ class RoomNameCheckControllerTest {
     }
 
     @Test void readsDoNotCreateRoomsOrReserveNames() throws Exception {
-        check("absent", " Alice ", true, "Alice");
-        assertNull(service.getRoom("absent"));
-        var room = service.getOrCreateRoom("live");
-        check("live", "Alice", true, "Alice");
+        check("ABSNT", " Alice ", true, "Alice");
+        assertNull(service.getRoom("ABSNT"));
+        var room = service.getOrCreateRoom("LJVEQ");
+        check("LJVEQ", "Alice", true, "Alice");
         assertTrue(room.reserveName("Alice", "socket"));
     }
 
     @Test void liveActiveInactiveAndPendingNamesUseTheSameTrimmedCaseSensitiveRules() throws Exception {
-        var room = service.getOrCreateRoom("live");
+        var room = service.getOrCreateRoom("LJVEQ");
         var alice = new Participant("Alice");
         room.addParticipant(alice);
-        check(" live ", " Alice ", false, "Alice (2)");
+        check(" lj-veq ", " Alice ", false, "Alice (2)");
         alice.setActive(false);
-        check("live", "Alice", false, "Alice (2)");
-        check("live", "alice", true, "alice");
+        check("LJVEQ", "Alice", false, "Alice (2)");
+        check("LJVEQ", "alice", true, "alice");
         assertTrue(room.reserveName("Alice (2)", "pending"));
-        check("live", "Alice", false, "Alice (3)");
-        check("live", "Alice (2)", false, "Alice (3)");
+        check("LJVEQ", "Alice", false, "Alice (3)");
+        check("LJVEQ", "Alice (2)", false, "Alice (3)");
         room.releaseName("Alice (2)", "wrong-socket");
-        check("live", "Alice (2)", false, "Alice (3)");
+        check("LJVEQ", "Alice (2)", false, "Alice (3)");
         room.releaseName("Alice (2)", "pending");
-        check("live", "Alice (2)", true, "Alice (2)");
+        check("LJVEQ", "Alice (2)", true, "Alice (2)");
     }
 
     @Test void releasedLiveNamesAreFreeWithoutWaitingForASnapshot() throws Exception {
-        var room = service.getOrCreateRoom("live");
+        var room = service.getOrCreateRoom("LJVEQ");
         room.addParticipant(new Participant("Alice"));
-        check("live", "Alice", false, "Alice (2)");
+        check("LJVEQ", "Alice", false, "Alice (2)");
         room.removeParticipant("Alice");
-        check("live", "Alice", true, "Alice");
-        check("other", "Alice", true, "Alice");
+        check("LJVEQ", "Alice", true, "Alice");
+        check("THERE", "Alice", true, "Alice");
     }
 
     @Test void legacyPreflightRendersWithoutAdmittingOrRejectingAnIdentity() {
-        var room = service.getOrCreateRoom("live");
+        var room = service.getOrCreateRoom("LJVEQ");
         room.addParticipant(new Participant("Alice"));
         var controller = new GameController(mock(PersistentRooms.class), service);
         var model = new ExtendedModelMap();
-        assertEquals("room", controller.getRoom("live", "Alice", "1", model));
+        assertEquals("room", controller.getRoom("LJVEQ", "Alice", model));
         assertEquals("Alice", model.get("participantName"));
         assertEquals(1, room.getParticipants().size());
-        assertEquals("room", controller.getRoom("not-created", "Alice", "1", new ExtendedModelMap()));
-        assertNull(service.getRoom("not-created"));
-        assertEquals("invite", controller.getRoom("live", "", "1", new ExtendedModelMap()));
+        assertEquals("room", controller.getRoom("NTCRE", "Alice", new ExtendedModelMap()));
+        assertNull(service.getRoom("NTCRE"));
+        assertEquals("invite", controller.getRoom("LJVEQ", "", new ExtendedModelMap()));
     }
 
     @Test void postKeepsRequiredValidationAndDoesNotAddNameOnlyPreflight() {
         var controller = new GameController(mock(PersistentRooms.class), service);
-        assertEquals("index", controller.joinRoom(" ", "live", false, false, new ExtendedModelMap()));
-        String redirect = controller.joinRoom(" Alice ", " live ", false, false, new ExtendedModelMap());
-        assertEquals("redirect:/room?roomCode=live&participantName=Alice", redirect);
-        assertNull(service.getRoom("live"));
+        assertEquals("redirect:/?join=LJVEQ", controller.joinRoom(" ", "LJVEQ"));
+        assertEquals("redirect:/room?roomCode=LJVEQ&participantName=Alice%2BBob", controller.joinRoom(" Alice+Bob ", " ljv-eq "));
+        assertNull(service.getRoom("LJVEQ"));
+    }
+
+    @Test void pagesWithoutAUsableIdLeadToTheJoinForm() {
+        var controller = new GameController(mock(PersistentRooms.class), service);
+        assertEquals("redirect:/?join=Team%20%26%20Co", controller.joinRoom("Alice", "Team & Co"));
+        assertEquals("redirect:/?join=Team-Alpha", controller.getRoom("Team-Alpha", "Alice", new ExtendedModelMap()));
+        assertEquals("redirect:/?join=", controller.getRoom(null, "Alice", new ExtendedModelMap()));
+        assertEquals("redirect:/?join=", controller.invite(null, new ExtendedModelMap()));
+    }
+
+    @Test void createOpensARoomWithAGeneratedIdAndAName() {
+        var controller = new GameController("PERMA"::equals, service);
+        String target = controller.createRoom(" Alice ", " Planning  Team 1+2 ");
+        var match = java.util.regex.Pattern.compile("redirect:/room\\?roomCode=([A-Z2-9]{5})&participantName=Alice").matcher(target);
+        assertTrue(match.matches(), target);
+        assertEquals("Planning Team 1+2", service.getRoom(match.group(1)).getName());
+        assertEquals("redirect:/", controller.createRoom(" ", "Planning"));
+    }
+
+    @Test void lookupShowsOpenRoomsAndHidesNamesOfPermanentOnes() throws Exception {
+        service.getOrCreateRoom("LJVEQ").setName("Planning");
+        service.getOrCreateRoom("PERMA").setName("Secret");
+        mvc.perform(get("/api/rooms/ljveq")).andExpect(jsonPath("$.code").value("LJVEQ"))
+                .andExpect(jsonPath("$.exists").value(true)).andExpect(jsonPath("$.name").value("Planning"));
+        mvc.perform(get("/api/rooms/PERMA")).andExpect(jsonPath("$.exists").value(true))
+                .andExpect(jsonPath("$.permanent").value(true)).andExpect(jsonPath("$.name").isEmpty());
+        mvc.perform(get("/api/rooms/ABSNT")).andExpect(jsonPath("$.exists").value(false));
+        var model = new ExtendedModelMap();
+        assertEquals("invite", new GameController("PERMA"::equals, service).invite("PERMA", model));
+        assertNull(model.get("roomName"), "the invitation must not reveal it either");
     }
 }

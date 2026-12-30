@@ -15,7 +15,7 @@
  */
 
 // Bridge module: re-export canonical ENV helpers and keep UI helpers here.
-import type { Page, Browser } from '@playwright/test';
+import { expect, type Page, type Browser } from '@playwright/test';
 
 // Pull env values into local scope so we can use them here…
 import { baseUrl, roomUrlFor, newRoomCode } from './env';
@@ -632,4 +632,15 @@ export async function waitWsOpen(page: Page, timeoutMs = 4000): Promise<void> {
 
     const hasInf2 = await deckHasInfinity(page);
     return wantInfinity === hasInf2;
+  }
+
+  /**
+   * Turns the special cards on in the open menu. A room update that was already on its way may put the switch back
+   * for a moment, so this waits for the settled state instead of checking right after the click.
+   */
+  export async function enableSpecials(page: Page) {
+    const toggle = page.locator('#menuSpecialsToggle');
+    if (!(await toggle.isChecked())) await toggle.click({ force: true });
+    await expect(toggle).toBeChecked();
+    await expect(page.locator('#rowSpecialsPick')).toBeVisible();
   }

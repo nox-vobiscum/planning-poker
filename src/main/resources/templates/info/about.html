@@ -7,8 +7,8 @@
 <p>Ein Team schätzt eine Aufgabe, zum Beispiel für die nächste Arbeitsphase. Alle wählen verdeckt eine Karte, dann wird gleichzeitig aufgedeckt. So lässt sich niemand von der ersten genannten Zahl beeinflussen. Liegen die Karten weit auseinander, lohnt sich ein Gespräch: Oft hat jemand etwas gesehen, das den anderen entgangen ist.</p>
 <h2>So geht es los</h2>
 <ol>
-<li><b>Raum öffnen:</b> Gib deinen Namen und einen beliebigen Raumcode ein. Gibt es den Raum noch nicht, entsteht er, und du bist der Host.</li>
-<li><b>Team einladen:</b> Kopiere den Einladungslink und schick ihn deinem Team.</li>
+<li><b>Raum öffnen:</b> Gib deinen Namen ein und, wenn du magst, einen Namen für den Raum. Der Raum bekommt automatisch eine kurze ID, und du bist der Host.</li>
+<li><b>Team einladen:</b> Kopiere den Einladungslink und schick ihn deinem Team. Mit der Raum-ID kommt man auch über die Startseite hinein.</li>
 <li><b>Schätzen:</b> Alle wählen eine Karte. Bis zum Aufdecken sieht niemand, welche.</li>
 <li><b>Aufdecken und reden:</b> Der Host deckt auf. Danach startet er eine neue Runde.</li></ol>
 <h2>Was dir hilft</h2>
@@ -18,7 +18,7 @@
 <li>Spezialkarten für „Ich brauche mehr Informationen“ oder „Pause, bitte“</li>
 <li>Verlauf aller Runden, den der Host als Datei exportieren kann</li>
 <li>Zuschauen, ohne mitzuschätzen</li>
-<li th:if="${persist}">Dauerhafte Räume, die euren Raumcode, die Einstellungen und den Verlauf bis zum nächsten Treffen behalten</li></ul>
+<li th:if="${persist}">Dauerhafte Räume, die ihre ID, die Einstellungen und den Verlauf bis zum nächsten Treffen behalten</li></ul>
 <p>Mehr dazu steht in den <a href="/faq">häufigen Fragen</a>.</p>
 <h2>Wer dahintersteckt</h2>
 <p>Planning Poker ist ein privates, nichtkommerzielles Projekt von Roland B. Seper.</p>
@@ -30,8 +30,8 @@
 <p>A team estimates a task, for example for the next stage of work. Everyone picks a card face down, then all cards are revealed at the same time. That way nobody is swayed by the first number mentioned. If the cards are far apart, it is worth talking: often someone has noticed something the others missed.</p>
 <h2>Getting started</h2>
 <ol>
-<li><b>Open a room:</b> Enter your name and any room code. If the room does not exist yet, it is created and you are the host.</li>
-<li><b>Invite your team:</b> Copy the invitation link and send it to your team.</li>
+<li><b>Open a room:</b> Enter your name and, if you like, a name for the room. The room gets a short ID automatically, and you are the host.</li>
+<li><b>Invite your team:</b> Copy the invitation link and send it to your team. The room ID also works on the start page.</li>
 <li><b>Estimate:</b> Everyone picks a card. Nobody sees which one until the reveal.</li>
 <li><b>Reveal and talk:</b> The host reveals the cards and then starts a new round.</li></ol>
 <h2>What helps you</h2>
@@ -41,7 +41,7 @@
 <li>Special cards for “I need more information” or “Break, please”</li>
 <li>A history of all rounds that the host can export as a file</li>
 <li>Watching without estimating</li>
-<li th:if="${persist}">Permanent rooms that keep your room code, settings and history until your next meeting</li></ul>
+<li th:if="${persist}">Permanent rooms that keep their ID, settings and history until your next meeting</li></ul>
 <p>Read more in the <a href="/faq">frequently asked questions</a>.</p>
 <h2>Who is behind it</h2>
 <p>Planning Poker is a private, non-commercial project by Roland B. Seper.</p>

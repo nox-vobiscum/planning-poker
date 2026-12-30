@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { newRoomCode } from './utils/env';
 
 for (const width of [375, 768, 769, 1280]) {
   test('settings lifecycle and scrolling at ' + width, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 600 });
-    await page.goto('/room?roomCode=settings-' + width + '-' + Date.now() + '&participantName=Host');
+    await page.goto(`/room?roomCode=${newRoomCode()}&participantName=Host`);
     await expect(page.locator('body')).toHaveClass(/is-host/);
     await page.evaluate(() => {
       (window as any).__opens = 0;
@@ -36,9 +37,8 @@ for (const width of [375, 768, 769, 1280]) {
     await expect(lastMenuLink).toBeFocused();
     await expect(lastMenuLink).toBeInViewport();
     await page.keyboard.press('Tab');
-    // Phones with permanent rooms enabled start with the Invite group.
-    const permanent = (await page.request.get('/api/persistent-rooms/config')).status() === 200;
-    await expect(page.locator(permanent && width <= 600 ? '#ppMenuCopyInvite' : '#menuLangDE')).toBeFocused();
+    // Phones start with the Invite group.
+    await expect(page.locator(width <= 600 ? '#ppMenuCopyInvite' : '#menuLangDE')).toBeFocused();
     const specialsToggle = page.locator('#menuSpecialsToggle');
     if (!await specialsToggle.isChecked()) await specialsToggle.click();
     const special = page.locator('#rowSpecialsPick .spc').first();

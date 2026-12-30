@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
+import { newRoomCode } from './utils/env';
 
-function rc(p='ARIA'){ return `${p}-${Date.now()}-${Math.floor(Math.random()*1e6)}`; }
 
 test('Result row announces for screen readers on reveal', async ({ browser }) => {
-  const room = rc();
+  const room = newRoomCode('ARIA');
   const hostContext = await browser.newContext();
   const guestContext = await browser.newContext();
   const host = await hostContext.newPage();

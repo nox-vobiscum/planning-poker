@@ -25,41 +25,55 @@
         <rect class="fan-front" x="-50" y="-157" width="164" height="240" rx="22" transform="rotate(-25 32 -37)"/>
       </svg>
       <div class="landing-card">
-    <!-- Permanent rooms: Quick | Permanent switch (renders only with the feature flag) -->
-    <div th:replace="~{fragments/persistent :: landingTabs}"></div>
+    <div id="landingTabs" class="pp-tabs" role="group" th:attr="aria-label=#{landing.tabs}" data-i18n-attr="aria-label:landing.tabs" aria-label="Create or join a room">
+      <button type="button" id="tabCreate" class="pp-tab" aria-pressed="true" th:text="#{landing.tab.create}" data-i18n="landing.tab.create">Create room</button>
+      <button type="button" id="tabJoin" class="pp-tab" aria-pressed="false" th:text="#{landing.tab.join}" data-i18n="landing.tab.join">Join room</button>
+    </div>
 
-    <!-- Join form (posts to /join like invite.html) -->
-    <form id="joinForm" class="join-form" th:action="@{/join}" method="post" novalidate>
-      <p class="join-lead" th:text="#{landing.lead}" data-i18n="landing.lead">Join a room, share the code, reveal together. No sign-up.</p>
+    <!-- One form for both tabs (landing.js). data-for="MODE [permanent]" says when a part is visible. -->
+    <form id="joinForm" class="join-form" action="/create" method="post" novalidate>
+      <div class="pp-view" data-view="form">
+        <p class="join-lead" th:text="#{landing.lead}" data-i18n="landing.lead">Open a room, share the link, reveal together. No sign-up.</p>
 
-      <div class="form-row">
-        <label for="nameInput">
-          <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-person"/></svg></span>
-          <span th:text="#{label.yourName}" data-i18n="label.yourName">Your name</span>
-        </label>
-        <input id="nameInput" name="participantName" type="text" maxlength="40" autocomplete="name" required placeholder="Jane Doe">
+        <div class="form-row">
+          <label for="nameInput">
+            <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-person"/></svg></span>
+            <span th:text="#{label.yourName}" data-i18n="label.yourName">Your name</span>
+          </label>
+          <input id="nameInput" name="participantName" type="text" maxlength="40" autocomplete="name" required placeholder="Jane Doe">
+        </div>
+
+        <div class="form-row" data-for="join" hidden>
+          <label for="roomInput">
+            <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-room"/></svg></span>
+            <span th:text="#{label.roomId}" data-i18n="label.roomId">Room ID</span>
+          </label>
+          <input id="roomInput" class="room-id-input" name="roomCode" type="text" maxlength="40" autocapitalize="characters" autocorrect="off"
+                 spellcheck="false" autocomplete="off" placeholder="K7M2P" aria-describedby="roomIdNote">
+          <p id="roomIdNote" class="pp-hint pp-code-status" role="status" aria-live="polite" th:text="#{roomId.help}">5 characters, shown in the room and in the invitation link.</p>
+        </div>
+
+        <div class="form-row" data-for="create">
+          <label for="roomNameInput">
+            <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-room"/></svg></span>
+            <span><span th:text="#{label.roomName}" data-i18n="label.roomName">Room name</span>
+              <small class="label-optional" th:text="#{label.optional}" data-i18n="label.optional">(optional)</small></span>
+          </label>
+          <input id="roomNameInput" name="roomName" type="text" maxlength="40" autocomplete="off" placeholder="Planning Team 1">
+        </div>
+
+        <th:block th:replace="~{fragments/persistent :: landingPermanent}"></th:block>
+
+        <div class="form-actions">
+          <button id="landingSubmit" class="button" type="submit">
+            <span data-for="create" th:text="#{landing.tab.create}" data-i18n="landing.tab.create">Create room</span>
+            <span data-for="join" hidden th:text="#{button.join}" data-i18n="button.join">Join</span>
+          </button>
+        </div>
       </div>
-      <div class="form-row">
-        <label for="roomInput">
-          <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-room"/></svg></span>
-          <span th:text="#{label.roomCode}" data-i18n="label.roomCode">Room code</span>
-        </label>
-        <input id="roomInput" name="roomCode" type="text" maxlength="40" autocapitalize="none" spellcheck="false" required placeholder="team-alpha">
-      </div>
-
-      <!-- Hidden flags (default false); parity with /invite -->
-      <input type="hidden" name="persistent" value="false">
-      <input type="hidden" name="testRoom" value="false">
-
-      <div class="form-actions">
-        <button class="button" type="submit"
-                th:text="#{button.join}"
-                data-i18n="button.join"
-                th:attr="title=#{button.join},aria-label=#{button.join}"
-                data-i18n-attr="title:button.join;aria-label:button.join">Join</button>
-      </div>
+      <div class="pp-view" data-view="recovery" hidden></div>
+      <div class="pp-view" data-view="state" hidden></div>
     </form>
-    <template th:replace="~{fragments/persistent :: landingPanel}"></template>
       </div>
     </div>
 
@@ -83,71 +97,10 @@
   </main>
 
   <div th:replace="~{fragments/persistent :: templates}"></div>
-  <script src="/js/identity.js?v=3"></script>
-  <script th:if="${persist}" defer src="/js/persistent-rooms.js?v=1"></script>
-  <script>
-  (function(){
-    const form  = document.getElementById('joinForm');
-    const nameI = document.getElementById('nameInput');
-    const roomI = document.getElementById('roomInput');
-
-    document.addEventListener('DOMContentLoaded', () => {
-      try {
-        const n = window.PPStorage.read('localStorage', 'pp-name');
-        const r = window.PPStorage.read('localStorage', 'pp-room');
-        if (n && !nameI.value) nameI.value = n;
-        if (r && !roomI.value) roomI.value = r;
-        if (!nameI.value) nameI.focus();
-        else if (!roomI.value) roomI.focus();
-        else document.querySelector('.button')?.focus();
-      } catch {}
-    });
-
-    let checkGeneration = 0;
-    form.addEventListener('input', () => { checkGeneration++; });
-    form.addEventListener('submit', async (e) => {
-      const generation = ++checkGeneration;
-      const current = () => generation === checkGeneration &&
-        nameI.value.trim() === n && roomI.value.trim() === r;
-      e.preventDefault(); // manual submit after checks
-
-      const n = (nameI.value || '').trim();
-      const r = (roomI.value || '').trim();
-
-      if (!n || !r) {
-        alert('Please enter your name and a room code.');
-        (!n ? nameI : roomI).focus();
-        return;
-      }
-
-      try {
-        localStorage.setItem('pp-name', n);
-        localStorage.setItem('pp-room', r);
-      } catch {}
-
-      // A stored proof is only a resume candidate; the WebSocket authenticates it.
-      if (window.PPIdentity.read(r)) { form.submit(); return; }
-
-      // Advisory name check for a new participation.
-      try {
-        const url = `/api/rooms/${encodeURIComponent(r)}/name-taken?name=${encodeURIComponent(n)}`;
-        const res = await fetch(url, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
-        if (res.ok) {
-          const taken = await res.json(); // boolean
-          if (!current()) return;
-          if (window.PPIdentity.read(r)) { form.submit(); return; }
-          if (taken === true) {
-            alert('This name is already used in this room. Please choose a unique display name.');
-            nameI.focus();
-            return;
-          }
-        }
-      } catch {}
-
-      if (current()) form.submit();
-    });
-  })();
-  </script>
+  <script src="/js/identity.js?v=4"></script>
+  <script th:if="${persist}" defer src="/js/persistent-rooms.js?v=3"></script>
+  <!-- Not deferred: the remembered tab is chosen before the first paint. -->
+  <script src="/js/landing.js?v=1"></script>
 
   <script defer src="/js/index-flash.js?v=2"></script>
 

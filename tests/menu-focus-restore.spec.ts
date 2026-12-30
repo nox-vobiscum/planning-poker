@@ -1,10 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
+import { newRoomCode } from './utils/env';
 
 const paths = [
   '/',
   '/about',
-  '/invite?roomCode=focus-invite',
-  '/room?roomCode=focus-room&participantName=FocusHost',
+  '/invite?roomCode=INVITE',
+  '/room?roomCode=ROOM&participantName=FocusHost',
 ];
 
 type CloseMethod = 'escape' | 'button' | 'backdrop';
@@ -21,9 +22,7 @@ for (const width of [320, 375]) {
       test(`WebKit restores menu focus after ${method} at ${width}px on ${path}`, async ({ page, browserName }) => {
         test.skip(browserName !== 'webkit');
         await page.setViewportSize({ width, height: 800 });
-        const run = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
-        const target = path.replace('focus-invite', `focus-invite-${run}`).replace('focus-room', `focus-room-${run}`);
-        await page.goto(target);
+        await page.goto(path.replace(/INVITE|ROOM/, newRoomCode()));
 
         const trigger = page.locator('#menuButton');
         await trigger.click();

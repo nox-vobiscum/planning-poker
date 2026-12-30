@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { newRoomCode } from './utils/env';
 
 // The privacy page promises: no visitor statistics and no embedded third-party content.
 test('no page contacts another provider or sets analytics cookies', async ({ page, context, baseURL }) => {
@@ -8,8 +9,8 @@ test('no page contacts another provider or sets analytics cookies', async ({ pag
     const url = new URL(request.url());
     if (/^(https?|wss?):$/.test(url.protocol) && url.host !== own) foreign.push(request.url());
   });
-  for (const path of ['/', '/about', '/faq', '/imprint', '/privacy', '/invite?roomCode=private-room',
-    '/room?roomCode=private-room&participantName=Private']) {
+  for (const path of ['/', '/about', '/faq', '/imprint', '/privacy', `/invite?roomCode=${newRoomCode()}`,
+    `/room?roomCode=${newRoomCode()}&participantName=Private`]) {
     await page.goto(path);
     await expect(page.locator('html')).not.toContainText(/googletagmanager|gtag\(/);
   }

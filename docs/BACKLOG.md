@@ -59,6 +59,16 @@ Status tags:
 
 ---
 
+## [P2] Share dialog with link and QR code ⏳
+Requested by the Product Owner on 2026-12-30. The share button opens a small dialog with the invitation link (copy) and a QR code
+of it, for people in the same room or on a shared screen.
+
+- `qr.js` is in the repository but not wired into the room page.
+- Permanent rooms: offer "with / without PIN" for link and QR code, as the copy buttons do.
+- Phones: consider the share sheet of the system (`navigator.share`) as an additional choice.
+
+---
+
 ## [P2] Persistent rooms: follow-ups (backend) ⏳
 The backend of persistent rooms is delivered (see CHANGELOG and ARCHITECTURE). Deliberately skipped:
 
@@ -68,15 +78,12 @@ The backend of persistent rooms is delivered (see CHANGELOG and ARCHITECTURE). D
 - **Sweep cost.** The nightly retention sweep reads every room file (one FTP connection each, 500 at most). A small
   index file (`code`, `expiresAt`) would make it one read; needed only if the room count grows.
 - **Per-IP limit for creating permanent rooms.** Squatting is limited by `app.persistence.max-rooms` only.
-- **Quick-room codes with spaces or non-ASCII characters** cannot be made permanent (`CODE_INVALID`); a rename-on-promote flow would remove that limit.
 - **Real FTPS is untested here** (no network in the development sandbox): run the manual checklist in DEPLOYMENT.md against the real space before enabling the flag.
-- **Case-insensitive `resume`.** A client that opens a persistent room with a differently cased code must use the canonical code returned by the API; `resume` with another casing is treated as unknown.
 - Alternative stores (PHP micro store, Postgres) fit behind `RoomStore` without changes to the service.
 
 ## [P2] Persistent rooms: follow-ups (frontend) ⏳
 The UI is delivered (see CHANGELOG and ARCHITECTURE, "Frontend"). Deliberately skipped:
 
-- **QR code with PIN.** `qr.js` is not wired into the room page; when it is, offer "with / without PIN" like the copy buttons.
 - **Room-return chip** does not mark permanent rooms yet (it only stores code and name).
 - **Landing "Open" for a remembered PIN** prefills it after the code is typed; an automatic one-click open from the "Return to room" chip is not built.
 - **Menu help text** `manual.history.storage` / `hint.history.toggle` still say "not stored permanently" without mentioning permanent rooms.
@@ -126,13 +133,6 @@ The UI is delivered (see CHANGELOG and ARCHITECTURE, "Frontend"). Deliberately s
 - All-Inkl MySQL is limited to `localhost` by default; external access can be enabled per database in KAS (all hosts or selected IPs, port 3306). Koyeb has no known static egress IP (unverified), so IP restriction is probably not possible; TLS support on the MySQL port is not documented. Unverified in practice.
 - A better alternative to an open database: a small PHP script on the All-Inkl server that serves the store over HTTPS with a shared secret (the "S2" option of the concept).
 - A DB-backed `RoomStore` would remove the rename/`.bak`/listing handling but adds connection management, schema and credentials.
-
----
-
-## [P3] Intermittent failure of `prod-deck.spec.ts` under full-suite load ⏳
-**Observation:** once in a full chromium run the spec failed at `#menuSpecialsToggle.check()` ("Clicking the checkbox did not change its state"; the input was `checked` while `aria-checked` was still `false`). The spec passed 8/8 when run alone. Probably a state sync arriving after the click; not proven.
-
-**Next step:** reproduce under load (full run, `--repeat-each`), then decide whether the toggle's `aria-checked` and `checked` can diverge in the UI.
 
 ---
 

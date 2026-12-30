@@ -128,7 +128,7 @@ test.describe('Round history', () => {
           host.waitForEvent('download'),
           host.locator('#historyDownloadBtn').click(),
         ]);
-        expect(download.suggestedFilename()).toMatch(/^pp-HIS-.*-\d{4}-\d{2}-\d{2}\.csv$/);
+        expect(download.suggestedFilename()).toMatch(/^pp-[A-Z2-9]{5}-\d{4}-\d{2}-\d{2}\.csv$/);
         const path = await download.path();
         const text = (await import('fs')).readFileSync(path!, 'utf8');
         expect(text.charCodeAt(0)).toBe(0xFEFF);

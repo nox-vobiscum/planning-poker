@@ -109,11 +109,15 @@
       .split(',').map(function (s) { return s.trim(); }).filter(Boolean)
   );
 
+  /** Deck of a new room, as on the server (CardSequences.DEFAULT_SEQUENCE_ID). */
+  const DEFAULT_SEQ = 'fib.enh';
+
   /*** ---------- Client state ---------- ***/
   const state = {
     _chipAnimShown: false,
 
-    roomCode: ds.room || url.searchParams.get('roomCode') || 'demo',
+    roomCode: ds.room || url.searchParams.get('roomCode') || '',
+    roomName: null,
     youName:  ds.participant || url.searchParams.get('participantName') || 'Guest',
     ws: null,
     connected: false,
@@ -190,7 +194,7 @@
 
   /*** ---------- Helpers ---------- ***/
   function normalizeSeq(id) {
-    if (!id) return 'fib.scrum';
+    if (!id) return DEFAULT_SEQ;
     const s = String(id).toLowerCase().trim();
     if (s === 'fib-enh') return 'fib.enh';
     if (s === 'fib-math') return 'fib.math';
@@ -258,7 +262,7 @@
   /*** ---------- Deck bootstrap & number formatting ---------- ***/
   // Build a deck from sequence + extras (QUESTION is always included at the end)
   function defaultDeck(seqId, allowExtras, extras) {
-    if (seqId == null) seqId = 'fib.scrum';
+    if (seqId == null) seqId = DEFAULT_SEQ;
     if (typeof allowExtras !== 'boolean') allowExtras = false; // default OFF
     if (!Array.isArray(extras)) extras = [];
     // Core numeric deck
@@ -285,7 +289,7 @@
 
   function ensureBootstrapDeck() {
     if (!Array.isArray(state.cards) || state.cards.length === 0) {
-      state.sequenceId = normalizeSeq(state.sequenceId || 'fib.scrum');
+      state.sequenceId = normalizeSeq(state.sequenceId || DEFAULT_SEQ);
       let deck = defaultDeck(state.sequenceId, state.allowSpecials, state.specialsSelected);
       if (state.sequenceId !== 'fib.enh') {
         deck = deck.filter(function (c) { return c !== INFINITY_ && c !== INFINITY_ALT; });
@@ -629,7 +633,7 @@
     switch (m.type) {
       case 'you': {
         if (m.yourName && m.yourName !== state.youName) { state.youName = m.yourName; showYouName(); }
-        window.PPRoomReturn?.remember(state.roomCode, state.youName);
+        window.PPRoomReturn?.remember(state.roomCode, state.youName, state.roomName);
         break;
       }
       case 'roomClosed': {
@@ -669,6 +673,7 @@
       }
       case 'voteUpdate': {
         applyVoteUpdate(m);
+        applyRoomName(m.roomName || null);
         try { document.dispatchEvent(new CustomEvent('pp:room-state', { detail: m })); } catch {}
         break;
       }
@@ -685,7 +690,7 @@
 
   /*** ---------- Apply room state ---------- ***/
   function rebuildDeckFromState() {
-    const seqId = state.sequenceId || 'fib.scrum';
+    const seqId = state.sequenceId || DEFAULT_SEQ;
     let deck = defaultDeck(seqId, state.allowSpecials, state.specialsSelected);
     if (seqId !== 'fib.enh') deck = deck.filter(function (c) { return c !== INFINITY_ && c !== INFINITY_ALT; });
     deck = deck.filter(function (c) { return !DISABLED_SPECIALS.has(String(c)); });
@@ -729,7 +734,7 @@
           state.sequenceId = incoming;
         }
       } else if (!state.sequenceId) {
-        state.sequenceId = 'fib.scrum';
+        state.sequenceId = DEFAULT_SEQ;
       }
 
       // pending sequence (queued by the host while a result is shown; null when none)
@@ -763,7 +768,7 @@
 
       if (extrasEnabledFromServer !== null) state.allowSpecials = extrasEnabledFromServer;
 
-      const seqId = state.sequenceId || 'fib.scrum';
+      const seqId = state.sequenceId || DEFAULT_SEQ;
 
       // If server provides full cards array, adopt it; otherwise build from sequence + specials
       let deck;
@@ -2044,6 +2049,7 @@
   function historyJson() {
     return JSON.stringify({
       room: state.roomCode,
+      roomName: state.roomName,
       exportedAt: new Date().toISOString(),
       rounds: state.history.map(function (e) {
         return {
@@ -2075,6 +2081,43 @@
   function showYouName() {
     setText('#youName', state.youName);
     setText('#roomChipYou', state.youName);
+  }
+
+  /*** ---------- Room name (free text of the host; the room ID stands in while there is none) ---------- ***/
+  function applyRoomName(name) {
+    const changed = name !== state.roomName;
+    state.roomName = name;
+    ['#roomNameVal', '#roomHeadingName', '#roomChipName'].forEach(function (sel) { setText(sel, name || state.roomCode); });
+    setText('#roomChipFullName', name || '');
+    const id = $('#roomCodeVal');
+    if (id) id.hidden = !name;
+    document.querySelectorAll('[data-room-named]').forEach(function (el) { el.hidden = !name; });
+    fitRoomChip();
+    if (changed) window.PPRoomReturn?.remember(state.roomCode, state.youName, name);
+    syncRoomNameForm();
+  }
+  function syncRoomNameForm() {
+    const form = $('#roomNameForm'), input = $('#menuRoomName');
+    if (!form || !input) return;
+    form.hidden = !state.isHost;
+    if (document.activeElement !== input) input.value = state.roomName || ''; // never overwrite what is being typed
+    $('#menuRoomNameSave').disabled = input.value.trim() === (state.roomName || '');
+  }
+  function wireRoomNameForm() {
+    const form = $('#roomNameForm'), input = $('#menuRoomName'), save = $('#menuRoomNameSave');
+    if (!form || !input) return;
+    input.addEventListener('input', syncRoomNameForm);
+    form.addEventListener('focusout', function (e) {
+      if (!form.contains(e.relatedTarget)) setTimeout(syncRoomNameForm, 0); // left without saving: back to the current name
+    });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!state.isHost || save.disabled) return;
+      send('roomName:' + encodeURIComponent(input.value));
+      save.disabled = true;
+      input.focus();
+      showToast(t('room.name.saved', isDe() ? 'Raumname gespeichert' : 'Room name saved'));
+    });
   }
 
   /*** ---------- Phone header: room name chip ---------- ***/
@@ -2176,7 +2219,7 @@
 
   // --- sequence radio helpers ---
   function seqVariants(id) {
-    const s = normalizeSeq(id || 'fib.scrum');
+    const s = normalizeSeq(id || DEFAULT_SEQ);
     return [s, s.replace('.', '-')];
   }
   function updateAllSeqRadiosChecked(seqIdRaw) {
@@ -2191,7 +2234,7 @@
   }
   // Sequence shown as selected in the menu: the host sees a queued choice, everybody else the active deck.
   function menuSeq() {
-    const active = state.sequenceId || 'fib.scrum';
+    const active = state.sequenceId || DEFAULT_SEQ;
     return (state.isHost && state.pendingSequenceId) ? state.pendingSequenceId : active;
   }
   // Hint under the sequence list and a mark on the queued option (host only).
@@ -2244,6 +2287,8 @@
     const guestLeave = $('#menuLeaveRoomBtn');
     if (hostClose) hostClose.classList.toggle('hidden', !state._hostKnown || !state.isHost);
     if (guestLeave) guestLeave.classList.toggle('hidden', !state._hostKnown || state.isHost);
+
+    syncRoomNameForm();
 
     // Disable guest controls once host info is known
     setRowDisabled('menuAutoRevealToggle', !state.isHost && state._hostKnown);
@@ -2509,7 +2554,7 @@
 
     // A result is shown: the choice is only queued for the next round (server decides); keep result and deck.
     if (state.votesRevealed) {
-      state.pendingSequenceId = (seq === (state.sequenceId || 'fib.scrum')) ? null : seq;
+      state.pendingSequenceId = (seq === (state.sequenceId || DEFAULT_SEQ)) ? null : seq;
       updateAllSeqRadiosChecked(menuSeq());
       syncSeqPendingHint();
       return;
@@ -3024,6 +3069,7 @@
   async function boot() {
     placeHistoryButton();
     wireRoomChip();
+    wireRoomNameForm();
     window.addEventListener('resize', fitParticipantNames);
     preloadMessages();
 

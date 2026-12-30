@@ -44,7 +44,8 @@ public record StoredRoom(
 
     /** Room settings that survive between meetings. */
     public record Settings(String sequenceId, boolean allowSpecials, List<String> specials,
-                           boolean autoReveal, boolean historyEnabled) {
+                           boolean autoReveal, boolean historyEnabled,
+                           /** Room name, or null. */ String name) {
         public Settings {
             specials = specials == null ? List.of() : List.copyOf(specials);
         }

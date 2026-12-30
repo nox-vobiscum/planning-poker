@@ -6,7 +6,6 @@ import com.example.planningpoker.persistence.StoredRoom;
 import com.example.planningpoker.service.RoomIdentityRegistry.Credential;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -37,7 +36,7 @@ public class PersistentRoomsController {
         }
     }
 
-    public record CreateBody(String code, String pin) {}
+    public record CreateBody(String name, String pin) {}
     public record PromoteBody(String pin, CredentialBody credential) {}
     public record JoinBody(String pin) {}
     public record PinBody(String recoveryCode, String newPin) {}
@@ -66,7 +65,6 @@ public class PersistentRoomsController {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("code", s.code());
         m.put("exists", s.exists());
-        m.put("available", s.available());
         m.put("state", s.state());
         m.put("live", s.live());
         m.put("lockSeconds", s.lockSeconds());
@@ -75,7 +73,7 @@ public class PersistentRoomsController {
 
     @PostMapping
     public ResponseEntity<Map<String, Object>> create(@RequestBody CreateBody body, HttpServletRequest request) {
-        var c = service.create(body.code(), body.pin(), ClientIp.of(request));
+        var c = service.create(body.name(), body.pin(), ClientIp.of(request));
         return noStore(201, created(c));
     }
 
@@ -120,8 +118,7 @@ public class PersistentRoomsController {
         StoredRoom room = service.export(code, body.credential() == null ? null : body.credential().toCredential());
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_JSON)
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
-                        .filename("planning-poker-" + room.code() + ".json").build().toString())
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"planning-poker-" + room.code() + ".json\"")
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .body(room);
     }

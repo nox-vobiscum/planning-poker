@@ -9,10 +9,22 @@ export function roomUrlFor(name: string, roomCode: string) {
   return u.toString();
 }
 
-export function newRoomCode(prefix = 'E2E'): string {
-  const rnd = Math.random().toString(36).slice(-4).toUpperCase();
-  const t = Date.now().toString(36).toUpperCase();
-  return `${prefix}-${t}-${rnd}`.replace(/[^A-Z0-9-]/g, '').slice(0, 24);
+const ROOM_ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+/** A random room ID in the format the server accepts. The label only tells the reader what the room is for. */
+export function newRoomCode(_label?: string): string {
+  return Array.from({ length: 5 }, () => ROOM_ID_ALPHABET[Math.floor(Math.random() * ROOM_ID_ALPHABET.length)]).join('');
+}
+
+/** Creates a quick room with a name, as the start page does, and returns its ID. */
+export async function createNamedRoom(roomName: string): Promise<string> {
+  const res = await fetch(baseUrl + '/create', {
+    method: 'POST', redirect: 'manual', body: new URLSearchParams({ participantName: 'Creator', roomName }),
+  });
+  const location = res.headers.get('location');
+  const code = location && new URL(location, baseUrl).searchParams.get('roomCode');
+  if (!code) throw new Error(`/create answered ${res.status} without a room`);
+  return code;
 }
 
 /**

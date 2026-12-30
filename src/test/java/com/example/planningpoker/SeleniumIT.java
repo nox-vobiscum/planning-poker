@@ -66,7 +66,7 @@ public class SeleniumIT {
 }
     @Test
     public void fullPokerFlowWith3Participants() throws InterruptedException {
-        String roomCode = "testroom";
+        String roomCode = "TESTR";
         String baseUrl = "http://localhost:" + port;
 
         hostDriver.get(baseUrl + "/room?roomCode=" + roomCode + "&participantName=Roland");

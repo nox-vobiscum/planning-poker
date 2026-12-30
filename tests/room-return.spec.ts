@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { newRoomCode, roomUrlFor } from './utils/env';
+import { createNamedRoom, newRoomCode, roomUrlFor } from './utils/env';
 
 async function enterRoom(page: Page, name: string, code: string) {
   await page.goto(roomUrlFor(name, code), { waitUntil: 'domcontentloaded' });
@@ -86,7 +86,7 @@ test('duplicate-name invite does not offer an invalid return loop', async ({ bro
 for (const width of [320, 375, 768, 769, 1280]) {
   test(`return link remains usable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
-    const code = newRoomCode('LONG') + '-a-very-long-room-name';
+    const code = await createNamedRoom('A very long room name for the link');
     await enterRoom(page, 'Keyboard', code);
     await page.goto('/about');
     const link = page.locator('#roomReturnLink');

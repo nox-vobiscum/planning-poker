@@ -33,13 +33,13 @@ test.describe('Invite name availability check', () => {
     });
 
     // Open invite page with a known room code in the query
-    await page.goto('/invite?roomCode=Y');
+    await page.goto('/invite?roomCode=K7M2P');
 
     const name = page.locator('input[name="participantName"]');
     const room = page.locator('input[name="roomCode"]');
     const form = page.locator('form[action="/join"]');
 
-    await expect(room).toHaveValue('Y'); // the template should set it; adjust if needed
+    await expect(room).toHaveValue('K7M2P');
     await name.fill('Bob');
 
     // Submit → should show inline banner (no navigation yet)

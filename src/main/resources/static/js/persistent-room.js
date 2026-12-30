@@ -174,7 +174,7 @@
     const credential = R.credential();
     if (!credential) { R.toast(P.errorText('NOT_HOST')); return; }
     try {
-      const res = await fetch('/api/persistent-rooms/' + encodeURIComponent(CODE()) + '/export', {
+      const res = await fetch('/api/persistent-rooms/' + CODE() + '/export', {
         method: 'POST', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify({ credential })
@@ -273,7 +273,7 @@
       const kind = result.error === 'ROOM_EXPIRED' ? 'expired' : 'unavailable';
       stateInDialog(kind, () => {
         if (kind === 'expired') {
-          try { sessionStorage.setItem('pp-persist-tab', 'create'); localStorage.setItem('pp-room', CODE()); } catch {}
+          try { sessionStorage.setItem('pp-persist-tab', 'create'); } catch {}
           location.assign('/');
         } else { promptPin({ variant: invite ? 'invite' : 'join', onVerified: joinVerified }); }
       });
@@ -301,7 +301,7 @@
         const kind = result.error === 'ROOM_EXPIRED' ? 'expired' : 'unavailable';
         stateInDialog(kind, () => {
           if (kind === 'unavailable') { promptPin({ variant: 'join', onVerified: joinVerified }); return; }
-          try { sessionStorage.setItem('pp-persist-tab', 'create'); localStorage.setItem('pp-room', CODE()); } catch {}
+          try { sessionStorage.setItem('pp-persist-tab', 'create'); } catch {}
           location.assign('/');
         });
         return;
@@ -335,7 +335,7 @@
       const credential = R.credential();
       if (!credential) { P.setMsg(msg, 'err', P.errorText('NOT_HOST')); return; }
       submit.disabled = true;
-      const r = await P.api('POST', '/' + encodeURIComponent(CODE()) + '/promote', { pin, credential });
+      const r = await P.api('POST', '/' + CODE() + '/promote', { pin, credential });
       submit.disabled = false;
       if (!r.ok) { P.setMsg(msg, 'err', P.errorText(r.data.error, r.data)); input.focus(); return; }
       const code = r.data.code || CODE();
@@ -353,7 +353,7 @@
     const spec = {
       pin: ['pr.dlg.pin.title', 'Change PIN', 'pr.dlg.pin.text', 'Enter the recovery code and a new PIN. People already in the room stay; the old PIN stops working at once.', 'pr.dlg.save', 'Save'],
       recovery: ['pr.dlg.recovery.title', 'New recovery code', 'pr.dlg.recovery.text', 'Enter the current recovery code. A new one is created and the old one stops working. Use this to hand the room over to someone else.', 'pr.dlg.recovery.button', 'Create new code'],
-      delete: ['pr.dlg.delete.title', 'Delete this room permanently?', 'pr.dlg.delete.text', 'History, settings and PIN are removed and everyone is sent out. The room code becomes free. This cannot be undone.', 'pr.dlg.delete.button', 'Delete room']
+      delete: ['pr.dlg.delete.title', 'Delete this room permanently?', 'pr.dlg.delete.text', 'History, settings and PIN are removed and everyone is sent out. This cannot be undone.', 'pr.dlg.delete.button', 'Delete room']
     }[kind];
     $('[data-pp="title"]', node).textContent = t(spec[0], spec[1]);
     $('[data-pp="text"]', node).textContent = t(spec[2], spec[3]);
@@ -372,7 +372,7 @@
         path = '/pin'; body = { recoveryCode, newPin: pinInput.value };
       } else if (kind === 'delete') path = '/delete';
       submit.disabled = true;
-      const r = await P.api('POST', '/' + encodeURIComponent(CODE()) + path, body);
+      const r = await P.api('POST', '/' + CODE() + path, body);
       submit.disabled = false;
       if (!r.ok) {
         P.showFailure(msg, { error: r.data.error, data: r.data });

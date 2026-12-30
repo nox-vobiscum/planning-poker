@@ -13,13 +13,11 @@ for (const width of [320, 768, 1280]) {
     await expect(page.locator('#menuRoomHeading .pp-status-icon use')).toHaveAttribute('href', '#pp-icon-host');
     await expect(page.locator('#rowParticipation .pp-status-icon use')).toHaveAttribute('href', '#pp-icon-person');
 
-    // Permanent rooms add the Permanent room group, and on phones the Invite group at the top.
+    // Phones always show the Invite group at the top; permanent rooms add their own group.
     const permanent = (await page.request.get('/api/persistent-rooms/config')).status() === 200;
     const sectionIds = ['menuLanguageHeading', 'menuThemeHeading', 'menuSequenceHeading', 'menuRoomHeading', 'menuPersonalHeading', 'menuSecondaryHeading'];
-    if (permanent) {
-      sectionIds.splice(4, 0, 'ppMenuPermHeading');
-      if (width <= 600) sectionIds.unshift('ppMenuInviteHeading');
-    }
+    if (permanent) sectionIds.splice(4, 0, 'ppMenuPermHeading');
+    if (width <= 600) sectionIds.unshift('ppMenuInviteHeading');
     const headings = page.locator('.menu-panel .menu-section > .section-title:visible');
     await expect(headings).toHaveCount(sectionIds.length);
     expect(await headings.evaluateAll(els => els.map(el => el.id))).toEqual(sectionIds);

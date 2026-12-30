@@ -532,10 +532,20 @@ Never stored: individual votes, participants, tokens, the host role. Names appea
 | `SessionTracker` | Attendance log: start, end after idle, cap of 200, name purge. Pure logic. |
 | `web.PersistentRoomsController` | REST API; `DisabledPersistentRoomsController` answers 404 when the flag is off. |
 
+### Room IDs and room names
+
+- The server generates every room ID: 5 random characters from an alphabet of 32 without the look-alikes `I`, `O`, `0`, `1`
+  (about 33.5 million). In code, URLs and storage keys it is still called `roomCode`. Rooms cannot be created by guessing or
+  typing a name; opening an unknown but valid ID over the WebSocket creates an unnamed quick room, so that everybody can come
+  back into the same room after a restart.
+- The room name is free text (up to 40 characters, invisible characters removed, `RoomNames.clean`), optional, not unique,
+  and only a label. The host changes it in the menu. For permanent rooms it is stored in the room settings and never shown
+  before the PIN was checked.
+
 ### Lifecycle
 
-1. **Index.** At startup (asynchronously, retried every 30 s) the store is listed; every stored code is known. Codes
-   are unique ignoring case; persistent codes are limited to `[A-Za-z0-9_-]{3,40}` (also file-name safe).
+1. **Index.** At startup (asynchronously, retried every 30 s) the store is listed; every stored code is known. The file
+   is called `<room ID>.json`; files with other names are ignored.
    `app.persistence.max-rooms` (default 500) limits the number.
 2. **Create / promote.** The PIN is validated (format, weak list), hashed with the pepper, a recovery code is generated
    (always, shown once in the response, only its hash is stored). The first file is written synchronously; a store
@@ -651,8 +661,8 @@ there. To move the group, move the one `th:replace` line for `menuInvite` in `fr
 - **The privacy page describes the code.** A change to stored data, cookies, browser storage, retention, logging, hosting or external requests needs a matching change there, in both languages.
 - `room-return.js` keeps the page visited before the information pages in `sessionStorage` (`pp-info-origin`) and labels the way back.
 - `GameService.sweepQuickRooms` closes quick rooms without a connection for `app.rooms.quick-retention-hours` (48). An open connection counts as activity. Persistent rooms keep their own life cycle.
-- `storage.js` removes room codes, resume proofs and the way back to a room 48 hours after the last use when a page loads. `pp-room-activity` holds the last use per room; `room.js` renews it with every heartbeat.
-- Log statements must not contain names, room codes, votes or topics: the hosting provider keeps the log longer than 48 hours.
+- `storage.js` removes room IDs, resume proofs and the way back to a room 48 hours after the last use when a page loads. `pp-room-activity` holds the last use per room; `room.js` renews it with every heartbeat.
+- Log statements must not contain names, room IDs, room names, votes or topics: the hosting provider keeps the log longer than 48 hours.
 - The privacy page names Koyeb (Frankfurt) as the host and ALL-INKL (Germany) as the store of persistent rooms, including its backups of about four weeks. Moving either one changes that text.
 
 ---
@@ -812,7 +822,7 @@ Decided with the Product Owner (concept round "History", 2026-12):
 ### No account system
 - The app has no user accounts or long-lived login identities.
 - Room participation is authenticated only by the server-issued resume proof.
-- Knowing a room code permits requesting a new unique participation; it does not
+- Knowing a room ID permits requesting a new unique participation; it does not
   permit taking over an existing participant or host role.
 
 ---

@@ -18,9 +18,13 @@ test.describe('Menu sequence radios: host enabled, guest disabled; change propag
       await waitAppReady(guest.page);
       await waitHostRole(host.page);
 
-      // Precondition: scrum (no infinity)
-      await expect(await deckHasInfinity(host.page)).toBe(false);
-      await expect(await deckHasInfinity(guest.page)).toBe(false);
+      // New rooms start with fib.enh. Precondition: scrum (no infinity)
+      expect(await lastSeqFromBus(host.page)).toBe('fib.enh');
+      expect(await setSequenceRobust(host.page, 'fib.scrum')).toBe(true);
+      await expect(async () => {
+        expect(await deckHasInfinity(host.page)).toBe(false);
+        expect(await deckHasInfinity(guest.page)).toBe(false);
+      }).toPass({ timeout: 6000 });
 
       // Host switches to fib.enh (event-first; falls back to radios if needed)
       expect(await setSequenceRobust(host.page, 'fib.enh')).toBe(true);

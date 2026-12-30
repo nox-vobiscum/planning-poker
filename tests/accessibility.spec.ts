@@ -33,9 +33,8 @@ for (const theme of ['light', 'dark']) {
     await page.locator('#nameInput').focus();
     await page.keyboard.type('Keyboard');
     await page.keyboard.press('Tab');
-    await expect(page.locator('#roomInput')).toBeFocused();
-    await page.keyboard.type(newRoomCode('A11Y'));
-    await page.keyboard.press('Tab');
+    await expect(page.locator('#roomNameInput')).toBeFocused();
+    await page.keyboard.type('Keyboard room');
     await page.keyboard.press('Enter');
     await expect(page.locator('body')).toHaveClass(/is-host/);
     const card = page.locator('#cardGrid button[data-value="3"]');

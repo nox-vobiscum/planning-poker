@@ -2,6 +2,7 @@ package com.example.planningpoker.handler;
 
 import com.example.planningpoker.model.Room;
 import com.example.planningpoker.persistence.PersistenceHook;
+import com.example.planningpoker.persistence.RoomCodes;
 import com.example.planningpoker.service.GameService;
 import com.example.planningpoker.service.RoomIdentityRegistry;
 import com.example.planningpoker.service.RoomIdentityRegistry.*;
@@ -113,8 +114,8 @@ public class IdentityWebSocketHandler extends TextWebSocketHandler {
             Map<?, ?> request = json.readValue(payload, Map.class);
             if (!Integer.valueOf(2).equals(request.get("version"))) { reject(c, "reloadRequired", 4406); return; }
             String type = string(request, "type");
-            String code = string(request, "roomCode").trim();
-            if (code.isEmpty() || code.length() > 200) { reject(c, "invalid", 4401); return; }
+            String code = RoomCodes.normalize(string(request, "roomCode"));
+            if (!RoomCodes.isValid(code)) { reject(c, "invalid", 4401); return; }
             boolean resume = "resume".equals(type);
             if (!resume && !"newJoin".equals(type)) { reject(c, "reloadRequired", 4406); return; }
             PersistenceHook hook = persistence == null ? null : persistence.getIfAvailable();

@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { newRoomCode } from '../utils/env';
 
 test('new domain serves invite and room with a working same-origin WebSocket', async ({ page, baseURL }) => {
-  const room = `domain-${Date.now()}`;
+  const room = newRoomCode();
   const invite = await page.goto(`/invite?roomCode=${room}`);
   expect(invite?.status()).toBe(200);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');

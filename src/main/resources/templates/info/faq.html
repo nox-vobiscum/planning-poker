@@ -5,15 +5,15 @@
 <h2>Raum und Einladung</h2>
 <details><summary>Brauche ich ein Konto?</summary>
 <div>
-<p>Nein. Ein Name und ein Raumcode reichen.</p></div>
+<p>Nein. Dein Name reicht.</p></div>
 </details>
 <details><summary>Wie lade ich mein Team ein?</summary>
 <div>
-<p>Kopiere den Link neben dem Raumcode, am Smartphone im Menü, und verschicke ihn. Du kannst auch einfach den Raumcode nennen.</p></div>
+<p>Kopiere den Link neben dem Raumnamen, am Smartphone im Menü, und verschicke ihn. Du kannst auch einfach die Raum-ID nennen, zum Beispiel K7M2P. Damit tritt man auf der Startseite unter „Raum beitreten“ bei. Groß- und Kleinschreibung ist egal.</p></div>
 </details>
 <details><summary>Wer kann in meinen Raum?</summary>
 <div>
-<p>Jeder, der den Raumcode kennt oder errät. Es gibt keine öffentliche Liste der Räume. Nimm am besten einen Code, der nicht leicht zu erraten ist, und gib nichts Vertrauliches ein.</p></div>
+<p>Jeder, der die Raum-ID kennt oder errät. Es gibt keine öffentliche Liste der Räume, und jede ID ist zufällig aus mehr als 33 Millionen Möglichkeiten gewählt. Gib trotzdem nichts Vertrauliches ein.</p></div>
 </details>
 <details><summary>Was darf der Host?</summary>
 <div>
@@ -61,22 +61,22 @@
 </details>
 <details><summary>Es klappt nicht. Was kann ich tun?</summary>
 <div>
-<p>Lade die Seite neu und prüfe den Raumcode. In manchen Firmennetzen ist die nötige Verbindung (WebSocket) gesperrt. Versuche es dann mit einem anderen Netz.</p></div>
+<p>Lade die Seite neu und prüfe die Raum-ID. In manchen Firmennetzen ist die nötige Verbindung (WebSocket) gesperrt. Versuche es dann mit einem anderen Netz.</p></div>
 </details>
 <div th:if="${persist}">
 <h2 id="permanent-rooms">Dauerhafte Räume</h2>
 <details><summary>Was ist ein dauerhafter Raum?</summary>
 <div>
-<p>Ein dauerhafter Raum ist der eigene Raum deines Teams, der auch beim nächsten Mal noch da ist. Er behält den Raumcode, eure Einstellungen (Kartenset, Sonderkarten, Auto-Aufdecken) und den Verlauf eurer Runden.</p>
+<p>Ein dauerhafter Raum ist der eigene Raum deines Teams, der auch beim nächsten Mal noch da ist. Er behält seine ID und seinen Namen, eure Einstellungen (Kartenset, Sonderkarten, Auto-Aufdecken) und den Verlauf eurer Runden.</p>
 <p>Ein Konto oder eine Anmeldung braucht es dafür nicht. Ein schneller Raum funktioniert genau wie bisher.</p></div>
 </details>
 <details><summary>Wie mache ich meinen Raum dauerhaft?</summary>
 <div>
-<p>Das kann nur der Host. Öffne im Raum das Menü und wähle „Diesen Raum dauerhaft machen“. Du legst eine PIN fest und sicherst einen Wiederherstellungscode. Das dauert etwa eine halbe Minute, die laufende Runde wird dabei nicht unterbrochen.</p></div>
+<p>Wähle auf der Startseite beim Erstellen „Dauerhaft“. Einen laufenden Raum kann der Host dauerhaft machen: Öffne im Raum das Menü und wähle „Diesen Raum dauerhaft machen“. Du legst eine PIN fest und sicherst einen Wiederherstellungscode. Das dauert etwa eine halbe Minute, die laufende Runde wird dabei nicht unterbrochen.</p></div>
 </details>
 <details><summary>Wofür ist die PIN?</summary>
 <div>
-<p>Die PIN hat sechs Ziffern. Wer einem dauerhaften Raum beitritt, braucht sie, denn der Raumcode allein reicht nicht. So kommt nicht herein, wer nur einen Code errät.</p>
+<p>Die PIN hat sechs Ziffern. Wer einem dauerhaften Raum beitritt, braucht sie, denn die Raum-ID allein reicht nicht. So kommt nicht herein, wer nur eine ID errät.</p>
 <p>Du kannst die Einladung mit oder ohne PIN kopieren. Ein Link mit PIN lässt dein Team mit einem Klick hinein. Geh damit um wie mit einem Schlüssel und teile ihn nur im Team.</p>
 <p>Sei dabei realistisch: Die PIN ist ein Schloss an der Tür, kein Tresor. Sie hält Neugierige draußen. Für Geheimnisse ist sie nicht gedacht. Nach mehreren Fehlversuchen bittet der Raum, eine Weile zu warten.</p></div>
 </details>
@@ -89,7 +89,7 @@
 </details>
 <details><summary>Was wird genau gespeichert?</summary>
 <div>
-<p>Gespeichert werden: der Raumcode, eure Einstellungen, der Rundenverlauf (Thema, Link, Ergebnis und Verteilung von bis zu 100 Runden) und eine Liste eurer Meetings. Zu jedem Meeting merken wir uns Datum, Dauer, Anzahl der Runden, Anzahl der Teilnehmenden und deren Namen.</p>
+<p>Gespeichert werden: ID und Name des Raums, eure Einstellungen, der Rundenverlauf (Thema, Link, Ergebnis und Verteilung von bis zu 100 Runden) und eine Liste eurer Meetings. Zu jedem Meeting merken wir uns Datum, Dauer, Anzahl der Runden, Anzahl der Teilnehmenden und deren Namen.</p>
 <p>Nie gespeichert werden: einzelne Stimmen. Niemand kann hinterher nachvollziehen, wer was gewählt hat, auch wir nicht.</p>
 <p>PIN und Wiederherstellungscode werden nur als Fingerabdruck gespeichert, aus dem sich das Original nicht zurückrechnen lässt.</p>
 <p>Die Namen stehen nur als „hat teilgenommen“ in der Raumdatei. Nur der Host sieht sie, und zwar im Export der Raumdatei. Wir behalten die letzten 200 Meetings. Namen werden nach 12 Monaten entfernt, Datum und Zahlen bleiben. Ein Hinweis im Raum sagt allen, dass die Teilnahme festgehalten wird.</p>
@@ -98,7 +98,7 @@
 <details><summary>Wie lange bleibt der Raum erhalten?</summary>
 <div>
 <p>180 Tage nach der letzten Nutzung. Jeder Besuch startet die 180 Tage neu. Ein Raum, in dem ihr euch alle zwei Wochen trefft, läuft also nie ab.</p>
-<p>Ein Raum, den 180 Tage lang niemand geöffnet hat, wird automatisch gelöscht. Danach ist der Raumcode wieder frei. Der Host kann den Raum auch jederzeit selbst löschen.</p></div>
+<p>Ein Raum, den 180 Tage lang niemand geöffnet hat, wird automatisch gelöscht. Danach führt seine ID zu keinem Raum mehr. Der Host kann den Raum auch jederzeit selbst löschen.</p></div>
 </details>
 <details><summary>Wir haben die PIN vergessen. Was jetzt?</summary>
 <div>
@@ -106,7 +106,7 @@
 </details>
 <details><summary>Was passiert, wenn das Speichern nicht klappt?</summary>
 <div>
-<p>Euer Meeting ist davon nicht betroffen. Der Raum läuft weiter, und neben dem Raumcode erscheint ein kleines „Nicht gespeichert“. Der Host kann den Verlauf sofort exportieren, um auf Nummer sicher zu gehen. Sobald das Speichern wieder klappt, verschwindet der Hinweis.</p></div>
+<p>Euer Meeting ist davon nicht betroffen. Der Raum läuft weiter, und neben dem Raumnamen erscheint ein kleines „Nicht gespeichert“. Der Host kann den Verlauf sofort exportieren, um auf Nummer sicher zu gehen. Sobald das Speichern wieder klappt, verschwindet der Hinweis.</p></div>
 </details>
 <details><summary>Warum hat das Öffnen des Raums einen Moment gedauert?</summary>
 <div>
@@ -119,15 +119,15 @@
 <h2>Room and invitation</h2>
 <details><summary>Do I need an account?</summary>
 <div>
-<p>No. A name and a room code are enough.</p></div>
+<p>No. Your name is enough.</p></div>
 </details>
 <details><summary>How do I invite my team?</summary>
 <div>
-<p>Copy the link next to the room code, on a smartphone in the menu, and send it. You can also simply tell people the room code.</p></div>
+<p>Copy the link next to the room name, on a smartphone in the menu, and send it. You can also simply tell people the room ID, for example K7M2P. They enter it on the start page under “Join room”. Upper or lower case does not matter.</p></div>
 </details>
 <details><summary>Who can enter my room?</summary>
 <div>
-<p>Anyone who knows or guesses the room code. There is no public list of rooms. It is best to pick a code that is hard to guess, and not to enter anything confidential.</p></div>
+<p>Anyone who knows or guesses the room ID. There is no public list of rooms, and every ID is picked at random from more than 33 million. Still, do not enter anything confidential.</p></div>
 </details>
 <details><summary>What can the host do?</summary>
 <div>
@@ -175,22 +175,22 @@
 </details>
 <details><summary>It does not work. What can I do?</summary>
 <div>
-<p>Reload the page and check the room code. Some company networks block the connection it needs (WebSocket). In that case try a different network.</p></div>
+<p>Reload the page and check the room ID. Some company networks block the connection it needs (WebSocket). In that case try a different network.</p></div>
 </details>
 <div th:if="${persist}">
 <h2 id="permanent-rooms">Permanent rooms</h2>
 <details><summary>What is a permanent room?</summary>
 <div>
-<p>A permanent room is your team's own room that is still there next time. It keeps the room code, your settings (card deck, special cards, auto-reveal) and the history of your rounds.</p>
+<p>A permanent room is your team's own room that is still there next time. It keeps its ID and name, your settings (card deck, special cards, auto-reveal) and the history of your rounds.</p>
 <p>There is no account and no sign-up. A quick room works exactly as before.</p></div>
 </details>
 <details><summary>How do I make my room permanent?</summary>
 <div>
-<p>Only the host can do this. Open the menu in your room and choose “Make this room permanent”. You pick a PIN and save a recovery code. That takes about half a minute, and the current round is not interrupted.</p></div>
+<p>Choose “Permanent” when you create the room on the start page. The host can also make a running room permanent: open the menu in the room and choose “Make this room permanent”. You pick a PIN and save a recovery code. That takes about half a minute, and the current round is not interrupted.</p></div>
 </details>
 <details><summary>What is the PIN for?</summary>
 <div>
-<p>The PIN has six digits. Everyone who joins a permanent room needs it, because the room code alone is not enough. This keeps people out who just guess a code.</p>
+<p>The PIN has six digits. Everyone who joins a permanent room needs it, because the room ID alone is not enough. This keeps people out who just guess an ID.</p>
 <p>You can copy the invitation with or without the PIN. A link with the PIN lets your team in with one click, so treat it like a key and share it only inside your team.</p>
 <p>Be realistic about it: the PIN is a lock on the door, not a safe. It keeps out the curious. It is not meant for secrets. After several wrong tries, the room asks to wait for a while.</p></div>
 </details>
@@ -203,7 +203,7 @@
 </details>
 <details><summary>What exactly is stored?</summary>
 <div>
-<p>Stored: the room code, your settings, the round history (topic, link, result and distribution of up to 100 rounds), and a list of your meetings. For each meeting we note the date, the duration, the number of rounds, the number of participants and their names.</p>
+<p>Stored: the ID and name of the room, your settings, the round history (topic, link, result and distribution of up to 100 rounds), and a list of your meetings. For each meeting we note the date, the duration, the number of rounds, the number of participants and their names.</p>
 <p>Never stored: individual votes. Nobody can tell afterwards who voted what, not even we.</p>
 <p>PIN and recovery code are stored only as fingerprints that cannot be turned back into the original.</p>
 <p>The names appear only as “took part”. Only the host sees them, in the export of the room file. We keep the last 200 meetings, and names are removed after 12 months while dates and numbers stay. A note in the room tells everyone that attendance is recorded.</p>
@@ -212,7 +212,7 @@
 <details><summary>How long is the room kept?</summary>
 <div>
 <p>For 180 days after the last time someone used it. Every visit starts the 180 days again, so a room that meets every two weeks never expires.</p>
-<p>A room that nobody has opened for 180 days is deleted automatically. After that, the room code is free again. The host can also delete the room at any time.</p></div>
+<p>A room that nobody has opened for 180 days is deleted automatically. After that, its ID no longer leads to a room. The host can also delete the room at any time.</p></div>
 </details>
 <details><summary>We forgot the PIN. What now?</summary>
 <div>
@@ -220,7 +220,7 @@
 </details>
 <details><summary>What happens if saving does not work?</summary>
 <div>
-<p>Your meeting is not affected. The room keeps running, and a small “Not saved” label appears next to the room code. The host can export the history right away to be safe. As soon as saving works again, the label disappears.</p></div>
+<p>Your meeting is not affected. The room keeps running, and a small “Not saved” label appears next to the room name. The host can export the history right away to be safe. As soon as saving works again, the label disappears.</p></div>
 </details>
 <details><summary>Why did opening the room take a moment?</summary>
 <div>

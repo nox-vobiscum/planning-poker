@@ -65,7 +65,7 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
     public enum SaveStatus { SAVED, SAVING, ERROR }
 
     /** Result of {@link #status}: what a client may learn about a code before knowing the PIN. */
-    public record RoomStatus(String code, boolean exists, boolean available, String state, boolean live,
+    public record RoomStatus(String code, boolean exists, String state, boolean live,
                              long lockSeconds) {}
 
     /** Result of creating or promoting a room: the recovery code is shown exactly once. */
@@ -203,7 +203,7 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
     /** Reads the list of stored rooms. Until it succeeds, unknown codes cannot be classified. */
     boolean loadIndex() {
         try {
-            for (String code : store.list()) entries.computeIfAbsent(RoomCodes.key(code), k -> new Entry(code));
+            for (String code : store.list()) entries.computeIfAbsent(code, k -> new Entry(code));
             indexReady = true;
         } catch (IOException | RuntimeException e) {
             log.warn("persistent room index not loaded ({}); retrying", e.getClass().getSimpleName());
@@ -220,12 +220,7 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
     //  PersistentRooms (code lookups for the landing flow)
     // ========================================================================
 
-    @Override public boolean exists(String code) { return entries.containsKey(RoomCodes.key(code)); }
-
-    @Override public Optional<String> findByNameIgnoreCase(String code) {
-        Entry e = entries.get(RoomCodes.key(code));
-        return e == null ? Optional.empty() : Optional.of(e.code);
-    }
+    @Override public boolean exists(String code) { return entries.containsKey(RoomCodes.normalize(code)); }
 
     // ========================================================================
     //  REST operations
@@ -248,41 +243,45 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
     /** What is known about a code. Also starts loading a stored room so the PIN prompt does not wait for it. */
     public RoomStatus status(String code, String ip) {
         ensureIndex();
-        Entry e = entries.get(RoomCodes.key(code));
+        Entry e = entries.get(RoomCodes.normalize(code));
         if (e == null) {
-            boolean free = RoomCodes.isValid(code) && gameService.findLiveCodeIgnoreCase(code) == null
-                    && entries.size() < props.getMaxRooms();
-            return new RoomStatus(code, false, free, "none", false, 0);
+            return new RoomStatus(RoomCodes.normalize(code), false, "none", false, 0);
         }
         long lock = Math.max(roomLimiter.check(pinKey(e.code)).lockSeconds(), ipLimiter.check(ipKey(ip)).lockSeconds());
         synchronized (e) {
-            if (e.expired) return new RoomStatus(e.code, false, false, "expired", false, 0); // file still being removed
-            if (e.stored != null || e.live != null) return new RoomStatus(e.code, true, false, "ready", e.live != null, lock);
+            if (e.expired) return new RoomStatus(e.code, false, "expired", false, 0); // file still being removed
+            if (e.stored != null || e.live != null) return new RoomStatus(e.code, true, "ready", e.live != null, lock);
         }
         ensureLoaded(e);
         synchronized (e) {
-            if (e.expired) return new RoomStatus(e.code, false, false, "expired", false, 0); // file still being removed
+            if (e.expired) return new RoomStatus(e.code, false, "expired", false, 0); // file still being removed
             String state = e.stored != null ? "ready" : "loading";
-            return new RoomStatus(e.code, true, false, state, e.live != null, lock);
+            return new RoomStatus(e.code, true, state, e.live != null, lock);
         }
     }
 
     /** Landing flow: creates an empty permanent room. The caller joins with the returned grant. */
-    public Created create(String code, String pin, String ip) {
-        return register(code, pin, null, null, ip);
+    public Created create(String name, String pin, String ip) {
+        return register(null, name, pin, null, null, ip);
+    }
+
+    /** Test seam: a room with a known ID instead of a generated one. */
+    Created createWithCode(String code, String pin, String ip) {
+        return register(code, null, pin, null, null, ip);
     }
 
     /** Host flow: makes the live room permanent, keeping its settings and history. */
     public Created promote(String code, String pin, Credential credential) {
-        Room room = gameService.getRoom(code == null ? "" : code.trim());
+        Room room = gameService.getRoom(RoomCodes.normalize(code));
         if (room == null) throw new PersistenceException("ROOM_NOT_FOUND", 404);
         requireHost(room, credential);
-        return register(room.getCode(), pin, room, credential, null);
+        return register(room.getCode(), null, pin, room, credential, null);
     }
 
-    private Created register(String code, String pin, Room existing, Credential credential, String ip) {
+    /** {@code wanted} is null for a new room: it gets a generated ID. */
+    private Created register(String wanted, String name, String pin, Room existing, Credential credential, String ip) {
         ensureIndex();
-        if (!RoomCodes.isValid(code)) throw new PersistenceException("CODE_INVALID", 400);
+        if (wanted != null && !RoomCodes.isValid(wanted)) throw new PersistenceException("CODE_INVALID", 400);
         checkNewPin(pin);
         if (existing == null) checkCreateRate(ip);
         String recovery = RecoveryCodes.generate();
@@ -290,18 +289,17 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
         String recoveryHash = hasher.hash(RecoveryCodes.normalize(recovery));
         Instant now = clock.instant();
         Entry e;
+        String code;
         synchronized (createLock) {
-            String key = RoomCodes.key(code);
-            String live = gameService.findLiveCodeIgnoreCase(code);
-            if (entries.containsKey(key) || (existing == null && live != null)
-                    || (existing != null && live != null && !live.equals(existing.getCode()))) {
+            code = wanted != null ? wanted : freeCode();
+            if (entries.containsKey(code) || (existing == null && gameService.getRoom(code) != null)) {
                 throw new PersistenceException("CODE_TAKEN", 409);
             }
             if (entries.size() >= props.getMaxRooms()) throw new PersistenceException("ROOM_LIMIT", 409);
 
             Capture cap;
             if (existing == null) {
-                cap = defaults(code);
+                cap = defaults(code, name);
             } else {
                 // Capture and authorize one room state. Store I/O runs after releasing the room monitor.
                 synchronized (existing) {
@@ -326,9 +324,9 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
                 e.materializedAt = now;
                 // Publish "persistent" under the room monitor: joins check the grant under the same monitor
                 // (when the identity is issued and when it is activated), so both see one state.
-                synchronized (existing) { entries.put(key, e); }
+                synchronized (existing) { entries.put(code, e); }
             } else {
-                entries.put(key, e);
+                entries.put(code, e);
             }
         }
         if (existing != null) {
@@ -337,6 +335,12 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
         }
         materialize(e);
         return new Created(code, recovery, issueGrant(code));
+    }
+
+    private String freeCode() {
+        String code;
+        do code = RoomCodes.random(); while (entries.containsKey(code) || gameService.getRoom(code) != null);
+        return code;
     }
 
     /** PIN check. Answers "loading" while the room file is still being read; the client then calls again. */
@@ -432,7 +436,7 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
                 live = e.live;
                 e.live = null;
             }
-            entries.remove(RoomCodes.key(e.code), e);
+            entries.remove(e.code, e);
             grants.values().removeIf(g -> g.code().equals(e.code));
         } finally {
             e.io.unlock();
@@ -450,7 +454,7 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
             requireHost(room, credential);
             Capture cap = capture(room);
             synchronized (e) {
-                if (e.deleted || e.live != room || entries.get(RoomCodes.key(e.code)) != e
+                if (e.deleted || e.live != room || entries.get(e.code) != e
                         || e.stored == null || e.tracker == null) {
                     throw new PersistenceException("ROOM_NOT_FOUND", 404);
                 }
@@ -530,17 +534,17 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
 
     @Override
     public JoinDecision gateNewJoin(String requestedCode, String joinGrant) {
-        String code = requestedCode == null ? "" : requestedCode.trim();
-        Entry e = entries.get(RoomCodes.key(code));
+        String code = RoomCodes.normalize(requestedCode);
+        Entry e = entries.get(code);
         if (e == null && !indexReady) {
             loadIndex();
-            e = entries.get(RoomCodes.key(code));
+            e = entries.get(code);
             // Fail closed: without the index a code cannot be classified (it might be a persistent room).
             if (e == null && !indexReady) return new JoinDecision(false, code, "storeUnavailable");
         }
         if (e == null) return new JoinDecision(true, code, null); // quick room
         Grant g = joinGrant == null ? null : grants.get(joinGrant);
-        if (g == null || g.expires().isBefore(clock.instant()) || !g.code().equalsIgnoreCase(e.code)) {
+        if (g == null || g.expires().isBefore(clock.instant()) || !g.code().equals(e.code)) {
             return new JoinDecision(false, e.code, "pinRequired");
         }
         try {
@@ -555,13 +559,13 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
     @Override
     public JoinDecision recheckNewJoin(Room room, String joinGrant) {
         String code = room.getCode();
-        Entry e = entries.get(RoomCodes.key(code));
+        Entry e = entries.get(code);
         if (e == null) {
             // Quick room, unless the index is unknown (then the code cannot be classified).
             return indexReady ? new JoinDecision(true, code, null) : new JoinDecision(false, code, "storeUnavailable");
         }
         Grant g = joinGrant == null ? null : grants.get(joinGrant);
-        if (g == null || g.expires().isBefore(clock.instant()) || !g.code().equalsIgnoreCase(e.code)) {
+        if (g == null || g.expires().isBefore(clock.instant()) || !g.code().equals(e.code)) {
             return new JoinDecision(false, e.code, "pinRequired");
         }
         synchronized (e) {
@@ -666,7 +670,7 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
             synchronized (e) { e.expired = true; }
             store.delete(e.code);
             synchronized (e) { e.deleted = true; }
-            entries.remove(RoomCodes.key(e.code), e);
+            entries.remove(e.code, e);
             log.info("persistent room expired and deleted");
         } catch (IOException | RuntimeException ex) {
             log.warn("expired room not deleted: {}", ex.getClass().getSimpleName());
@@ -688,7 +692,7 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
     // ========================================================================
 
     private Entry require(String code) {
-        Entry e = entries.get(RoomCodes.key(code));
+        Entry e = entries.get(RoomCodes.normalize(code));
         if (e == null) throw new PersistenceException("ROOM_NOT_FOUND", 404);
         return e;
     }
@@ -717,7 +721,7 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
                     // "Not found" frees the code only if a fresh listing agrees; anything else is an outage.
                     if (store.list().contains(e.code)) throw new IOException("room listed but not readable");
                     e.deleted = true; // vanished from the store
-                    entries.remove(RoomCodes.key(e.code), e);
+                    entries.remove(e.code, e);
                 } else if (r.get().expiresAt().isBefore(now)) {
                     expiredNow = true;
                 } else {
@@ -800,10 +804,11 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
             history = e.history;
         }
         // A quick room that was admitted under this code earlier must never be taken over: close it.
-        String clash = gameService.findLiveCodeIgnoreCase(e.code);
+        Room clash = gameService.getRoom(e.code);
         if (clash != null) gameService.closeRoom(clash);
         Room room = gameService.getOrCreateRoom(e.code);
         synchronized (room) {
+            room.setName(settings.name());
             room.setSequenceId(settings.sequenceId());
             room.setAllowSpecials(settings.allowSpecials());
             room.setAutoRevealEnabled(settings.autoReveal());
@@ -828,7 +833,7 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
     // ========================================================================
 
     private Entry entryOf(Room room) {
-        return room == null ? null : entries.get(RoomCodes.key(room.getCode()));
+        return room == null ? null : entries.get(room.getCode());
     }
 
     /** Folds the current room state into the entry and schedules a write if a durable value changed. */
@@ -1012,7 +1017,7 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
         return from == null ? null : (int) Math.max(0, Duration.between(from, to).toDays());
     }
 
-    private static String pinKey(String code) { return "pin:" + RoomCodes.key(code); }
+    private static String pinKey(String code) { return "pin:" + RoomCodes.normalize(code); }
 
     private static String ipKey(String ip) { return "ip:" + (ip == null ? "unknown" : ip); }
 
@@ -1026,7 +1031,7 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
     private Capture capture(Room room) {
         synchronized (room) {
             Settings settings = new Settings(room.getSequenceId(), room.isAllowSpecials(),
-                    gameService.selectedSpecials(room), room.isAutoRevealEnabled(), room.isHistoryEnabled());
+                    gameService.selectedSpecials(room), room.isAutoRevealEnabled(), room.isHistoryEnabled(), room.getName());
             List<HistoryItem> history = new ArrayList<>();
             for (Room.HistoryEntry h : room.getHistory()) history.add(toItem(h));
             List<String> present = new ArrayList<>();
@@ -1035,10 +1040,11 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
         }
     }
 
-    private static Capture defaults(String code) {
+    private static Capture defaults(String code, String name) {
         Room fresh = new Room(code);
+        fresh.setName(name);
         return new Capture(new Settings(fresh.getSequenceId(), fresh.isAllowSpecials(), List.of(),
-                fresh.isAutoRevealEnabled(), fresh.isHistoryEnabled()), List.of(), List.of(), 0);
+                fresh.isAutoRevealEnabled(), fresh.isHistoryEnabled(), fresh.getName()), List.of(), List.of(), 0);
     }
 
     private static HistoryItem toItem(Room.HistoryEntry h) {
@@ -1094,7 +1100,7 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
      */
     private void requireUnchanged(Verified v) {
         Entry e = v.entry();
-        if (entries.get(RoomCodes.key(e.code)) != e) throw new PersistenceException("ROOM_NOT_FOUND", 404);
+        if (entries.get(e.code) != e) throw new PersistenceException("ROOM_NOT_FOUND", 404);
         StoredRoom current = loaded(e);
         if (!current.recoveryHash().equals(v.recoveryHash())) throw new PersistenceException("RECOVERY_INVALID", 403);
     }
@@ -1102,7 +1108,7 @@ public class PersistentRoomService implements PersistentRooms, PersistenceHook {
     private Verified verifyRecovery(String code, String recoveryCode, String ip) {
         ensureIndex();
         Entry e = require(code);
-        String roomKey = "rec:" + RoomCodes.key(e.code);
+        String roomKey = "rec:" + e.code;
         String ipKey = ipKey(ip);
         AttemptLimiter.Status ipSt = ipLimiter.check(ipKey);
         if (ipSt.locked()) throw locked("RECOVERY_LOCKED", ipSt);

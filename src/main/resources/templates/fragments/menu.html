@@ -51,11 +51,11 @@
         </h4>
         <fieldset id="menuSeqChoice" class="menu-choice vertical" aria-labelledby="menuSequenceHeading">
           <label class="radio-row">
-            <input type="radio" name="menu-seq" value="fib.scrum" checked>
+            <input type="radio" name="menu-seq" value="fib.scrum">
             <span data-i18n="sequence.fib.scrum">Fibonacci (Scrum basic)</span>
           </label>
           <label class="radio-row">
-            <input type="radio" name="menu-seq" value="fib.enh">
+            <input type="radio" name="menu-seq" value="fib.enh" checked>
             <span data-i18n="sequence.fib.enh">Fibonacci (Scrum enhanced)</span>
           </label>
           <label class="radio-row">
@@ -81,6 +81,16 @@
           <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-host"/></svg>
           <span data-i18n="menu.roomFunctions">Room functions</span>
         </h4>
+
+        <!-- Room name (host only) -->
+        <form id="roomNameForm" class="menu-item menu-room-name" autocomplete="off" hidden>
+          <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-room"/></svg></span>
+          <label for="menuRoomName" th:text="#{label.roomName}" data-i18n="label.roomName">Room name</label>
+          <input id="menuRoomName" type="text" maxlength="40" enterkeyhint="done">
+          <button id="menuRoomNameSave" type="submit" class="icon-button" disabled th:attr="title=#{room.name.save},aria-label=#{room.name.save}"
+                  data-i18n-attr="title:room.name.save;aria-label:room.name.save" title="Save room name" aria-label="Save room name">
+            <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-confirm"/></svg></button>
+        </form>
 
         <!-- Auto-reveal -->
         <div class="menu-item switch" role="group" id="rowAutoReveal"
@@ -189,6 +199,18 @@
                  aria-checked="true" checked th:attr="aria-label=#{menu.participation}"
                  data-i18n-attr="aria-label:menu.participation" aria-label="Participation">
         </div>
+        <!-- Keep screen on: wake-lock.js reveals the row on touch devices that support it -->
+        <div class="menu-item switch hidden" role="group" id="rowWakeLock" th:if="${showRoom}"
+             th:attr="title=#{hint.wakeLock}" data-i18n-attr="title:hint.wakeLock">
+          <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-screen"/></svg></span>
+          <div class="switch-text">
+            <strong data-i18n="menu.wakeLock" th:text="#{menu.wakeLock}">Keep screen on</strong>
+            <span id="menuWakeLockStatus" data-i18n="wakeLock.on" th:text="#{wakeLock.on}">Active while the room is in use</span>
+          </div>
+          <input id="menuWakeLockToggle" class="switch-control" type="checkbox" role="switch"
+                 aria-checked="true" checked th:attr="aria-label=#{menu.wakeLock}" aria-describedby="menuWakeLockStatus"
+                 data-i18n-attr="aria-label:menu.wakeLock" aria-label="Keep screen on">
+        </div>
       </div>
 
       <!-- Close room -->
@@ -219,7 +241,8 @@
 
 
     <!-- Load JS -->
-  <script defer src="/js/menu.js?v=56"></script>
+  <script defer src="/js/menu.js?v=58"></script>
+  <script th:if="${showRoom}" defer src="/js/wake-lock.js?v=1"></script>
   <script defer src="/js/specials-bridge.js?v=3"></script>
 
 </th:block>

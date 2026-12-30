@@ -9,7 +9,7 @@
   <th:block th:replace="~{fragments/app-header :: headerScripts}"></th:block>
 
   <div class="container" role="main">
-    <h1 class="sr-only"><span th:text="#{label.room}">Room:</span> <span th:text="${roomCode}">demo</span></h1>
+    <h1 class="sr-only"><span th:text="#{label.room}">Room:</span> <span id="roomHeadingName" th:text="${roomName ?: roomCode}">K7M2P</span></h1>
 
     <dl class="main-info">
       <div class="main-info-group main-info-group--participant">
@@ -23,7 +23,9 @@
           <div class="room-with-actions">
             <span id="ppLock" class="pp-lock" th:if="${persist}" hidden th:attr="title=#{pr.lock.title}" data-i18n-attr="title:pr.lock.title" title="Permanent room, protected by a PIN">
               <svg class="pp-chip-icon" aria-hidden="true"><use href="#pp-icon-lock"/></svg><span class="pp-sr" th:text="#{pr.lock.title}" data-i18n="pr.lock.title">Permanent room, protected by a PIN</span></span>
-            <strong id="roomCodeVal" th:text="${roomCode}">demo</strong>
+            <strong id="roomNameVal" th:text="${roomName ?: roomCode}">K7M2P</strong>
+            <!-- While the room has no name, the ID stands in its place. -->
+            <span id="roomCodeVal" class="room-id" th:hidden="${roomName == null}" th:text="${roomCode}" th:attr="title=#{label.roomId}" data-i18n-attr="title:label.roomId">K7M2P</span>
             <span id="ppStatus" class="pp-status" th:if="${persist}" data-state="saved" role="status" hidden>
               <svg class="pp-chip-icon pp-st-saved" aria-hidden="true"><use href="#pp-icon-cloud"/></svg>
               <svg class="pp-chip-icon pp-st-saving" aria-hidden="true"><use href="#pp-icon-spin"/></svg>
@@ -37,7 +39,7 @@
                     type="button"
                     th:attr="aria-label=#{invite.copyLink},title=#{invite.copyLink}"
                     data-i18n-attr="aria-label:invite.copyLink;title:invite.copyLink"
-                    aria-live="polite">🔗</button>
+                    aria-live="polite"><svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-share"/></svg></button>
           </div>
         </dd>
       </div>
@@ -239,12 +241,12 @@
 
   <div th:replace="~{fragments/persistent :: dialogShell}"></div>
   <div th:replace="~{fragments/persistent :: templates}"></div>
-  <script defer th:src="@{/js/identity.js?v=3}"></script>
+  <script defer th:src="@{/js/identity.js?v=4}"></script>
   <!-- Room connector (bump v-param if clients cache JS) -->
-  <script defer th:src="@{/js/room.js?v=82}"
+  <script defer th:src="@{/js/room.js?v=84}"
           th:attr="data-participant=${participantName},data-room=${roomCode}"></script>
-  <script th:if="${persist}" defer th:src="@{/js/persistent-rooms.js?v=1}"></script>
-  <script th:if="${persist}" defer th:src="@{/js/persistent-room.js?v=2}"></script>
+  <script th:if="${persist}" defer th:src="@{/js/persistent-rooms.js?v=3}"></script>
+  <script th:if="${persist}" defer th:src="@{/js/persistent-room.js?v=4}"></script>
 
   <div th:replace="~{fragments/footer :: footer}"></div>
 </body>

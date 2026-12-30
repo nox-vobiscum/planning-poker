@@ -165,6 +165,12 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 gameService.saveTopic(roomCode, decode(text));
                 return;
             }
+            // Room name: "roomName:<urlEncodedName>" (host-only)
+            if (payload.startsWith("roomName:")) {
+                if (!isHost(roomCode, c.name)) return;
+                gameService.renameRoom(roomCode, decode(payload.substring("roomName:".length())));
+                return;
+            }
             if (payload.startsWith("history:")) {
                 if (!isHost(roomCode, c.name)) return;
                 boolean on = Boolean.parseBoolean(payload.substring("history:".length()));

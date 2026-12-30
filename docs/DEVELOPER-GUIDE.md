@@ -422,7 +422,7 @@ console.log('[ROOM]', 'message');
 **curl WebSocket test:**
 ```bash
 wscat -c ws://localhost:8080/gameSocket
-# Type: {"version":2,"type":"newJoin","roomCode":"demo","participantName":"DevBot"}
+# Type: {"version":2,"type":"newJoin","roomCode":"K7M2P","participantName":"DevBot"}
 # Persist the identityGrant token securely, then type: identityAck
 ```
 

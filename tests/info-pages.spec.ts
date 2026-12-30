@@ -17,7 +17,7 @@ const hrefs = (page: Page, selector: string) =>
   page.locator(selector).evaluateAll(links => links.map(link => link.getAttribute('href')));
 
 test('menu and info pages link all four pages in the same order', async ({ page }) => {
-  for (const path of ['/', ...ORDER, '/invite', '/room?roomCode=info-links&participantName=Check']) {
+  for (const path of ['/', ...ORDER, '/invite', `/room?roomCode=${newRoomCode()}&participantName=Check`]) {
     await page.goto(path);
     expect(await hrefs(page, '.menu-information a')).toEqual(ORDER);
   }
@@ -75,11 +75,12 @@ test('the way back leads to the page visited before', async ({ page }) => {
   await page.locator('.info-links a[href="/imprint"]').click();
   await expect(link).toHaveAccessibleName('Back to the start page');
 
-  await page.goto('/invite?roomCode=back-check');
+  const invited = newRoomCode();
+  await page.goto(`/invite?roomCode=${invited}`);
   await page.goto('/privacy');
   await expect(link).toHaveAccessibleName('Back to the invitation');
   await link.click();
-  await expect(page).toHaveURL(/\/invite\?roomCode=back-check$/);
+  await expect(page).toHaveURL(new RegExp(`/invite\\?roomCode=${invited}$`));
 
   const room = newRoomCode('BACK');
   await page.goto(roomUrlFor('Returner', room));

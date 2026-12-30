@@ -5,9 +5,8 @@
 import { baseUrl, newRoomCode as mkCode, roomUrlFor as mkRoomUrl } from '../utils/env';
 export { baseUrl };
 
-// Keep the canonical generator (short prefix remains handy in screenshots)
-export function newRoomCode(prefix: string = 'E2E'): string {
-  return mkCode(prefix);
+export function newRoomCode(label?: string): string {
+  return mkCode(label);
 }
 
 // Same as env.roomUrlFor but allows appending extra query params via `extra`
@@ -21,4 +20,4 @@ export function roomUrlFor(name: string, code: string, extra: string = ''): stri
 }
 
 // Re-use UI menu helpers from the shared helpers module
-export { ensureMenuOpen, ensureMenuClosed } from '../utils/helpers';
+export { ensureMenuOpen, ensureMenuClosed, enableSpecials } from '../utils/helpers';

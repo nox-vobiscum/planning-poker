@@ -2,15 +2,11 @@
 // Only coffee is selected; the question card is always added by the client.
 
 import { test, expect, Page, Browser } from '@playwright/test';
-import { ensureMenuOpen, ensureMenuClosed } from './utils/helpers.js';
-
-// Small local helper to avoid helper import mismatch
-function uniqueRoom(prefix = 'SPECIALS') {
-  return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
-}
+import { enableSpecials, ensureMenuOpen, ensureMenuClosed } from './utils/helpers.js';
+import { newRoomCode } from './utils/env';
 
 test('Server includes specials ❓ ☕ (no 💬) and UI shows them', async ({ page }) => {
-  const room = uniqueRoom();
+  const room = newRoomCode('SPECIALS');
 
   // Hook WebSocket messages to capture the latest voteUpdate payload
   await page.addInitScript(() => {
@@ -38,7 +34,7 @@ test('Server includes specials ❓ ☕ (no 💬) and UI shows them', async ({ pa
 
   await expect(page.locator('#liveParticipantList .host-label')).toHaveCount(1);
   await ensureMenuOpen(page);
-  await page.locator('#menuSpecialsToggle').check();
+  await enableSpecials(page);
   await page.locator('#rowSpecialsPick .spc[data-id="coffee"]').click();
   await ensureMenuClosed(page);
 

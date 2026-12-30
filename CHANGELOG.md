@@ -4,6 +4,12 @@ This file summarizes completed product changes.
 
 ## Unreleased
 
+- Rooms have an ID and a name. The server gives every room a random 5-character ID (letters and digits without I, O, 0 and 1; upper or lower case does not matter). The name is optional, may contain any character including spaces, umlauts and `+`, need not be unique, and the host can change it in the menu. Links to rooms with a self-chosen code from earlier versions lead to the join form, and permanent rooms created with such a code can no longer be opened. Implemented locally, not released.
+- The start page asks first whether to create or to join a room. Joining looks up the ID and shows the room name or asks for the PIN; an unknown ID no longer opens a new room there. Implemented locally, not released.
+- The button that copies the invitation link shows the common share symbol (three connected dots) instead of a chain link. Implemented locally, not released.
+- New rooms start with "Fibonacci (Scrum enhanced)", the scale most Scrum teams know. Existing permanent rooms keep their deck. Implemented locally, not released.
+- Remove XXXL from the T-shirt sizes (now XXS to XXL): the label did not fit the card on phones, and the deck now stays in one row on desktop. Implemented locally, not released.
+- Keep the screen of phones and tablets on while a room is in use. On by default, pauses after 20 minutes without activity, and can be switched off in the menu below Participation. Implemented locally, not released.
 - Show the room name in the header row on phones (up to 600 px) and remove the separate bar with the own name and the room name. Long names shrink from 16 to 12 px, then use two lines; a tap shows the full name, the own name and the room status. The own row in the participant list carries a "You" tag. Phones copy the invite link from the menu only. Implemented locally, not released.
 - List participants in one column on small screens as soon as a name would be cut off, so that similar names stay distinguishable. Implemented locally, not released.
 - Keep the close button of the round history on the screen at 320 px. Implemented locally, not released.

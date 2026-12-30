@@ -36,15 +36,31 @@ Complete reference for all HTTP and WebSocket APIs in RBS' Planning Poker.
 
 **Example:**
 ```
-GET /room?roomCode=demo&participantName=Alice
+GET /room?roomCode=K7M2P&participantName=Alice
 ```
 
 ---
 
 #### GET `/invite`
-**Description:** Join/Create room form  
+**Description:** Invitation: name (and PIN) form for one room, with the room name and ID  
 **Controller:** `GameController`  
+**Query Parameters:** `roomCode` (required)  
 **Response:** HTML form
+
+#### POST `/create`
+**Description:** Creates a quick room with a new random room ID and redirects to `/room`  
+**Form fields:** `participantName` (required), `roomName` (optional, up to 40 characters)
+
+#### POST `/join`
+**Description:** Redirects to `/room` for an existing or permanent room  
+**Form fields:** `participantName`, `roomCode` (both required)
+
+**Room IDs.** The parameter and JSON field `roomCode` is the room ID: 5 characters from `A-Z` and `2-9` without `I`, `O`,
+`0` and `1` (`RoomCodes`). Input is normalised (upper case, spaces and hyphens removed). `/room`, `/invite` and `/join`
+answer a missing or invalid ID with a redirect to `/?join=<input>`, which opens the join form. The room name is a separate,
+free text; it need not be unique and the host can change it with the WebSocket command `roomName:<percent-encoded name>`
+(empty removes it). Every `voteUpdate` carries `roomName` (`null` without a name). Creating a permanent room: see
+[Persistent rooms](#get-apipersistent-roomsconfig).
 
 ---
 
@@ -79,36 +95,19 @@ GET /room?roomCode=demo&participantName=Alice
 
 ---
 
-#### GET `/api/rooms/{roomCode}/check`
-**Description:** Check if room exists  
-**Controller:** `RoomCheckController.checkRoom()`  
-**Path Parameters:**
-- `roomCode`: Room identifier
+#### GET `/api/rooms/{roomCode}`
+**Description:** Looks up a room ID (join form)  
+**Controller:** `RoomNameCheckController`
 
 **Response:**
 ```json
-{
-  "exists": true
-}
+{"code": "K7M2P", "exists": true, "permanent": false, "name": "Planning Team 1"}
 ```
+`name` is `null` for rooms without a name and for permanent rooms, whose name is not disclosed without the PIN. The answer is not cached.
 **Status Code:** `200 OK`
 
----
-
-#### GET `/api/rooms/{roomCode}/names/{name}/available`
-**Description:** Check if name is available in room  
-**Controller:** `RoomNameCheckController.checkName()`  
-**Path Parameters:**
-- `roomCode`: Room identifier
-- `name`: Desired participant name
-
-**Response:**
-```json
-{
-  "available": true
-}
-```
-**Status Code:** `200 OK`
+#### GET `/api/rooms/{roomCode}/name-taken?name=...`
+**Description:** Whether a participant name is in use in the room (`true`/`false`, advisory only)
 
 ---
 
@@ -186,8 +185,7 @@ the first `voteUpdate` of any room contains `persistence` (enabled) or not (disa
 
 - Base path `/api/persistent-rooms`, JSON in and out, `Content-Type: application/json` for bodies. Secrets (PIN,
   recovery code, identity token) are only ever sent in POST bodies, never in URLs or query strings.
-- Room codes in persistent rooms: `[A-Za-z0-9_-]`, 3 to 40 characters, unique ignoring case. Responses carry the
-  **canonical `code`** (as created). Use it for the room URL and for the WebSocket `roomCode`.
+- `{code}` is the room ID (see "Room IDs" above); any letter case is accepted, responses carry the canonical `code`.
 - Errors: HTTP status plus `{"error": "<CODE>", ...extra}`. `error` is stable and machine-readable; localise it in the
   UI. Errors and every response that carries a recovery code, a join grant or the exported file are
   `Cache-Control: no-store`.
@@ -199,7 +197,7 @@ the first `voteUpdate` of any room contains `persistence` (enabled) or not (disa
 |---------|------|--------------|---------|
 | `FEATURE_DISABLED` | 404 | | Feature flag is off. |
 | `BAD_REQUEST` | 400 | | Body is not valid JSON. |
-| `CODE_INVALID` | 400 | | Code is not `[A-Za-z0-9_-]{3,40}` (a quick room with other characters cannot become permanent). |
+| `CODE_INVALID` | 400 | | Not a room ID. |
 | `PIN_INVALID` | 400 | | PIN is not exactly 6 digits. |
 | `PIN_WEAK` | 400 | | Format fine but on the denylist (all equal digits, runs like 123456/654321/567890, repeating patterns like 121212/123123, a few common PINs). |
 | `PIN_REQUIRED` | 401 | | `pin` missing/blank (REST), or see the WebSocket reason `pinRequired`. |
@@ -210,8 +208,8 @@ the first `voteUpdate` of any room contains `persistence` (enabled) or not (disa
 | `RECOVERY_LOCKED` | 429 | `lockSeconds` | Same limiter for recovery code attempts (separate counters from the PIN). |
 | `NOT_HOST` | 403 | | Credential invalid or its owner is not the current host. |
 | `ROOM_NOT_FOUND` | 404 | | No such persistent room (or, for promote/export, no such live room). |
-| `ROOM_EXPIRED` | 410 | | Detected as expired (180 days unused) while loading; the file has just been deleted. Afterwards the code simply is free (`ROOM_NOT_FOUND` / available). |
-| `CODE_TAKEN` | 409 | | A persistent or live room already uses this code (ignoring case). |
+| `ROOM_EXPIRED` | 410 | | Detected as expired (180 days unused) while loading; the file has just been deleted. Afterwards the ID is unknown (`ROOM_NOT_FOUND`). |
+| `CODE_TAKEN` | 409 | | A persistent room already uses this ID (promote only; new IDs are generated until a free one is found). |
 | `ROOM_LIMIT` | 409 | | `app.persistence.max-rooms` reached. |
 | `STORE_UNAVAILABLE` | 503 | | The storage backend cannot be reached. Nothing was changed; the client may retry. A live room keeps working without storage. |
 
@@ -231,14 +229,13 @@ counters. A second, much more lenient limit applies per client IP (back-off star
 Read-only. Also starts loading a stored room in the background so the PIN prompt does not wait for it.
 
 ```json
-{"code":"Team-Alpha","exists":true,"available":false,"state":"ready","live":true,"lockSeconds":0}
+{"code":"K7M2P","exists":true,"state":"ready","live":true,"lockSeconds":0}
 ```
 
 | Field | Meaning |
 |-------|---------|
 | `code` | Canonical code if the room exists, else the code as sent. |
 | `exists` | A persistent room with this code exists. |
-| `available` | The code can be used to create a permanent room (valid, not persistent, not a live quick room, limit not reached). Use it for form validation while typing. |
 | `state` | `none` (no such persistent room), `loading` (file is being read; poll again or just call `join`), `ready`, `expired` (just detected, see `ROOM_EXPIRED`). |
 | `live` | The room is currently running in memory. |
 | `lockSeconds` | Remaining PIN lock for this room/IP (0 = none). Show it before the user types. |
@@ -247,17 +244,17 @@ Errors: `STORE_UNAVAILABLE` (index of stored rooms not loaded yet).
 
 ### POST `/api/persistent-rooms` (create from the landing page)
 
-Request `{"code":"Team-Alpha","pin":"482915"}`. Creates the stored room and an empty live room.
+Request `{"name":"Team Alpha","pin":"482915"}` (`name` optional). Generates the room ID, creates the stored room and an empty live room.
 Response `201`:
 
 ```json
-{"code":"Team-Alpha","recoveryCode":"RK7M-4QXD-93TA-WZ6P-HC2N","joinGrant":"<opaque>"}
+{"code":"K7M2P","recoveryCode":"RK7M-4QXD-93TA-WZ6P-HC2N","joinGrant":"<opaque>"}
 ```
 
 - `recoveryCode` is shown exactly once; the server keeps only a peppered hash. Display it with a "copy" action and a
   confirmation step ("Later" is allowed: the server does not block anything until it is confirmed; the UI owns that).
 - `joinGrant` lets this client enter immediately: put it into the WebSocket `newJoin` (below). Valid for `grantTtlSeconds`.
-- Errors: `CODE_INVALID`, `PIN_INVALID`, `PIN_WEAK`, `CODE_TAKEN`, `ROOM_LIMIT`, `STORE_UNAVAILABLE`.
+- Errors: `PIN_INVALID`, `PIN_WEAK`, `ROOM_LIMIT`, `RATE_LIMITED`, `STORE_UNAVAILABLE`.
 
 ### POST `/api/persistent-rooms/{code}/promote` (host makes the live room permanent)
 
@@ -269,11 +266,11 @@ Request:
 
 `credential` is exactly what the client received in the WebSocket `identityGrant` (the same proof it uses for `resume`).
 This is how the server authenticates the host: the credential must be valid for the live room **and** its participant
-must currently be the host. `{code}` is the live room code. Settings and the history collected so far are carried over; the
+must currently be the host. `{code}` is the live room ID. Settings and the history collected so far are carried over; the
 current participants' names start the first session. Everyone in the room receives a new `voteUpdate` with
 `persistence.persistent = true` (and `attendanceRecorded = true`).
 
-Response `200`: `{"code":"Team-Alpha","recoveryCode":"RK7M-..."}` (no grant needed: the participants are already inside;
+Response `200`: `{"code":"K7M2P","recoveryCode":"RK7M-..."}` (no grant needed: the participants are already inside;
 they will need the PIN when they join again later).
 Errors: `NOT_HOST`, `ROOM_NOT_FOUND` (room is not live), `CODE_INVALID`, `PIN_INVALID`, `PIN_WEAK`, `CODE_TAKEN`,
 `ROOM_LIMIT`, `STORE_UNAVAILABLE`.
@@ -284,21 +281,21 @@ Request `{"pin":"482915"}`.
 
 | Status | Body | Meaning |
 |--------|------|---------|
-| 200 | `{"state":"ready","code":"Team-Alpha","joinGrant":"<opaque>"}` | PIN correct; the room is live (woken from the store if needed). The visit counts as "use" and renews the 180 days. |
-| 202 | `{"state":"loading","code":"Team-Alpha"}` | The file is still being read (slow FTP). Show "Waking the room ...", then call again (about every 500 ms to 1 s); the load continues in the background and no attempt was counted. |
+| 200 | `{"state":"ready","code":"K7M2P","joinGrant":"<opaque>"}` | PIN correct; the room is live (woken from the store if needed). The visit counts as "use" and renews the 180 days. |
+| 202 | `{"state":"loading","code":"K7M2P"}` | The file is still being read (slow FTP). Show "Waking the room ...", then call again (about every 500 ms to 1 s); the load continues in the background and no attempt was counted. |
 | 4xx/5xx | see error table | `PIN_REQUIRED`, `PIN_WRONG` (+`attemptsLeft`), `PIN_LOCKED` (+`lockSeconds`), `ROOM_NOT_FOUND`, `ROOM_EXPIRED`, `STORE_UNAVAILABLE` |
 
 **How a verified join is represented / where the PIN is checked.** The PIN is checked only here. A correct PIN yields a
-*join grant*: a random server-side token bound to the canonical room code, valid for `grantTtlSeconds` (default 300) and
+*join grant*: a random server-side token bound to the canonical room ID, valid for `grantTtlSeconds` (default 300) and
 reusable within that time (so a retry after `nameTaken` or a reconnect needs no second PIN entry). The WebSocket admission
 gate requires it for every new join into a persistent code:
 
 ```json
-{"version":2,"type":"newJoin","roomCode":"Team-Alpha","participantName":"Alice","joinGrant":"<opaque>"}
+{"version":2,"type":"newJoin","roomCode":"K7M2P","participantName":"Alice","joinGrant":"<opaque>"}
 ```
 
 Without a valid grant: `{"type":"identityError","reason":"pinRequired"}`, close code 4403. If the room could not be loaded
-meanwhile: reason `storeUnavailable`, 4403. Quick-room codes need no grant; a `resume` (identity proof) needs none either,
+meanwhile: reason `storeUnavailable`, 4403. Quick rooms need no grant; a `resume` (identity proof) needs none either,
 but note that a room that was closed or evicted and woken again has new identities, so the client gets `invalid` on
 `resume` and must show the PIN prompt again. The PIN may be part of the invitation link; the frontend puts it into the
 URL **fragment** (`#pin=...`) so it never reaches the server, and posts it to this endpoint.
@@ -327,7 +324,7 @@ Response `200`, `Content-Disposition: attachment; filename="planning-poker-<code
 `recoveryHash` keys are omitted entirely:
 
 ```json
-{"schemaVersion":1,"code":"Team-Alpha","version":12,"createdAt":"2026-12-26T10:00:00Z","lastUsedAt":"...","expiresAt":"...",
+{"schemaVersion":1,"code":"K7M2P","version":12,"createdAt":"2026-12-26T10:00:00Z","lastUsedAt":"...","expiresAt":"...",
  "settings":{"sequenceId":"fib.scrum","allowSpecials":true,"specials":["☕"],"autoReveal":false,"historyEnabled":true},
  "history":[{"seq":1,"label":"PROJ-7","url":null,"avg":3.5,"median":3.0,"min":2.0,"max":5.0,"dist":{"3":2,"5":1},
              "voted":3,"eligible":3,"consensus":false,"rounds":1,"at":"2026-12-26T10:12:00Z"}],
@@ -386,7 +383,7 @@ const ws = new WebSocket('ws://localhost:8080/gameSocket');
 ws.send(JSON.stringify({
   version: 2,
   type: 'newJoin',
-  roomCode: 'demo',
+  roomCode: 'K7M2P',
   participantName: 'Alice'
 }));
 ```
@@ -415,12 +412,12 @@ version-2 `resume` object containing `roomCode` and the complete stored proof.
 
 **New join:**
 ```json
-{"version":2,"type":"newJoin","roomCode":"demo","participantName":"Alice"}
+{"version":2,"type":"newJoin","roomCode":"K7M2P","participantName":"Alice"}
 ```
 
 **Resume:**
 ```json
-{"version":2,"type":"resume","roomCode":"demo","roomInstanceId":"<uuid>","participantId":"<uuid>","token":"<secret>"}
+{"version":2,"type":"resume","roomCode":"K7M2P","roomInstanceId":"<uuid>","participantId":"<uuid>","token":"<secret>"}
 ```
 
 Names are display labels, not identity keys. The server issues participant identity
@@ -431,9 +428,9 @@ After `identityGrant`, the client sends plain text `identityAck`. A grant expire
 if it is not acknowledged within 30 seconds. Room commands are accepted only after
 `identityReady` and only from the current connection owner.
 
-A persistent room code additionally needs `"joinGrant":"<grant>"` in `newJoin` (see
+A permanent room additionally needs `"joinGrant":"<grant>"` in `newJoin` (see
 [Persistent rooms](#persistent-rooms)); without a valid grant the server answers
-`identityError` with reason `pinRequired` and closes with 4403. Quick-room codes need no grant.
+`identityError` with reason `pinRequired` and closes with 4403. Quick rooms need no grant.
 `resume` never needs one.
 
 Before same-tab app navigation, the authenticated current owner may send
@@ -1148,7 +1145,7 @@ app.websocket.allowed-origins=http://localhost:*,http://127.0.0.1:*,https://plan
 const ws = new WebSocket('ws://localhost:8080/gameSocket');
 
 // Request a new identity. Persist identityGrant securely, then send identityAck.
-ws.send(JSON.stringify({ version: 2, type: 'newJoin', roomCode: 'demo', participantName: 'Alice' }));
+ws.send(JSON.stringify({ version: 2, type: 'newJoin', roomCode: 'K7M2P', participantName: 'Alice' }));
 
 // Vote
 ws.send('vote:Alice:5');
@@ -1176,7 +1173,7 @@ import websocket
 import json
 
 ws = websocket.create_connection("ws://localhost:8080/gameSocket")
-ws.send(json.dumps({"version": 2, "type": "newJoin", "roomCode": "demo", "participantName": "PythonBot"}))
+ws.send(json.dumps({"version": 2, "type": "newJoin", "roomCode": "K7M2P", "participantName": "PythonBot"}))
 
 while True:
     msg = ws.recv()

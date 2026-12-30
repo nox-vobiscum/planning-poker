@@ -5,12 +5,13 @@
 <!-- Landing: room type, PIN and facts inside the form of index.html (visibility: data-for, see landing.js) -->
 <th:block th:fragment="landingPermanent"><th:block th:if="${persist}">
   <div class="pp-subtabs" data-for="create" role="group" th:attr="aria-label=#{pr.tab.group}" data-i18n-attr="aria-label:pr.tab.group" aria-label="Room type">
-    <button type="button" id="typeQuick" class="pp-subtab" aria-pressed="true" data-i18n="landing.type.quick" th:text="#{landing.type.quick}">Quick</button>
+    <button type="button" id="typeQuick" class="pp-subtab" aria-pressed="true" data-i18n="landing.type.quick" th:text="#{landing.type.quick}">Temporary</button>
     <button type="button" id="typePermanent" class="pp-subtab" aria-pressed="false">
       <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-lock"/></svg>
       <span data-i18n="landing.type.permanent" th:text="#{landing.type.permanent}">Permanent</span>
     </button>
   </div>
+  <p class="pp-hint" data-for="create quick" th:text="#{landing.type.quick.help}" data-i18n="landing.type.quick.help">No PIN. Deleted 48 hours after the last visit.</p>
   <div class="form-row" data-for="any permanent" hidden>
     <label for="ppPin">
       <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-lock"/></svg></span>
@@ -244,7 +245,7 @@
   <!-- quick room, guest -->
   <div class="menu-item pp-menu-row pp-menu-info" data-pp-show="quick-guest" hidden>
     <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-info"/></svg></span>
-    <span class="pp-menu-text"><small th:text="#{menu.perm.quickInfo}" data-i18n="menu.perm.quickInfo">Quick room – the history is kept until everyone leaves. Export it to keep it.</small></span>
+    <span class="pp-menu-text"><small th:text="#{menu.perm.quickInfo}" data-i18n="menu.perm.quickInfo">Temporary room – the history is kept until everyone leaves. Export it to keep it.</small></span>
   </div>
 
   <!-- permanent room, everyone -->

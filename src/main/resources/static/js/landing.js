@@ -21,6 +21,8 @@
   let busy = false;
   let generation = 0;         // drops answers for an ID that was changed meanwhile
   let checkTimer = 0;
+  let brokenLink = false;     // opened from a link without a usable ID, until something is typed
+  let restored = false;       // the ID is the last one used here, not typed
 
   /*** ---------- what is visible ---------- ***/
   function render() {
@@ -29,7 +31,7 @@
     $('#tabJoin').setAttribute('aria-pressed', String(joining));
     $$('[data-for]', form).forEach(el => {
       const [forMode, forKind] = el.dataset.for.split(' ');
-      el.hidden = (forMode !== 'any' && forMode !== mode) || (forKind === 'permanent' && !permanent);
+      el.hidden = (forMode !== 'any' && forMode !== mode) || (forKind === 'permanent' && !permanent) || (forKind === 'quick' && permanent);
     });
     if (pinI) {
       $('#typeQuick').setAttribute('aria-pressed', String(!permanent));
@@ -58,7 +60,7 @@
   }
   function note(kind, text) {
     idNote.className = 'pp-hint pp-code-status' + (kind ? ' pp-code-status--' + kind : '');
-    idNote.textContent = text || t('roomId.help', '5 characters, shown in the room and in the invitation link.');
+    idNote.textContent = text || t('roomId.help', '5 letters and digits, for example K7M2P');
     if (kind === 'err') idI.setAttribute('aria-invalid', 'true');
     else idI.removeAttribute('aria-invalid');
   }
@@ -70,7 +72,7 @@
   }
   function idError(text) { note('err', text); idI.focus(); }
   const unknownId = () => t('roomId.err.unknown', 'There is no open room with this ID.');
-  const invalidId = () => t('roomId.err.invalid', 'A room ID has 5 letters and digits. I, O, 0 and 1 are never used.');
+  const invalidId = () => t('roomId.err.invalid', 'A room ID has 5 letters and digits.');
 
   /*** ---------- looking up an ID ---------- ***/
   /** { state: 'open' | 'permanent' | 'expired' | 'unknown' | 'error', name?, data? } */
@@ -98,11 +100,20 @@
     const gen = ++generation;
     if (!isValid(code)) {
       if (permanent) { permanent = false; render(); }
-      note(code.length >= 5 ? 'err' : '', code.length >= 5 ? invalidId() : '');
+      if (brokenLink && !code) note('err', t('roomId.err.link', 'This link does not lead to a room. Ask for a new link or the room ID.'));
+      else note(code.length >= 5 ? 'err' : '', code.length >= 5 ? invalidId() : '');
       return;
     }
     const found = await lookup(code);
     if (gen !== generation || mode !== 'join' || busy) return;
+    // The room used last is gone: offer a new one instead of an error nobody asked for.
+    if (restored && (found.state === 'unknown' || found.state === 'expired')) {
+      restored = false;
+      idI.value = '';
+      try { localStorage.removeItem('pp-room'); } catch {}
+      setMode('create');
+      return;
+    }
     showFound(code, found);
   }
   function showFound(code, found) {
@@ -241,6 +252,7 @@
   $('#typeQuick')?.addEventListener('click', () => setMode('create', false));
   $('#typePermanent')?.addEventListener('click', () => setMode('create', true));
   idI.addEventListener('input', () => {
+    brokenLink = restored = false;
     if (pinI) pinI.value = '';
     scheduleCheck();
   });
@@ -256,7 +268,11 @@
   try { again = sessionStorage.getItem('pp-persist-tab'); sessionStorage.removeItem('pp-persist-tab'); } catch {}
   const last = isValid(normalize(stored('pp-room'))) ? normalize(stored('pp-room')) : '';
   if (!nameI.value) nameI.value = stored('pp-name');
-  if (!idI.value) idI.value = wanted || last;
+  if (!idI.value) {
+    brokenLink = !!wanted && !isValid(normalize(wanted));
+    idI.value = (brokenLink ? '' : wanted) || (wanted === null ? last : '');
+    restored = wanted === null && !!last;
+  }
   if (again === 'create') permanent = !!pinI;
   else if (wanted !== null || last) mode = 'join';
   render();

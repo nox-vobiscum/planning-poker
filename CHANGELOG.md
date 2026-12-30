@@ -4,6 +4,9 @@ This file summarizes completed product changes.
 
 ## Unreleased
 
+- Fix a room page that stayed without a connection for good: right after a deployment the first join could wait longer than 10 seconds for the list of permanent rooms, was refused and never tried again. The waiting time no longer counts, the browser repeats the attempt, and a banner says when the room is not connected. Implemented locally, not released.
+- Generated room IDs no longer read like words: no vowels, always letters and digits, never three letters in a row. Implemented locally, not released.
+- Start page: "Quick" is now "Temporary", with one line on what that means; the "Join room" tab has its own introduction; a link without a room ID and a last room that no longer exists are explained or cleared instead of shown as a typing error. Implemented locally, not released.
 - Rooms have an ID and a name. The server gives every room a random 5-character ID (letters and digits without I, O, 0 and 1; upper or lower case does not matter). The name is optional, may contain any character including spaces, umlauts and `+`, need not be unique, and the host can change it in the menu. Links to rooms with a self-chosen code from earlier versions lead to the join form, and permanent rooms created with such a code can no longer be opened. Implemented locally, not released.
 - The start page asks first whether to create or to join a room. Joining looks up the ID and shows the room name or asks for the PIN; an unknown ID no longer opens a new room there. Implemented locally, not released.
 - The button that copies the invitation link shows the common share symbol (three connected dots) instead of a chain link. Implemented locally, not released.

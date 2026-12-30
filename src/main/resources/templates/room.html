@@ -47,6 +47,16 @@
 
     <div class="room-layout">
       <div class="room-main">
+    <div id="connectionNotice" class="pp-banner pp-banner--warn" role="status" hidden>
+      <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-warn"/></svg>
+      <div class="pp-banner-text">
+        <span data-connection="waiting" th:text="#{connection.waiting}" data-i18n="connection.waiting">Connecting to the room … Votes and changes are not sent yet.</span>
+        <span data-connection="blocked" hidden th:text="#{connection.blocked}" data-i18n="connection.blocked">You are not connected to this room.</span>
+        <span data-connection="elsewhere" hidden th:text="#{connection.elsewhere}" data-i18n="connection.elsewhere">You are already in this room in another window. Continue there, or close it and reload this page.</span>
+      </div>
+      <button type="button" class="button pp-banner-btn" id="connectionReload" data-connection="blocked elsewhere" hidden
+              th:text="#{connection.reload}" data-i18n="connection.reload">Reload</button>
+    </div>
     <div th:replace="~{fragments/persistent :: roomBanners}"></div>
     <!-- Active estimation topic panel (inline edit for hosts) -->
     <div id="topicRow" class="topic-row" aria-labelledby="topicPanelHeading">
@@ -243,7 +253,7 @@
   <div th:replace="~{fragments/persistent :: templates}"></div>
   <script defer th:src="@{/js/identity.js?v=4}"></script>
   <!-- Room connector (bump v-param if clients cache JS) -->
-  <script defer th:src="@{/js/room.js?v=84}"
+  <script defer th:src="@{/js/room.js?v=85}"
           th:attr="data-participant=${participantName},data-room=${roomCode}"></script>
   <script th:if="${persist}" defer th:src="@{/js/persistent-rooms.js?v=3}"></script>
   <script th:if="${persist}" defer th:src="@{/js/persistent-room.js?v=4}"></script>

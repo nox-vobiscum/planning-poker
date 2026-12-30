@@ -55,6 +55,7 @@ test.describe('Permanent rooms: landing and create flow', () => {
     await page.goto('/?lang=en');
     await expect(page.locator('#typeQuick')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#ppPin')).toBeHidden();
+    await expect(page.locator('#joinForm')).toContainText('No PIN. Deleted 48 hours after the last visit.');
     await page.locator('#typePermanent').click();
     await expect(page.locator('#typePermanent')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#ppPin')).toBeVisible();
@@ -506,7 +507,7 @@ test.describe('Permanent rooms: promote a live quick room', () => {
       // quick room: lock hidden, guest only sees a note, host sees the entry
       await expect(host.page.locator('#ppLock')).toBeHidden();
       await ensureMenuOpen(guest.page);
-      await expect(guest.page.locator('#ppMenuPerm')).toContainText('Quick room');
+      await expect(guest.page.locator('#ppMenuPerm')).toContainText('Temporary room');
       await expect(guest.page.locator('#ppMenuMake')).toBeHidden();
       await ensureMenuClosed(guest.page);
       await ensureMenuOpen(host.page);
@@ -625,6 +626,7 @@ test.describe('Permanent rooms: information pages and languages', () => {
   test('landing and recovery step switch language at runtime', async ({ page }) => {
     await page.goto('/?lang=de');
     await expect(page.locator('#typePermanent')).toHaveText('Dauerhaft');
+    await expect(page.locator('#typeQuick')).toHaveText('Temporär');
     await page.locator('#typePermanent').click();
     await expect(page.locator('#tabJoin')).toHaveText('Raum beitreten');
     await page.evaluate(() => (window as any).setLanguage('en'));

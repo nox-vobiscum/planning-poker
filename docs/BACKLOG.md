@@ -217,31 +217,6 @@ The UI is delivered (see CHANGELOG and ARCHITECTURE, "Frontend"). Deliberately s
 
 ---
 
-## [P3] Mobile: room chip in the header row ⏳
-**Goal:** Give the voting area more height on phones and keep the room identity visible, by moving the room info out of its own bar into the header.
-
-**Today:** On phones the room name and its status symbols sit in a separate bar below the header. The copy-invite button already moved from the room chip into the "Invite" group of the menu, which freed space in the chip.
-
-**Scope (≤600 px only)**
-- The header row shows, from left to right: logo, room chip (`# ROOM-NAME` with the copy-link icon), history icon with its badge, menu button.
-- The separate room bar below the header goes away on phones. Desktop and tablet stay unchanged.
-- The chip keeps all current information: room name, permanent-room status symbols (when persistent rooms are enabled), and the own-role hint if it is shown there today.
-
-**Open questions (decide with an interactive preview, see playbook P-017)**
-- Behaviour with long room names (truncate with ellipsis, tap to show the full name?) and with the permanent-room status symbols at 320 px width.
-- Where the role hint ("You are …") goes once the bar is gone.
-- Whether the copy-link icon stays in the chip or only in the menu's "Invite" group (see the earlier decision on the copy button).
-- Behaviour with the menu open and with the history drawer open.
-
-**Origin:** Visualised in the first interactive layout concepts (mobile frame, room "SPRINT-42") but never recorded as a decision. The concepts are archived outside the repo, see the PO's concept archive (`planning-poker/2026-12-25_01_room-view-layout-concepts` and following).
-
-**Acceptance**
-- Preview approved by the product owner before implementation.
-- Header stays on one row from 320 px up, in both themes and with long room names.
-- E2E covers the phone header (room chip visible, copy/menu/history reachable) plus a screenshot check at 320 and 390 px.
-
----
-
 ## Parking lot / Ideas
 - Multi-tracker link patterns (JIRA + others) using a pluggable regex map per room (low priority).
 - Visual diff/“last change by …” badges for topic changes (host-only preview).

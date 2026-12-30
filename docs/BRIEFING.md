@@ -233,7 +233,7 @@ The authoritative description is the "Room layout" section of `docs/STYLE.md`. I
 - **Desktop (above 768px):** one 960px container, two columns. Left: topic, then the compact card hand
   (voting) or the result block (after reveal the cards are hidden), then the action row. Right: compact
   participant list.
-- **Phone (768px and below):** stacked content, participants in two columns (one from ten people), and a
+- **Phone (768px and below):** stacked content, participants in two columns (one from ten people, or when a name would be cut off), and a
   fixed bottom dock with Reveal / New round (same or new topic), the "x / y voted" hint, the own vote and the card row.
 - **Host participant actions:** the person silhouette is the button (`.participant-more`, `aria-haspopup`)
   that opens `.participant-action-menu` (Make host, spectator toggle, Remove); a bottom sheet on phones.

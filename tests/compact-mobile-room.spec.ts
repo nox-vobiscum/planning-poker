@@ -105,7 +105,7 @@ for (const width of [320, 360, 393, 430]) {
       };
       return {
         topic: box('#topicRow'),
-        info: box('.main-info'),
+        menu: box('#menuButton'),
         brand: box('.app-brand'),
         overflow: document.documentElement.scrollWidth - innerWidth,
       };
@@ -113,9 +113,9 @@ for (const width of [320, 360, 393, 430]) {
     // The global 2rem body gutter is gone on phones: panels sit 16px from the screen edge, the header logo on the same edge.
     for (const side of ['left', 'right'] as const) {
       expect(edges.topic[side]).toBeCloseTo(16, 0);
-      expect(edges.info[side]).toBeCloseTo(16, 0);
     }
     expect(edges.brand.left).toBeCloseTo(16, 0);
+    expect(edges.menu.right).toBeCloseTo(16, 0);
     expect((width - edges.topic.left - edges.topic.right) / width).toBeGreaterThanOrEqual(width === 320 ? 0.89 : 0.9);
     expect(edges.overflow).toBeLessThanOrEqual(0);
   });

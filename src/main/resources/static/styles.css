@@ -1552,12 +1552,16 @@ body.votes-revealed #cardGrid{display:none !important}
   .result-values .stat .value{font-size:1.2rem}
   .result-dist{flex-basis:100%;padding-inline-start:0;border-inline-start:0}
   :root .page-room .room-side #liveParticipantList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4px}
-  :root .page-room .room-side #liveParticipantList.many{grid-template-columns:minmax(0,1fr)}
+  :root .page-room .room-side #liveParticipantList:is(.many,.long-names){grid-template-columns:minmax(0,1fr)}
   :root body.page-room #liveParticipantList .participant-row{min-height:42px;padding:2px 4px;column-gap:6px;border-bottom:0}
   :root body.page-room #liveParticipantList .participant-row .row-right{min-width:0}
   :root body.page-room #liveParticipantList .participant-row .vote-chip,
   :root body.page-room #liveParticipantList .participant-row .mini-chip{inline-size:2.2rem}
-  :root body.page-room #liveParticipantList.many .participant-row{padding-inline:8px}
+  :root body.page-room #liveParticipantList:is(.many,.long-names) .participant-row{padding-inline:8px}
+  /* One column: names that are still too long use a second line. */
+  :root body.page-room #liveParticipantList:is(.many,.long-names) .participant-identity .name{
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;line-height:1.2;
+  }
   :root body.page-room #liveParticipantList .participant-action-menu,
   :root body.page-room #liveParticipantList .participant-action-menu.opens-up{
     position:fixed;left:10px;right:10px;top:auto;bottom:10px;width:auto;min-width:0;max-width:none;z-index:1300;
@@ -1652,7 +1656,6 @@ body.votes-revealed #cardGrid{display:none !important}
 .room-chip,.room-chip-details{display:none}
 @media (max-width:600px){
   .page-room .main-info{display:none}
-  .page-room .app-header{position:relative}
   .page-room .app-brand{flex:none}
   .page-room .app-brand > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .page-room .app-utilities{gap:8px}

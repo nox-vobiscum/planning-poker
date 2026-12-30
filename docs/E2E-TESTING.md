@@ -238,8 +238,6 @@ host actions (export, change PIN, new recovery code, delete), status pill/banner
   (the environment variable `FEATURES_PERSISTENTROOMS_ENABLED=false` works too), then
   `npx playwright test --grep-invert "Permanent rooms"`. This spec is skipped there (the feature is absent), everything
   else must pass unchanged. Check the mode first: `/api/persistent-rooms/config` answers 404 with the flag off.
-- Specs whose layout depends on the flag (`mobile-content-visibility`, `ios-mobile-layout`, `room-metadata`,
-  `about-content`) ask `persistentRoomsEnabled()` from `tests/utils/env.ts` and assert the expected state explicitly:
-  flag off = the copy-link button is visible in the room chip (at least 40 px, usable, named); flag on up to 600 px =
-  hidden in the chip and present as `#ppMenuCopyInvite` in the menu; flag on above 600 px = visible in the chip. A
-  button that is hidden by accident therefore fails in both modes.
+- The copy-link button does not depend on the flag: up to 600 px it is `#ppMenuCopyInvite` in the menu, above 600 px
+  `#copyRoomLink` next to the room name. Specs whose expectations do depend on the flag ask `persistentRoomsEnabled()`
+  from `tests/utils/env.ts` and assert the expected state explicitly.

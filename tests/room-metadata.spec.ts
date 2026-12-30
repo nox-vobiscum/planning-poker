@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { COPY_LINK_IN_MENU_MAX_WIDTH, newRoomCode, persistentRoomsEnabled, roomUrlFor } from './utils/env';
+import { newRoomCode, roomUrlFor } from './utils/env';
 
-const widths = [320, 375, 768, 769, 1280];
+// Up to 600 px the room name sits in the header instead (mobile-room-header.spec.ts).
+const widths = [601, 768, 769, 1280];
 
 for (const width of widths) {
   test(`room metadata remains compact and contained at ${width}px`, async ({ page }) => {
-    const copyInMenu = (await persistentRoomsEnabled()) && width <= COPY_LINK_IN_MENU_MAX_WIDTH;
     const participantName = `A very long participant name for ${width}px metadata verification`;
     const roomCode = `metadata-${width}-${Date.now()}-with-a-deliberately-long-room-code`;
     await page.setViewportSize({ width, height: 900 });
@@ -19,14 +19,8 @@ for (const width of widths) {
     await expect(metadata.locator('.main-info-group')).toHaveCount(2);
     await expect(page.locator('#youName')).toHaveText(participantName);
     await expect(page.locator('#roomCodeVal')).toHaveText(roomCode);
-    // Expected from the feature flag: only with permanent rooms on, on phones, the button moves into the menu.
-    const copyShown = !copyInMenu;
-    if (copyShown) {
-      await expect(page.locator('#copyRoomLink')).toBeVisible();
-      await expect(page.locator('#copyRoomLink')).toHaveAccessibleName(/copy.*room/i);
-    } else {
-      await expect(page.locator('#copyRoomLink')).toBeHidden();
-    }
+    await expect(page.locator('#copyRoomLink')).toBeVisible();
+    await expect(page.locator('#copyRoomLink')).toHaveAccessibleName(/copy.*room/i);
     await expect(page.locator('#copyRoomLink')).toHaveCSS('border-radius', '10px');
     await expect(metadata.locator('.mi-label').first()).toHaveCSS('text-transform', 'uppercase');
     const labelStyles = await page.locator('.main-info .mi-label:first-of-type, .participant-heading, .topic-heading').evaluateAll(elements =>
@@ -57,12 +51,8 @@ for (const width of widths) {
     expect(geometry.documentOverflow).toBeLessThanOrEqual(1);
     expect(geometry.metadataLeft).toBeGreaterThanOrEqual(0);
     expect(geometry.metadataRight).toBeLessThanOrEqual(width + 1);
-    if (width <= 600) {
-      expect(geometry.roomTop).toBeGreaterThan(geometry.participantTop);
-    } else {
-      expect(Math.abs(geometry.roomTop - geometry.participantTop)).toBeLessThanOrEqual(1);
-    }
-    if (width <= 768 && copyShown) {
+    expect(Math.abs(geometry.roomTop - geometry.participantTop)).toBeLessThanOrEqual(1);
+    if (width <= 768) {
       expect(geometry.copyWidth).toBeGreaterThanOrEqual(40);
       expect(geometry.copyHeight).toBeGreaterThanOrEqual(40);
     }
@@ -71,7 +61,7 @@ for (const width of widths) {
 
 for (const theme of ['light', 'system'] as const) {
   test(`${theme} preserves the metadata hierarchy`, async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 800 });
+    await page.setViewportSize({ width: 768, height: 800 });
     await page.emulateMedia({ colorScheme: 'light' });
     await page.addInitScript(theme => localStorage.setItem('planningpoker-theme', theme), theme);
     await page.goto(`${roomUrlFor('Theme Tester', newRoomCode(`METADATA-${theme}`))}&lang=de`);

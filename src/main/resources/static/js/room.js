@@ -1286,11 +1286,22 @@
         (next || document.getElementById('menuButton'))?.focus({ preventScroll: true });
       }
       ul.classList.toggle('many', list.length >= 10);
+      fitParticipantNames();
       const count = document.getElementById('participantCount');
       if (count) count.textContent = String(ul.querySelectorAll('.participant-row').length);
     } catch (e) {
       console.error('[ROOM] renderParticipants failed', e);
     }
+  }
+
+  /** Small screens: two columns only while every name fits. Cut-off names are too easy to confuse (Christian, Christiane). */
+  function fitParticipantNames() {
+    const ul = participantsRoot();
+    if (!ul) return;
+    ul.classList.remove('long-names');
+    if (!window.matchMedia('(max-width:768px)').matches) return;
+    const cut = Array.from(ul.querySelectorAll('.name')).some(isTextCut);
+    ul.classList.toggle('long-names', cut);
   }
 
   /*** ---------- Heat hue helpers ---------- ***/
@@ -2069,6 +2080,13 @@
   /*** ---------- Phone header: room name chip ---------- ***/
   const phoneHeader = window.matchMedia('(max-width:600px)');
 
+  /** True if a single-line text is cut off. scrollWidth is rounded, so a text can lose its end by a fraction of a pixel. */
+  function isTextCut(el) {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return el.scrollWidth > el.clientWidth || range.getBoundingClientRect().width > el.getBoundingClientRect().width + 0.05;
+  }
+
   /** Largest font size at which the room name fits: one line at 16 and 14 px, up to two lines at 13 and 12 px. */
   function fitRoomChip() {
     const name = $('#roomChipName');
@@ -2076,7 +2094,7 @@
     for (const size of [16, 14, 13, 12]) {
       name.style.fontSize = size + 'px';
       name.classList.toggle('two-lines', size < 14);
-      if (name.scrollWidth <= name.clientWidth && name.scrollHeight <= name.clientHeight + 1) break;
+      if (!isTextCut(name) && name.scrollHeight <= name.clientHeight + 1) break;
     }
   }
 
@@ -3006,6 +3024,7 @@
   async function boot() {
     placeHistoryButton();
     wireRoomChip();
+    window.addEventListener('resize', fitParticipantNames);
     preloadMessages();
 
     if (state.hardRedirect || identityBlocked) return;

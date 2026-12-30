@@ -26,5 +26,5 @@ export async function persistentRoomsEnabled(): Promise<boolean> {
   return (await res.json()).enabled === true;
 }
 
-/** The copy-link button moves from the room chip into the menu's Invite group at this width and below (flag on). */
+/** At this width and below the room name sits in the header and the link is copied from the menu's Invite group. */
 export const COPY_LINK_IN_MENU_MAX_WIDTH = 600;

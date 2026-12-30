@@ -30,10 +30,10 @@ The room view contains room information, the current topic, the participant list
 | Deck | Values |
 |---|---|
 | Fibonacci (Scrum basic) | `1, 2, 3, 5, 8, 13, 20, 40` |
-| Fibonacci (Scrum enhanced) | `0, ½, 1, 2, 3, 5, 8, 13, 20, 40, 100, ∞` |
+| Fibonacci (Scrum enhanced), default in new rooms | `0, ½, 1, 2, 3, 5, 8, 13, 20, 40, 100, ∞` |
 | Fibonacci (mathematical) | `0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89` |
 | Powers of 2 | `2, 4, 8, 16, 32, 64, 128` |
-| T-shirt sizes | `XXS, XS, S, M, L, XL, XXL, XXXL` |
+| T-shirt sizes | `XXS, XS, S, M, L, XL, XXL` |
 
 In a numeric deck, `5` represents more relative effort or complexity than `3`. The team decides which comparison tasks give those values practical meaning.
 

@@ -26,12 +26,12 @@ class GameServicePendingSequenceTest {
         var room = roomWithVote(service, "pend-1");
         service.reveal("pend-1");
 
-        service.setSequence("pend-1", "fib.enh");
+        service.setSequence("pend-1", "fib.scrum");
 
         assertTrue(room.areVotesRevealed(), "result must stay visible");
         assertEquals("5", room.getParticipant("Host").getVote(), "votes must be kept");
-        assertEquals("fib.scrum", room.getSequenceId(), "active sequence is unchanged");
-        assertEquals("fib.enh", room.getPendingSequenceId());
+        assertEquals("fib.enh", room.getSequenceId(), "active sequence is unchanged");
+        assertEquals("fib.scrum", room.getPendingSequenceId());
     }
 
     @Test
@@ -41,7 +41,7 @@ class GameServicePendingSequenceTest {
         service.reveal("pend-2");
         service.setSequence("pend-2", "pow2");
 
-        service.setSequence("pend-2", "fib.scrum");
+        service.setSequence("pend-2", "fib.enh");
 
         assertNull(room.getPendingSequenceId());
         assertTrue(room.areVotesRevealed());
@@ -62,13 +62,13 @@ class GameServicePendingSequenceTest {
         var service = new GameService();
         var room = roomWithVote(service, "pend-4");
         service.reveal("pend-4");
-        service.setSequence("pend-4", "fib.enh");
+        service.setSequence("pend-4", "fib.scrum");
 
         service.reset("pend-4");
 
         assertFalse(room.areVotesRevealed());
         assertNull(room.getParticipant("Host").getVote());
-        assertEquals("fib.enh", room.getSequenceId());
+        assertEquals("fib.scrum", room.getSequenceId());
         assertNull(room.getPendingSequenceId());
     }
 
@@ -89,7 +89,7 @@ class GameServicePendingSequenceTest {
         var service = new GameService();
         var room = roomWithVote(service, "pend-6");
 
-        service.setSequence("pend-6", "fib.scrum");
+        service.setSequence("pend-6", "fib.enh");
 
         assertEquals("5", room.getParticipant("Host").getVote(), "no reset for the active sequence");
         assertNull(room.getPendingSequenceId());

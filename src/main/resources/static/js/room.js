@@ -109,6 +109,9 @@
       .split(',').map(function (s) { return s.trim(); }).filter(Boolean)
   );
 
+  /** Deck of a new room, as on the server (CardSequences.DEFAULT_SEQUENCE_ID). */
+  const DEFAULT_SEQ = 'fib.enh';
+
   /*** ---------- Client state ---------- ***/
   const state = {
     _chipAnimShown: false,
@@ -190,7 +193,7 @@
 
   /*** ---------- Helpers ---------- ***/
   function normalizeSeq(id) {
-    if (!id) return 'fib.scrum';
+    if (!id) return DEFAULT_SEQ;
     const s = String(id).toLowerCase().trim();
     if (s === 'fib-enh') return 'fib.enh';
     if (s === 'fib-math') return 'fib.math';
@@ -258,7 +261,7 @@
   /*** ---------- Deck bootstrap & number formatting ---------- ***/
   // Build a deck from sequence + extras (QUESTION is always included at the end)
   function defaultDeck(seqId, allowExtras, extras) {
-    if (seqId == null) seqId = 'fib.scrum';
+    if (seqId == null) seqId = DEFAULT_SEQ;
     if (typeof allowExtras !== 'boolean') allowExtras = false; // default OFF
     if (!Array.isArray(extras)) extras = [];
     // Core numeric deck
@@ -285,7 +288,7 @@
 
   function ensureBootstrapDeck() {
     if (!Array.isArray(state.cards) || state.cards.length === 0) {
-      state.sequenceId = normalizeSeq(state.sequenceId || 'fib.scrum');
+      state.sequenceId = normalizeSeq(state.sequenceId || DEFAULT_SEQ);
       let deck = defaultDeck(state.sequenceId, state.allowSpecials, state.specialsSelected);
       if (state.sequenceId !== 'fib.enh') {
         deck = deck.filter(function (c) { return c !== INFINITY_ && c !== INFINITY_ALT; });
@@ -685,7 +688,7 @@
 
   /*** ---------- Apply room state ---------- ***/
   function rebuildDeckFromState() {
-    const seqId = state.sequenceId || 'fib.scrum';
+    const seqId = state.sequenceId || DEFAULT_SEQ;
     let deck = defaultDeck(seqId, state.allowSpecials, state.specialsSelected);
     if (seqId !== 'fib.enh') deck = deck.filter(function (c) { return c !== INFINITY_ && c !== INFINITY_ALT; });
     deck = deck.filter(function (c) { return !DISABLED_SPECIALS.has(String(c)); });
@@ -729,7 +732,7 @@
           state.sequenceId = incoming;
         }
       } else if (!state.sequenceId) {
-        state.sequenceId = 'fib.scrum';
+        state.sequenceId = DEFAULT_SEQ;
       }
 
       // pending sequence (queued by the host while a result is shown; null when none)
@@ -763,7 +766,7 @@
 
       if (extrasEnabledFromServer !== null) state.allowSpecials = extrasEnabledFromServer;
 
-      const seqId = state.sequenceId || 'fib.scrum';
+      const seqId = state.sequenceId || DEFAULT_SEQ;
 
       // If server provides full cards array, adopt it; otherwise build from sequence + specials
       let deck;
@@ -2176,7 +2179,7 @@
 
   // --- sequence radio helpers ---
   function seqVariants(id) {
-    const s = normalizeSeq(id || 'fib.scrum');
+    const s = normalizeSeq(id || DEFAULT_SEQ);
     return [s, s.replace('.', '-')];
   }
   function updateAllSeqRadiosChecked(seqIdRaw) {
@@ -2191,7 +2194,7 @@
   }
   // Sequence shown as selected in the menu: the host sees a queued choice, everybody else the active deck.
   function menuSeq() {
-    const active = state.sequenceId || 'fib.scrum';
+    const active = state.sequenceId || DEFAULT_SEQ;
     return (state.isHost && state.pendingSequenceId) ? state.pendingSequenceId : active;
   }
   // Hint under the sequence list and a mark on the queued option (host only).
@@ -2509,7 +2512,7 @@
 
     // A result is shown: the choice is only queued for the next round (server decides); keep result and deck.
     if (state.votesRevealed) {
-      state.pendingSequenceId = (seq === (state.sequenceId || 'fib.scrum')) ? null : seq;
+      state.pendingSequenceId = (seq === (state.sequenceId || DEFAULT_SEQ)) ? null : seq;
       updateAllSeqRadiosChecked(menuSeq());
       syncSeqPendingHint();
       return;

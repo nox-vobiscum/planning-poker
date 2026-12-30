@@ -347,9 +347,9 @@ class RoomTest {
         Room r = new Room("X");
         r.setPendingSequenceId("pow2");
         assertEquals("pow2", r.getPendingSequenceId());
-        assertEquals("fib.scrum", r.getSequenceId());
+        assertEquals("fib.enh", r.getSequenceId());
 
-        r.setPendingSequenceId("fib.scrum");
+        r.setPendingSequenceId("fib.enh");
         assertNull(r.getPendingSequenceId(), "a value equal to the active sequence is not pending");
 
         r.setPendingSequenceId("tshirt");

@@ -73,7 +73,7 @@ for (const vp of viewports) {
         await expect(host.locator('#menuSeqPendingHint')).toBeVisible();
         await closeMenu(host);
         await openMenu(guest);
-        await expect(seqInput(guest, 'fib.scrum')).toBeChecked();
+        await expect(seqInput(guest, 'fib.enh')).toBeChecked();
         await expect(guest.locator('#menuSeqPendingHint')).toBeHidden();
         await closeMenu(guest);
 
@@ -109,9 +109,9 @@ for (const vp of viewports) {
         await expect(host.locator('#menuSeqPendingHint')).toBeVisible();
 
         // Pick the active sequence: queued choice is cancelled, no round starts.
-        await seqRow(host, 'fib.scrum').click();
+        await seqRow(host, 'fib.enh').click();
         await expect(host.locator('#menuSeqPendingHint')).toBeHidden();
-        await expect(seqInput(host, 'fib.scrum')).toBeChecked();
+        await expect(seqInput(host, 'fib.enh')).toBeChecked();
         await closeMenu(host);
         await expect(host.locator('#resultRow')).not.toHaveClass(/is-hidden/);
 

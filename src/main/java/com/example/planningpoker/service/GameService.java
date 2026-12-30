@@ -1447,7 +1447,7 @@ public class GameService {
     // ========================================================================
 
     private static String sanitizeSequenceId(String id) {
-        if (id == null) return "fib.scrum";
+        if (id == null) return CardSequences.DEFAULT_SEQUENCE_ID;
         String s = id.trim().toLowerCase(Locale.ROOT);
         if (s.equals("fib-scrum")) s = "fib.scrum";
         if (s.equals("fib-enh"))   s = "fib.enh";
@@ -1461,7 +1461,7 @@ public class GameService {
             case "tshirt":
                 return s;
             default:
-                return "fib.scrum";
+                return CardSequences.DEFAULT_SEQUENCE_ID;
         }
     }
 

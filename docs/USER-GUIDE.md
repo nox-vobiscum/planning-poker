@@ -30,10 +30,10 @@ Die Raumansicht zeigt Raumdaten, das aktuelle Schätzthema, die Teilnehmerliste,
 | Kartensatz | Werte |
 |---|---|
 | Fibonacci (Scrum Basic) | `1, 2, 3, 5, 8, 13, 20, 40` |
-| Fibonacci (Scrum erweitert) | `0, ½, 1, 2, 3, 5, 8, 13, 20, 40, 100, ∞` |
+| Fibonacci (Scrum erweitert), Vorgabe in neuen Räumen | `0, ½, 1, 2, 3, 5, 8, 13, 20, 40, 100, ∞` |
 | Fibonacci (mathematisch) | `0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89` |
 | Zweierpotenzen | `2, 4, 8, 16, 32, 64, 128` |
-| T-Shirt-Größen | `XXS, XS, S, M, L, XL, XXL, XXXL` |
+| T-Shirt-Größen | `XXS, XS, S, M, L, XL, XXL` |
 
 Eine `5` bedeutet in einem numerischen Satz mehr relativen Aufwand oder höhere Komplexität als eine `3`. Welche Vergleichsaufgaben dazu passen, vereinbart das Team selbst.
 

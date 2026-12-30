@@ -120,7 +120,8 @@ public final class CardSequences {
     // Sequences
     // ---------------------------------------------------------------------
 
-    public static final String DEFAULT_SEQUENCE_ID = "fib.scrum";
+    /** Deck of a new room; room.js (DEFAULT_SEQ) and the checked option in menu.html show the same one first. */
+    public static final String DEFAULT_SEQUENCE_ID = "fib.enh";
 
     /** ASCII infinity sign used by some old clients. */
     public static final String INFINITY = "\u221E"; // "∞"
@@ -133,7 +134,7 @@ public final class CardSequences {
             // Infinity appears only in the enhanced Fibonacci sequence (UI-only card, excluded from stats)
             "fib.enh",   List.of("0","½","1","2","3","5","8","13","20","40","100","♾️"),
             "pow2",      List.of("2","4","8","16","32","64","128"),
-            "tshirt",    List.of("XXS","XS","S","M","L","XL","XXL","XXXL")
+            "tshirt",    List.of("XXS","XS","S","M","L","XL","XXL")
     );
 
     public static String normalizeSequenceId(String seqId) {

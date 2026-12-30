@@ -519,7 +519,7 @@ revealCards
 #### RESET ROOM
 **Format:** `resetRoom`
 
-**Description:** Reset voting round (host-only)
+**Description:** Start the next round for the same topic (host-only): clears all votes, hides the cards and activates a pending sequence. Ignored unless a result is shown.
 
 **Example:**
 ```
@@ -536,6 +536,13 @@ resetRoom
   ]
 }
 ```
+
+---
+
+#### RESET ROOM AND CLEAR TOPIC
+**Format:** `resetRoomClearTopic`
+
+**Description:** Like `resetRoom`, and removes topic label and link in the same step (host-only). A topic changed since the reveal is kept, because it belongs to the next round. Ignored unless a result is shown.
 
 ---
 
@@ -958,6 +965,7 @@ interface RoomState {
   autoRevealEnabled: boolean;       // Auto-reveal toggle
   allowSpecials: boolean;           // Specials enabled
   topicLabel: string | null;        // Topic display text
+  topicChanged: boolean;            // Topic differs from the one at the reveal (false while voting)
   topicUrl: string | null;          // Topic link URL
   historyEnabled: boolean;          // Round history recording on/off
   history: HistoryEntry[];          // Revealed rounds, oldest first (max 100); no names, no individual votes

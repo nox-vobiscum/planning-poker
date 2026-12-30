@@ -400,11 +400,28 @@ public class GameService {
         snapshot(room, actor);
     }
 
-    public void reset(String roomCode) {
+    /** Starts the next round for the same topic. */
+    public void reset(String roomCode) { startNextRound(roomCode, false); }
+
+    /** Starts the next round without a topic (label and link of the estimated topic are removed together with the votes). */
+    public void resetAndClearTopic(String roomCode) { startNextRound(roomCode, true); }
+
+    /**
+     * Only a revealed round can be followed by a new one. A repeated or late command is ignored, so a double
+     * activation neither clears votes of the round that has just started nor removes a topic entered for it.
+     */
+    private void startNextRound(String roomCode, boolean clearTopic) {
         Room room = getOrCreateRoom(roomCode);
         String actor = null;
         synchronized (room) {
+            if (!room.areVotesRevealed()) return;
+            // A topic entered while the result is shown belongs to the next round: never remove it.
+            boolean clear = clearTopic && !room.isTopicChangedSinceReveal();
             room.reset();
+            if (clear) {
+                room.setTopicLabel(null);
+                room.setTopicUrl(null);
+            }
             Participant host = room.getHost();
             actor = (host != null ? host.getName() : null);
         }
@@ -1008,6 +1025,7 @@ public class GameService {
         payload.put("allowSpecials", room.isAllowSpecials());
 
         payload.put("topicLabel", room.getTopicLabel());
+        payload.put("topicChanged", room.isTopicChangedSinceReveal());
         payload.put("topicUrl", room.getTopicUrl());
         payload.put("historyEnabled", room.isHistoryEnabled());
         payload.put("currentHistorySeq", revealed ? room.getCurrentHistorySeq() : 0);

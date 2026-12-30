@@ -1463,6 +1463,9 @@ body.votes-revealed #cardGrid{display:none !important}
 :root .page-room .vote-actions{display:flex;justify-content:flex-start;align-items:center;gap:14px;min-height:48px}
 :root .page-room .vote-actions{margin-top:14px}
 :root .page-room .vote-actions .button{width:auto;margin:0;padding:0 22px;font-weight:600}
+:root .page-room .vote-actions .button[hidden]{display:none}
+/* Same or new topic: two equal buttons, stacked on phones */
+:root .page-room .vote-actions.has-topic-choice .button{flex:1 1 0;max-width:300px;padding:0 10px}
 .voted-count{font-size:.84rem;font-weight:600;color:var(--text-dim);font-variant-numeric:tabular-nums}
 .voted-count.is-partial{color:var(--warn)}
 :root[data-theme="light"] .voted-count.is-partial{color:#8a5a00}
@@ -1581,7 +1584,12 @@ body.votes-revealed #cardGrid{display:none !important}
   :root .page-room .vote-actions{margin-top:0;padding-bottom:8px;gap:12px}
   :root .page-room .vote-actions .button{height:42px;padding:0 20px}
   :root .page-room #revealButton,:root .page-room #resetButton{width:auto;box-shadow:none}
-  :root .page-room #resetButton{flex:1;justify-content:center}
+  :root .page-room .vote-actions:not(.has-topic-choice) #resetButton{flex:1;justify-content:center}
+  :root .page-room .vote-actions.has-topic-choice .button{max-width:none;padding:0 10px}
+  @media (max-width:600px){
+    :root .page-room .vote-actions.has-topic-choice{flex-direction:column;align-items:stretch;gap:12px}
+    :root .page-room .vote-actions.has-topic-choice .button{flex:none;width:100%;max-width:none;height:46px}
+  }
   .your-vote{flex-direction:column;align-items:flex-end;gap:0;font-size:.74rem;line-height:1.15}
   /* Card row: large tappable cards; the card width is derived so that about half of the next card peeks in
      at the right edge (n full cards + half a card fit into the row), which signals the sideways scroll. */

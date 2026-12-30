@@ -1405,6 +1405,7 @@ html.menu-scroll-locked, .menu-scroll-locked body{overflow:hidden}
 .history-export[hidden],.history-banner[hidden],.history-empty[hidden],.history-export-btn[hidden],.history-export-hint[hidden]{display:none}
 .history-format{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--ui-surface-border);border-radius:10px;font-size:.86rem}
 .history-format small{display:block;color:var(--text-dim);font-size:.72rem}
+#historyDownloadBtn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}
 .history-export>small{color:var(--text-dim);font-size:.7rem}
 .history-banner{margin:0 12px 8px;padding:9px 11px;border-radius:10px;font-size:.76rem;background:color-mix(in srgb,var(--warn) 13%,var(--panel));border:1px solid color-mix(in srgb,var(--warn) 40%,var(--ui-surface-border))}
 .history-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:60px 30px;color:var(--text-dim);font-size:.84rem;flex:1;justify-content:center}
@@ -1695,8 +1696,10 @@ body.votes-revealed #cardGrid{display:none !important}
   .room-chip[data-state="quick"] .room-chip-perm{display:none}
   .room-chip-details:not([hidden]){
     display:block;position:absolute;z-index:1050;top:60px;left:16px;right:16px;padding:14px 16px;
-    border:1px solid var(--ui-surface-border);border-radius:var(--ui-panel-radius);background:var(--ui-surface-raised);box-shadow:var(--ui-shadow-md);
+    border:1px solid color-mix(in srgb,var(--text) 30%,var(--panel));border-radius:var(--ui-panel-radius);background:color-mix(in srgb,var(--panel-2) 96%,var(--text) 4%);box-shadow:0 14px 36px rgba(0,0,0,.5);
   }
+  :root[data-theme="light"] .room-chip-details:not([hidden]){background:#fff;box-shadow:0 14px 36px rgba(15,23,42,.24)}
+  @media (prefers-color-scheme:light){:root:not([data-theme]) .room-chip-details:not([hidden]){background:#fff;box-shadow:0 14px 36px rgba(15,23,42,.24)}}
   .room-chip-details dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;margin:0;font-size:.9rem;line-height:1.4}
   .room-chip-details .room-id{font-size:inherit;font-weight:650;line-height:inherit}
   .room-chip-details dt{color:var(--text-dim)}

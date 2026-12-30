@@ -167,7 +167,7 @@ The UI is delivered (see CHANGELOG and ARCHITECTURE, "Frontend"). Deliberately s
 
 ---
 
-## [P2] Explicit topic choice when starting a new round ✅ (implemented locally 2026-12-30, not released)
+## [P2] Explicit topic choice when starting a new round ✅ (released in PR #64)
 **Goal:** Prevent several estimation rounds from being attributed to the same topic by accident, which distorts the history.
 
 **Previous behavior:** The host's single reset action started a new round and kept the topic, so a forgotten topic silently collected further rounds.

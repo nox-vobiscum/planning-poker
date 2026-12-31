@@ -1,7 +1,7 @@
 /*!
  * QR Code generator for JavaScript
  * Based on Kazuhiko Arase's MIT-licensed "qrcode-generator".
- * Wrapped to expose a tiny API: window.SimpleQR.drawTo(canvas, text, { size, margin, ecl })
+ * Wrapped to expose a tiny API: window.SimpleQR.drawTo(canvas, text, { cell, quiet, ecl })
  * No external dependencies. Works offline.
  *
  * CorrectLevel:  L=1, M=0, Q=3, H=2  (kept for compatibility with original)
@@ -14,7 +14,7 @@
    * with the public factory function qrcode(typeNumber, errorCorrectLevel).
    * The implementation below is a compact (non-minified) build that supports:
    *  - Byte mode (fits URLs perfectly)
-   *  - All versions (1..40)
+   *  - Versions 1..10 (up to 213 characters at level M)
    *  - All ECC levels (L/M/Q/H)
    *  - Proper block interleaving + RS error correction
    *  - Module placement + masking + BCH format/version info
@@ -80,32 +80,23 @@
 
   //--- RS generator cache
   var QRRSBlock = {
-    // [totalCodewords, dataCodewords] x blocks per version/ECC table
-    // Format: [ecLevel][version] = [{totalCount, dataCount}, ... blocks]
-    // This table is adapted from the QR spec (Model 2). Only what's needed at runtime is kept.
-    RS_BLOCK_TABLE: (function () {
-      // prettier-ignore
-      return [
-        // L
-        [[1,19,7],[1,34,10],[1,55,15],[1,80,20],[1,108,26],[2,68,18],[2,78,20],[2,97,24],[2,116,30],[2,68,18],[4,81,20],[2,92,24],[4,107,26],[3,115,30],[5,87,22],[5,98,24],[1,107,28],[5,120,30],[3,113,28],[3,135,35],[4,144,35],[2,139,28],[4,146,34],[6,86,26],[8,101,30],[10,117,34],[8,138,38],[3,156,45],[7,136,42],[5,150,46],[13,150,46],[17,122,36],[17,147,43],[13,146,44],[12,151,46],[6,151,46],[17,152,46],[4,152,46],[20,147,43],[19,148,44]],
-        // M
-        [[1,16,10],[1,28,16],[1,44,26],[2,32,18],[2,43,24],[4,27,16],[2,37,22],[4,31,20],[4,36,24],[4,43,26],[4,50,28],[4,60,32],[4,72,36],[4,80,40],[6,48,28],[6,50,30],[6,56,32],[6,60,34],[6,66,36],[7,70,38],[8,84,42],[8,88,44],[9,96,46],[10,100,48],[12,112,50],[12,120,54],[12,130,58],[12,150,64],[12,160,64],[12,170,68],[17,170,68],[16,170,68],[13,170,68],[13,170,68],[13,170,68],[12,170,68],[15,170,68],[15,170,68],[15,170,68],[15,170,68]],
-        // Q
-        [[1,13,13],[1,22,22],[2,17,18],[2,24,26],[2,32,18],[4,19,24],[2,24,18],[4,22,22],[4,26,20],[6,26,24],[3,42,26],[7,36,28],[5,44,26],[4,48,28],[7,42,26],[10,36,28],[9,43,26],[10,46,28],[10,50,26],[10,54,28],[9,60,28],[19,46,28],[16,53,28],[16,54,28],[19,59,28],[18,62,28],[21,63,28],[20,69,28],[23,66,28],[23,67,28],[19,74,28],[19,75,28],[19,74,28],[19,75,28],[19,74,28],[19,75,28],[19,74,28],[19,75,28],[19,74,28],[19,75,28]],
-        // H
-        [[1,9,17],[1,16,28],[2,13,22],[4,9,16],[2,11,22],[4,15,28],[4,13,26],[5,14,26],[4,18,26],[6,16,26],[7,18,26],[10,20,28],[8,20,28],[12,21,28],[11,24,28],[11,24,28],[19,30,28],[14,28,28],[16,28,28],[18,26,26],[16,30,28],[19,28,28],[21,30,30],[25,30,30],[25,30,30],[25,30,30],[25,30,30],[32,30,30],[32,30,30],[32,30,30],[32,30,30],[32,30,30],[32,30,30],[32,30,30],[32,30,30],[32,30,30],[32,30,30],[32,30,30],[32,30,30],[32,30,30]]
-      ];
-    })(),
+    // Block groups per level (L, M, Q, H) and version (1..10): [count, total codewords, data codewords, ...].
+    // From the QR specification (ISO/IEC 18004). Version 10 holds 213 characters at level M.
+    // prettier-ignore
+    RS_BLOCK_TABLE: [
+     [[1,26,19],[1,44,34],[1,70,55],[1,100,80],[1,134,108],[2,86,68],[2,98,78],[2,121,97],[2,146,116],[2,86,68,2,87,69]],
+     [[1,26,16],[1,44,28],[1,70,44],[2,50,32],[2,67,43],[4,43,27],[4,49,31],[2,60,38,2,61,39],[3,58,36,2,59,37],[4,69,43,1,70,44]],
+     [[1,26,13],[1,44,22],[2,35,17],[2,50,24],[2,33,15,2,34,16],[4,43,19],[2,32,14,4,33,15],[4,40,18,2,41,19],[4,36,16,4,37,17],[6,43,19,2,44,20]],
+     [[1,26,9],[1,44,16],[2,35,13],[4,25,9],[2,33,11,2,34,12],[4,43,15],[4,39,13,1,40,14],[4,40,14,2,41,15],[4,36,12,4,37,13],[6,43,15,2,44,16]]],
     getRSBlocks: function (typeNumber, errorCorrectLevel) {
       var eclIndex = { L:0, M:1, Q:2, H:3 }[errorCorrectLevel];
       if (eclIndex == null) throw new Error("bad ecl");
       var list = [];
       var rsdef = QRRSBlock.RS_BLOCK_TABLE[eclIndex][typeNumber - 1];
       if (!rsdef) throw new Error("bad typeNumber/ecl");
-      // rsdef items are [blocks, total, data] patterns; some entries are simplified here as single pattern
-      // Expand to blocks
-      var blocks = rsdef[0], total = rsdef[1], data = rsdef[2];
-      for (var i = 0; i < blocks; i++) list.push({ totalCount: total, dataCount: data });
+      for (var g = 0; g < rsdef.length; g += 3) {
+        for (var i = 0; i < rsdef[g]; i++) list.push({ totalCount: rsdef[g + 1], dataCount: rsdef[g + 2] });
+      }
       return list;
     }
   };
@@ -157,6 +148,7 @@
       this.setupPositionProbePattern(0, 0);
       this.setupPositionProbePattern(this.moduleCount - 7, 0);
       this.setupPositionProbePattern(0, this.moduleCount - 7);
+      this.setupAlignment();
       this.setupTimingPattern();
       this.setupTypeInfo(false, 0);
       if (this.typeNumber >= 7) this.setupTypeNumber(false);
@@ -165,7 +157,7 @@
       this.mapData(data, 0);
       // Mask selection: try all, choose lowest penalty
       var bestMatrix = this.modules.map(function (row) { return row.slice(); });
-      var bestScore = this.getLostPoint(this.modules);
+      var bestScore = this.getLostPoint(this.modules), bestMask = 0;
       for (var mask = 1; mask <= 7; mask++) {
         // reset and map again
         this.modules = new Array(this.moduleCount);
@@ -173,15 +165,16 @@
         this.setupPositionProbePattern(0, 0);
         this.setupPositionProbePattern(this.moduleCount - 7, 0);
         this.setupPositionProbePattern(0, this.moduleCount - 7);
+        this.setupAlignment();
         this.setupTimingPattern();
         this.setupTypeInfo(false, mask);
         if (this.typeNumber >= 7) this.setupTypeNumber(false);
         this.mapData(data, mask);
         var score = this.getLostPoint(this.modules);
-        if (score < bestScore) { bestScore = score; bestMatrix = this.modules.map(function (row) { return row.slice(); }); }
+        if (score < bestScore) { bestScore = score; bestMask = mask; bestMatrix = this.modules.map(function (row) { return row.slice(); }); }
       }
       this.modules = bestMatrix;
-      this.setupTypeInfo(true); if (this.typeNumber >= 7) this.setupTypeNumber(true);
+      this.setupTypeInfo(true, bestMask); if (this.typeNumber >= 7) this.setupTypeNumber(true);
     },
 
     setupPositionProbePattern: function (row, col) {
@@ -197,17 +190,26 @@
       }
     },
 
+    setupAlignment: function () {
+      var pos = QRUtil.PATTERN_POSITION_TABLE[this.typeNumber - 1] || [];
+      for (var i = 0; i < pos.length; i++) for (var j = 0; j < pos.length; j++) {
+        if (this.modules[pos[i]][pos[j]] != null) continue;
+        for (var r = -2; r <= 2; r++) for (var c = -2; c <= 2; c++)
+          this.modules[pos[i] + r][pos[j] + c] = Math.max(Math.abs(r), Math.abs(c)) !== 1;
+      }
+    },
+
     setupTimingPattern: function () {
       for (var r = 8; r < this.moduleCount - 8; r++) {
-        this.modules[r][6] = (r % 2 === 0);
-        this.modules[6][r] = (r % 2 === 0);
+        if (this.modules[r][6] == null) this.modules[r][6] = (r % 2 === 0);
+        if (this.modules[6][r] == null) this.modules[6][r] = (r % 2 === 0);
       }
     },
 
     setupTypeNumber: function (finalize) {
       var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
       for (var i = 0; i < 18; i++) {
-        var mod = (!finalize ? null : ((bits >> i) & 1) === 1);
+        var mod = (!finalize ? false : ((bits >> i) & 1) === 1);
         this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
         this.modules[i % 3 + this.moduleCount - 8 - 3][Math.floor(i / 3)] = mod;
       }
@@ -217,16 +219,15 @@
       var data = (QRErrorCorrectLevel[this.errorCorrectLevel] << 3) | (maskPattern || 0);
       var bits = QRUtil.getBCHTypeInfo(data);
       for (var i = 0; i < 15; i++) {
-        var mod = (!finalize ? null : ((bits >> i) & 1) === 1);
+        var mod = (!finalize ? false : ((bits >> i) & 1) === 1);
         // vertical
         if (i < 6) this.modules[i][8] = mod;
         else if (i < 8) this.modules[i + 1][8] = mod;
         else this.modules[this.moduleCount - 15 + i][8] = mod;
         // horizontal
-        var j = 14 - i;
-        if (j < 8) this.modules[8][j] = mod;
-        else if (j < 9) this.modules[8][j + 1] = mod;
-        else this.modules[8][this.moduleCount - 15 + j] = mod;
+        if (i < 8) this.modules[8][this.moduleCount - 1 - i] = mod;
+        else if (i < 9) this.modules[8][15 - i] = mod;
+        else this.modules[8][14 - i] = mod;
       }
       // Dark module
       this.modules[this.moduleCount - 8][8] = true;
@@ -265,6 +266,8 @@
       var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
       var totalDataCount = 0;
       for (var i = 0; i < rsBlocks.length; i++) totalDataCount += rsBlocks[i].dataCount;
+      // drawTo() tries the next version when the text does not fit
+      if (buffer.length > totalDataCount * 8) throw new Error("too long");
       // Add terminator
       if (buffer.length + 4 <= totalDataCount * 8) buffer.put(0, 4);
       // pad to byte
@@ -363,9 +366,8 @@
 
   var QRUtil = {
     PATTERN_POSITION_TABLE: (function () {
-      // Alignment pattern positions per version (0-indexed). Short table (1..40).
+      // Alignment pattern positions per version (index 0 = version 1), up to version 10.
       var table = [[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54]];
-      // Fill quickly (we only need up to ~10 for URLs; keep compact for size)
       return table;
     })(),
     getBCHTypeInfo: function (data) {
@@ -423,40 +425,35 @@
    * ======================================================================= */
   var SimpleQR = {
     /**
-     * Draw a QR code to an existing <canvas>.
+     * Draw a QR code to an existing <canvas>. Text is written byte by byte, so pass ASCII (URLs are).
+     * Throws when the text does not fit into version 10.
      * @param {HTMLCanvasElement} canvas
      * @param {string} text
-     * @param {{size?:number, margin?:number, ecl?:'L'|'M'|'Q'|'H'}} [opts]
+     * @param {{cell?:number, quiet?:number, ecl?:'L'|'M'|'Q'|'H'}} [opts] cell: pixels per module;
+     *   quiet: light border in modules (scanners need 4)
      */
     drawTo: function (canvas, text, opts) {
       opts = opts || {};
-      var size   = Math.max(64, +opts.size || 320);
-      var margin = (opts.margin == null ? 8 : +opts.margin|0);
-      var ecl    = (opts.ecl || 'Q').toUpperCase();
-      if (!/^[LMQH]$/.test(ecl)) ecl = 'Q';
+      var cell  = Math.max(1, Math.floor(+opts.cell || 8));
+      var quiet = opts.quiet == null ? 4 : Math.max(0, Math.floor(+opts.quiet));
+      var ecl   = (opts.ecl || 'M').toUpperCase();
+      if (!/^[LMQH]$/.test(ecl)) ecl = 'M';
 
       // Pick smallest typeNumber that fits
-      var type = 1, made = null;
-      for (type = 1; type <= 10; type++) {
+      var made = null;
+      for (var type = 1; type <= 10 && !made; type++) {
         try {
           var qr = qrcode(type, ecl);
           qr.addData(text);
           qr.make();
           made = qr;
-          break;
-        } catch (e) {
-          made = null;
-        }
+        } catch (e) { /* too long for this version */ }
       }
-      if (!made) { // fallback to a larger fixed version
-        type = 10;
-        made = qrcode(type, ecl); made.addData(text); made.make();
-      }
+      if (!made) throw new Error('text too long for a QR code');
 
-      var count = made.getModuleCount();
-      var total = size;
-      var cell  = Math.floor((total - margin*2) / count);
-      var qrSize = cell * count + margin*2;
+      var count  = made.getModuleCount();
+      var margin = quiet * cell;
+      var qrSize = cell * count + margin * 2;
 
       canvas.width  = qrSize;
       canvas.height = qrSize;

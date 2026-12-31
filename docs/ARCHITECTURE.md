@@ -305,7 +305,8 @@ Without the feature flag no persistence bean exists and the game behaves exactly
    - Menu open/close
    
 4. **qr.js**
-   - QR code generation for room invites
+   - QR code generation for the share dialog, in the browser (byte mode, versions 1 to 10, up to 213 characters at level M)
+   - `tests/qr-code.spec.ts` reads the codes back with an independent reader (`tests/utils/qr-reader.ts`)
    
 5. **invite-name-check.js**
    - Name availability pre-check
@@ -315,6 +316,14 @@ Without the feature flag no persistence bean exists and the game behaves exactly
    
 7. **specials-bridge.js**
    - Bridge between menu and room for specials
+
+8. **dialog.js** (`PPDialog`)
+   - Dialog shell of the room page (`#ppDialog`): focus trap, Escape, backdrop, inert background, focus return
+   - Rendered in every room; used by `share-dialog.js` and `persistent-room.js`
+
+9. **share-dialog.js**
+   - "Share room": link, QR code, copy, `navigator.share` on touch devices. Works with the permanent-rooms flag off
+   - Asks `PPRoomPin` (`persistent-room.js`, absent with the flag off) for the role and the PIN. The PIN is added only while "With PIN" is chosen, which is never remembered, and only to the link and the code
 
 #### 2.3 Styling
 
@@ -631,7 +640,7 @@ markup and scripts otherwise, so a disabled server sends exactly the old pages.
 |-------|------|
 | `templates/fragments/persistent.html` | All new markup in one place: landing tabs and permanent card, invite PIN block, shared `<template>`s (state view, recovery step, PIN prompt, make-permanent, recovery-code prompt), dialog shell, room banners, menu groups `menuInvite` and `menuPermanent`. |
 | `static/js/persistent-rooms.js` | `window.PPPersist`: REST client for `/api/persistent-rooms` (join polls `202 loading`), join-grant and PIN stores, error texts, lock countdown, recovery step. Also runs the landing flow (Quick \| Permanent, open, create) and the invite page flow. Loaded on index, invite and room. |
-| `static/js/persistent-room.js` | Room page only: chip (lock, status pill), banners, menu rows, dialogs (make permanent, change PIN, new recovery code, delete, PIN prompt, waking up). Driven by the `persistence` object of each `voteUpdate`. |
+| `static/js/persistent-room.js` | Room page only: chip (lock, status pill), banners, menu rows, dialogs (make permanent, change PIN, new recovery code, delete, PIN prompt, waking up; shell in `dialog.js`). Driven by the `persistence` object of each `voteUpdate`. |
 | `room.js` (small hooks) | Adds `joinGrant` to `newJoin`, turns `identityError` `pinRequired` / `storeUnavailable` into the DOM event `pp:join-blocked`, dispatches `pp:room-state` after each `voteUpdate`, and exposes the narrow `window.PPRoom` bridge (`code`, `isHost`, `credential`, `toast`, `reconnect`). |
 
 Data handling:
@@ -643,15 +652,15 @@ Data handling:
   again has new identities; the proof then fails with `invalid`, the invite page opens and joins again with a remembered PIN.
 - "Remember on this device" stores the PIN in `localStorage` (`pp-pin:<code>`), opt-in per join and removable
   (a wrong remembered PIN is dropped). The PIN of a room created or promoted in this tab is kept in `sessionStorage`
-  (`pp-pin-session:<code>`) so the host can copy "invite with PIN" without typing it again.
+  (`pp-pin-session:<code>`) so the host can share the link with PIN without typing it again.
 - The recovery code is shown once. Until the host ticks "I saved it" it sits in `sessionStorage`
   (`pp-recovery-pending:<code>`): the menu then shows "Save your recovery code" and keeps Change PIN, New recovery code and
   Delete disabled. Export needs no recovery code and stays open. Closing the tab with a pending code loses it.
 - No page uses analytics or contacts another provider (`tests/analytics.spec.ts`); the privacy page promises this.
 
-Phones (up to 600 px): `#roomChip` in the header replaces the `.main-info` bar (with its copy-link button) and the menu
-shows the **Invite** group (`#ppMenuInvite`, independent of the feature flag, wired in `room.js`) at the top: copy link, and for the host of a permanent room copy link
-with PIN (asks for the PIN once when this browser does not know it). Desktop keeps the button; the group is hidden
+Phones (up to 600 px): `#roomChip` in the header replaces the `.main-info` bar (with its share button) and the menu
+shows the **Invite** group (`#ppMenuInvite`, independent of the feature flag, wired in `share-dialog.js`) at the top with one entry, "Share room …". It
+opens the share dialog, where the host of a permanent room can choose "With PIN" (asks for the PIN once when this browser does not know it). Desktop keeps the button; the group is hidden
 there. To move the group, move the one `th:replace` line for `menuInvite` in `fragments/menu.html`.
 
 ---

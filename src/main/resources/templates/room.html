@@ -37,9 +37,9 @@
             <button id="copyRoomLink"
                     class="icon-button"
                     type="button"
-                    th:attr="aria-label=#{invite.copyLink},title=#{invite.copyLink}"
-                    data-i18n-attr="aria-label:invite.copyLink;title:invite.copyLink"
-                    aria-live="polite"><svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-share"/></svg></button>
+                    aria-haspopup="dialog"
+                    th:attr="aria-label=#{share.title},title=#{share.title}"
+                    data-i18n-attr="aria-label:share.title;title:share.title"><svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-share"/></svg></button>
           </div>
         </dd>
       </div>
@@ -129,10 +129,9 @@
       <!-- Actions (host): we toggle only buttons, never the container -->
       <div class="vote-actions">
         <button type="button" id="revealButton" class="button" hidden
-                th:text="#{button.reveal}" data-i18n="button.reveal"
                 th:attr="title=#{button.reveal},aria-label=#{button.reveal}"
                 data-i18n-attr="title:button.reveal;aria-label:button.reveal"
-                onclick="revealCards()"></button>
+                onclick="revealCards()"><span class="label-wide" th:text="#{button.reveal}" data-i18n="button.reveal">Reveal cards</span><span class="label-short" th:text="#{button.reveal.short}" data-i18n="button.reveal.short">Reveal</span></button>
 
         <button type="button" id="resetButton" class="button" hidden
                 th:text="#{button.reset}" data-i18n="button.reset"
@@ -146,7 +145,7 @@
                 data-i18n-attr="title:button.reset.newTopic.hint"
                 onclick="resetRoomClearTopic()"></button>
 
-        <span id="waitingHint" class="waiting-hint" hidden th:text="#{vote.waitingHost}" data-i18n="vote.waitingHost">Waiting for the host to reveal</span>
+        <span id="waitingHint" class="waiting-hint" hidden><span class="label-wide" th:text="#{vote.waitingHost}" data-i18n="vote.waitingHost">Waiting for the host to reveal</span><span class="label-short" th:text="#{vote.waitingHost.short}" data-i18n="vote.waitingHost.short">Host reveals</span></span>
         <span id="votedHint" class="voted-count" hidden></span>
         <span id="yourVote" class="your-vote" hidden>
           <small th:text="#{vote.yours}" data-i18n="vote.yours">Your vote</small> <b id="yourVoteValue"></b>
@@ -249,14 +248,18 @@
 
   </div>
 
-  <div th:replace="~{fragments/persistent :: dialogShell}"></div>
+  <div th:replace="~{fragments/share :: dialogShell}"></div>
+  <template th:replace="~{fragments/share :: shareTemplate}"></template>
   <div th:replace="~{fragments/persistent :: templates}"></div>
   <script defer th:src="@{/js/identity.js?v=4}"></script>
   <!-- Room connector (bump v-param if clients cache JS) -->
-  <script defer th:src="@{/js/room.js?v=85}"
+  <script defer th:src="@{/js/room.js?v=86}"
           th:attr="data-participant=${participantName},data-room=${roomCode}"></script>
+  <script defer th:src="@{/js/dialog.js?v=1}"></script>
   <script th:if="${persist}" defer th:src="@{/js/persistent-rooms.js?v=3}"></script>
-  <script th:if="${persist}" defer th:src="@{/js/persistent-room.js?v=4}"></script>
+  <script th:if="${persist}" defer th:src="@{/js/persistent-room.js?v=5}"></script>
+  <script defer th:src="@{/js/qr.js?v=1}"></script>
+  <script defer th:src="@{/js/share-dialog.js?v=1}"></script>
 
   <div th:replace="~{fragments/footer :: footer}"></div>
 </body>

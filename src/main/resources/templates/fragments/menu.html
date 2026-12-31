@@ -9,8 +9,8 @@
          th:attr="aria-label=#{menu.settings}" data-i18n-attr="aria-label:menu.settings"
          aria-label="Settings" tabindex="-1">
 
-      <!-- Invite group (phones; the copy-link button leaves the room chip there). Self-contained: move this line to relocate it. -->
-      <th:block th:if="${showRoom}"><div th:replace="~{fragments/persistent :: menuInvite}"></div></th:block>
+      <!-- Invite group (phones; the share button leaves the room chip there). Self-contained: move this line to relocate it. -->
+      <th:block th:if="${showRoom}"><div th:replace="~{fragments/share :: menuInvite}"></div></th:block>
 
       <div class="menu-preferences">
         <!-- Reuse the language adapter in the menu. -->

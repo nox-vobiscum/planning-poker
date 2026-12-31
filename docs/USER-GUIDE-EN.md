@@ -5,7 +5,7 @@ This guide describes the current behavior of [planning-poker.at](https://plannin
 ## Quick start
 
 1. Choose "Create room" on the start page and enter your name. A room name is optional; the room gets a 5-character room ID automatically (for example `K7M2P`). To join an existing room, choose "Join room" and enter its ID; upper or lower case does not matter.
-2. As host, use the share button beside the room name (in the menu on phones) to share an invitation. You can change the room name in the menu at any time; the ID stays the same.
+2. Open “Share room” with the share button next to the room name (on a phone in the menu). There you copy the invitation link, show the QR code or, on a phone, send the link directly. Permanent rooms start with “Without PIN”; only the host can choose “With PIN”. You can change the room name in the menu at any time; the ID stays the same.
 3. Configure the estimation topic, deck, special cards and automatic reveal as needed.
 4. Everyone currently participating selects a card privately. A selection can be changed until reveal.
 5. The host reveals the cards and starts a new round after the discussion.

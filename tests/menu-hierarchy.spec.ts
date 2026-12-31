@@ -66,7 +66,7 @@ for (const width of [320, 768, 1280]) {
       if (id) focusOrder.push(id);
       if (id === 'closeRoomBtn') break;
     }
-    const expected = [...(permanent && width <= 600 ? ['ppMenuCopyInvite'] : []), 'menuLangDE', 'themeLight', 'menuAutoRevealToggle', 'menuParticipationToggle', 'closeRoomBtn'];
+    const expected = [...(permanent && width <= 600 ? ['ppMenuShare'] : []), 'menuLangDE', 'themeLight', 'menuAutoRevealToggle', 'menuParticipationToggle', 'closeRoomBtn'];
     let previous = -1;
     for (const id of expected) {
       const index = focusOrder.indexOf(id);

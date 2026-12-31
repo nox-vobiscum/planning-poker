@@ -1,0 +1,53 @@
+<!-- Sharing a room: menu entry (phones), dialog shell and dialog content. Independent of the permanent-rooms flag. -->
+
+<!-- Menu: Invite group. One self-contained block (phones only) so it can be moved without changes elsewhere. -->
+<div th:fragment="menuInvite" id="ppMenuInvite" class="menu-section menu-section--invite" role="group" aria-labelledby="ppMenuInviteHeading">
+  <h4 id="ppMenuInviteHeading" class="section-title menu-label" th:text="#{menu.invite.title}" data-i18n="menu.invite.title">Invite</h4>
+  <button type="button" id="ppMenuShare" class="menu-item pp-menu-row" aria-haspopup="dialog">
+    <span class="mi-icon" aria-hidden="true"><svg class="pp-status-icon"><use href="#pp-icon-share"/></svg></span>
+    <span class="pp-menu-text"><strong th:text="#{menu.invite.share}" data-i18n="menu.invite.share">Share room …</strong>
+      <small th:text="#{menu.invite.share.sub}" data-i18n="menu.invite.share.sub">Link, QR code or send directly</small></span>
+  </button>
+</div>
+
+<!-- Room page: dialog shell (dialog.js), also used by the permanent-room dialogs -->
+<div th:fragment="dialogShell" id="ppDialog" class="pp-dialog-overlay" hidden>
+  <div class="pp-dialog-backdrop"></div>
+  <div class="pp-dialog" role="dialog" aria-modal="true" tabindex="-1"></div>
+</div>
+
+<!-- Content of the share dialog, cloned by share-dialog.js -->
+<template th:fragment="shareTemplate" id="shareTpl">
+  <div class="share">
+    <div class="share-head">
+      <h2 class="pp-title"><svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-share"/></svg>
+        <span th:text="#{share.title}" data-i18n="share.title">Share room</span></h2>
+      <button type="button" class="icon-button share-close" data-share="close" th:attr="title=#{share.close},aria-label=#{share.close}"
+              data-i18n-attr="title:share.close;aria-label:share.close" title="Close" aria-label="Close">
+        <svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-cancel"/></svg></button>
+    </div>
+    <p class="share-room"><b data-share="name"></b><span th:text="#{label.roomId}" data-i18n="label.roomId">Room ID</span> <span data-share="code"></span></p>
+    <div class="share-main">
+      <figure class="share-qr" data-share="figure">
+        <canvas data-share="qr" role="img" th:attr="aria-label=#{share.qr.label}" data-i18n-attr="aria-label:share.qr.label" aria-label="QR code with the invitation link"></canvas>
+        <figcaption th:text="#{share.qr.caption}" data-i18n="share.qr.caption">Scan with the phone camera</figcaption>
+      </figure>
+      <div class="share-side">
+        <div class="pp-subtabs" role="group" data-share="pin" hidden th:attr="aria-label=#{share.pin.group}" data-i18n-attr="aria-label:share.pin.group" aria-label="PIN in the link and QR code">
+          <button type="button" class="pp-subtab" data-share="without" aria-pressed="true" th:text="#{share.pin.without}" data-i18n="share.pin.without">Without PIN</button>
+          <button type="button" class="pp-subtab" data-share="with" aria-pressed="false"><svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-lock"/></svg>
+            <span th:text="#{share.pin.with}" data-i18n="share.pin.with">With PIN</span></button>
+        </div>
+        <p class="pp-hint" data-share="hint"></p>
+        <code class="share-link" data-share="link"></code>
+        <div class="share-actions">
+          <button type="button" class="button share-copy" data-share="copy"><svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-copy"/></svg>
+            <span data-share="copyText"></span></button>
+          <button type="button" class="button pp-ghost" data-share="send" hidden><svg class="pp-status-icon" aria-hidden="true"><use href="#pp-icon-share"/></svg>
+            <span th:text="#{share.send}" data-i18n="share.send">Send via …</span></button>
+        </div>
+        <span class="pp-sr" role="status" data-share="status"></span>
+      </div>
+    </div>
+  </div>
+</template>

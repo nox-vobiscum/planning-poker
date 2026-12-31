@@ -980,7 +980,11 @@
     if (!participantMenu) return;
     const { menu } = participantMenu;
     menu.classList.remove('opens-up');
-    if (menu.getBoundingClientRect().bottom > window.innerHeight - 12) menu.classList.add('opens-up');
+    // Phones held sideways have the list next to a fixed dock, which covers the lower edge.
+    const dock = $('.vote-dock');
+    const docked = dock && !dock.hidden && getComputedStyle(dock).position === 'fixed';
+    const limit = docked ? dock.getBoundingClientRect().top : window.innerHeight;
+    if (menu.getBoundingClientRect().bottom > limit - 12) menu.classList.add('opens-up');
   }
 
   function participantActionIcon(action) {
@@ -1567,7 +1571,13 @@
     const c = voteCounts();
     const open = !state.votesRevealed;
     const hint = $('#votedHint');
-    if (hint) { hint.textContent = votedText(c); hint.hidden = !open || !c.eligible.length; }
+    if (hint) {
+      const text = votedText(c), cutAt = text.lastIndexOf(' '); // landscape phones set the count above the word
+      const count = document.createElement('b');
+      count.textContent = text.slice(0, cutAt);
+      hint.replaceChildren(count, text.slice(cutAt));
+      hint.hidden = !open || !c.eligible.length;
+    }
     const waiting = $('#waitingHint');
     if (waiting) waiting.hidden = !(open && state._hostKnown && !state.isHost);
     const mine = $('#yourVote');
@@ -2524,7 +2534,6 @@
     window.PPRoomReturn?.clear(state.roomCode, state.youName);
     location.assign('/');
   }
-  function inviteUrl() { return location.origin + '/invite?roomCode=' + encodeURIComponent(state.roomCode); }
   async function copyText(text) {
     try { await navigator.clipboard.writeText(text); return true; }
     catch {
@@ -2542,32 +2551,6 @@
     }
   }
   $('#connectionReload')?.addEventListener('click', function () { location.reload(); });
-  function bindCopyLink() {
-    // Phones: the menu's Invite group is the only place to copy the link.
-    $('#ppMenuCopyInvite')?.addEventListener('click', async function () {
-      showToast(await copyText(inviteUrl())
-        ? t('copy.ok', isDe() ? 'Link kopiert' : 'Link copied')
-        : t('copy.fail', isDe() ? 'Kopieren fehlgeschlagen' : 'Copy failed'));
-    });
-    const candidates = ['#copyRoomLink','#copyRoomLinkBtn','#copyRoomBtn','.room-with-actions .icon-button','.main-info .icon-button']
-      .map(function (sel) { return $(sel); }).filter(Boolean);
-    const btn = candidates[0]; if (!btn) return;
-
-    const okMsg   = t('copy.ok',   isDe() ? 'Link kopiert' : 'Link copied');
-    const failMsg = t('copy.fail', isDe() ? 'Kopieren fehlgeschlagen' : 'Copy failed');
-
-    async function handle() {
-      const ok = await copyText(inviteUrl());
-      const prev = btn.getAttribute('title');
-      btn.setAttribute('title', ok ? okMsg : failMsg);
-      btn.setAttribute('aria-label', ok ? okMsg : failMsg);
-      showToast(ok ? okMsg : failMsg);
-      if (prev != null) setTimeout(function () { btn.setAttribute('title', prev); }, 2200);
-      else setTimeout(function () { btn.removeAttribute('title'); }, 2200);
-    }
-    btn.addEventListener('click', function (e) { if (e.preventDefault) e.preventDefault(); handle(); });
-    btn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { if (e.preventDefault) e.preventDefault(); handle(); } });
-  }
 
   /*** ---------- Menu & lifecycle events ---------- ***/
 
@@ -2910,7 +2893,6 @@
   }
 
   function wireOnce() {
-    bindCopyLink();
     wireMenuEvents();
     wireSequenceRadios();
     wireMenuTogglesDom();
@@ -3080,6 +3062,8 @@
     isHost: function () { return !!state.isHost; },
     hostKnown: function () { return !!state._hostKnown; },
     credential: function () { return identityCredential; },
+    name: function () { return state.roomName; },
+    copyText: copyText,
     toast: showToast,
     // Retry the blocked join once the PIN was verified (or the storage is back).
     reconnect: function () {

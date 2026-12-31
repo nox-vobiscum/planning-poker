@@ -1608,7 +1608,7 @@ body.votes-revealed #cardGrid{display:none !important}
     padding:10px 14px max(12px,env(safe-area-inset-bottom));background:var(--panel);
     border-top:1px solid var(--ui-surface-border);box-shadow:0 -10px 28px rgba(0,0,0,.28);
   }
-  .vote-dock[hidden]{display:none}
+  :root .page-room .vote-dock[hidden]{display:none}
   :root .page-room .vote-actions{margin-top:0;padding-bottom:8px;gap:12px}
   :root .page-room .vote-actions .button{height:42px;padding:0 20px}
   :root .page-room #revealButton,:root .page-room #resetButton{width:auto;box-shadow:none}

@@ -81,6 +81,27 @@ for (const [width, height] of PHONES) {
   });
 }
 
+for (const [width, height] of [[320, 640], [390, 844], [768, 1024]] as const) {
+  test(`${width}x${height} upright: guests see no empty bar after the reveal`, async ({ browser }) => {
+    const room = await openRoom(browser, width, height, { names: ['Anna', 'Christian'] });
+    const { host, guest } = room;
+    try {
+      await expect(guest.locator('.vote-dock')).toBeVisible();
+      await pick(host, '5');
+      await pick(guest, '8');
+      await expect(host.locator('#votedHint')).toHaveText('2 / 2 abgestimmt');
+      await host.locator('#revealButton').click();
+      await expect(guest.locator('#resultRow')).toBeVisible();
+      await expect(guest.locator('.vote-dock')).toBeHidden();
+      await expect(guest.locator('body')).not.toHaveClass(/has-dock/);
+      await expect(host.locator('#resetButton')).toBeInViewport({ ratio: 1 });
+      await host.locator('#resetButton').click();
+      await expect(guest.locator('.vote-dock')).toBeVisible();
+      await expect(guest.locator('#cardGrid button[data-value="8"]')).toBeInViewport({ ratio: 1 });
+    } finally { await room.close(); }
+  });
+}
+
 test('with a topic both new-round buttons share the row', async ({ browser }) => {
   const room = await openRoom(browser, 568, 320, { names: ['Anna'] });
   try {
